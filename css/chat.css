@@ -12,7 +12,8 @@
 }
 .chat-frame {
   --chat-top-h: calc(58px + env(safe-area-inset-top, 0px));
-  --dialog-h: clamp(211px, 37.4dvh, 340px);   /* 대사 상자 높이 (이전 124~200px의 1.7배) */
+  --dialog-h: clamp(150px, 20dvh, 240px);     /* 대사 상자 높이 (화면 높이의 약 20%) */
+  --drawer-h: clamp(211px, 37.4dvh, 340px);   /* 선택지 서랍 기준 높이 (서랍 크기는 이 값으로 유지) */
   width: min(100vw, calc(100dvh * 0.68));
   height: 100%;
   position: relative;
@@ -241,7 +242,7 @@ body.dark .chat-dialog { background: rgba(26, 26, 26, 0.55); }
   transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.25s ease, visibility 0.25s;
 }
 .chat-choices.open {
-  max-height: calc(var(--dialog-h) - 34px);
+  max-height: calc(var(--drawer-h) - 34px);
   padding: 10px;
   border-width: 1px;
   opacity: 1;
