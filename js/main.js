@@ -106,12 +106,15 @@
 
       const name = document.createElement('div');
       name.className = 'sd-name';
+      name.dataset.id = ch.id;
+      name.style.setProperty('--c', ch.color);
       name.textContent = ch.name;
 
       card.append(stage, name);
       row.appendChild(card);
 
       btn.addEventListener('click', () => {
+        if (!lockedId()) selectHome(ch.id);
         img.src = sdSrc(ch.id, 'click');
         clearTimeout(sdTimers[ch.id]);
         sdTimers[ch.id] = setTimeout(() => {
@@ -129,6 +132,7 @@
     $('homeSub').textContent =
       `${s.profile ? s.profile.name + '님' : ''} · 오늘 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
     renderLineup();
+    renderDayButton();
   }
 
   function goHome() {
@@ -136,27 +140,53 @@
     UI.showScreen('home');
   }
 
-  // ----- 대화 상대 고르기 (2단계 임시 진입점: 3단계에서 하루 흐름으로 바뀜) -----
-  function openPartner() {
-    const list = $('partnerList');
-    list.innerHTML = '';
-    C.characters.forEach(ch => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn partner-btn';
-      b.textContent = ch.name;
-      b.style.setProperty('--c', ch.color);
-      b.addEventListener('click', () => {
-        closePartner();
-        G.Chat.start(ch.id, { onExit: goHome, onNextDay: goHome });
-      });
-      list.appendChild(b);
-    });
-    $('partnerModal').hidden = false;
+  // ----- 대화 상대 고르기 (홈에서 SD를 눌러 고르고, 버튼으로 시작) -----
+  let selectedId = null;  // 홈에서 고른 캐릭터 (아직 대화를 시작하지 않은 상태)
+
+  // 오늘 대화 상대가 정해져 있으면(다음 날 전까지) 그 캐릭터로 고정된다
+  function lockedId() {
+    return S.get().partnerId || null;
   }
 
-  function closePartner() {
-    $('partnerModal').hidden = true;
+  function selectHome(id) {
+    selectedId = id;
+    renderDayButton();
+  }
+
+  function markSelected() {
+    const current = lockedId() || selectedId;
+    document.querySelectorAll('.sd-name').forEach(el => {
+      el.classList.toggle('selected', el.dataset.id === current);
+    });
+  }
+
+  function renderDayButton() {
+    const locked = lockedId();
+    const btn = $('btnDayStart');
+    const note = $('homeNote');
+    if (locked) {
+      const ch = C.characters.find(c => c.id === locked);
+      btn.textContent = '대화 이어하기';
+      btn.disabled = false;
+      note.textContent = `오늘의 대화 상대는 ${ch.name}입니다. 다음 날이 되면 다시 고를 수 있습니다.`;
+    } else {
+      const ch = C.characters.find(c => c.id === selectedId);
+      btn.textContent = '대화 상대 고르기';
+      btn.disabled = !ch;
+      note.textContent = ch
+        ? `${ch.name}을(를) 골랐습니다. 버튼을 누르면 대화를 시작합니다.`
+        : 'SD를 눌러 대화 상대를 고르세요.';
+    }
+    markSelected();
+  }
+
+  function startChat() {
+    const id = lockedId() || selectedId;
+    if (!id) return;
+    G.Chat.start(id, {
+      onNextDay: () => { selectedId = null; goHome(); },
+      onSettings: openSettings
+    });
   }
 
   // ----- 설정 창 (홈) -----
@@ -220,11 +250,7 @@
     });
     $('btnOpenApi').addEventListener('click', openApiSettings);
     $('btnExport').addEventListener('click', () => St.exportFile());
-    $('btnDayStart').addEventListener('click', openPartner);
-    $('btnPartnerClose').addEventListener('click', closePartner);
-    $('partnerModal').addEventListener('click', e => {
-      if (e.target.id === 'partnerModal') closePartner();
-    });
+    $('btnDayStart').addEventListener('click', startChat);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

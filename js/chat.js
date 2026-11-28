@@ -1,6 +1,7 @@
-/* 1:1 대화 진행. 턴 관리, AI 호출, 로그와 선택지 표시를 맡는다.
-   턴 = AI 대사 하나 + 플레이어 응답 하나. AI 첫 대사가 턴 1이고, 플레이어가 응답하면 턴 수가 올라간다.
-   마지막 턴(maxTurns)의 AI 대사는 마무리 대사이며 플레이어 응답 없이 하루가 끝난다. */
+/* 1:1 대화 진행. 대사는 한 화면에서 턴마다 바뀌고, 전체 대화는 대화 내역 모달에서 본다.
+   턴 = AI 대사 하나 + 플레이어 응답 하나. AI 첫 대사가 턴 1이다.
+   마지막 턴(maxTurns)의 AI 대사는 마무리 대사이며 플레이어 응답 없이 하루가 끝난다.
+   대화 상대는 하루 동안 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다. */
 window.Game = window.Game || {};
 
 (function (G) {
@@ -10,18 +11,20 @@ window.Game = window.Game || {};
   const UI = G.UI;
   const $ = UI.$;
 
-  let partner = null;   // 현재 대화 상대
+  let partner = null;   // 오늘 대화 상대
   let busy = false;     // AI 응답 대기 중
-  let session = 0;      // 화면을 떠나거나 다시 시작하면 올라감 → 이전 응답은 무시
+  let session = 0;      // 다시 시작/다음 날로 가면 올라감 → 이전 응답은 무시
   let callbacks = {};
 
   const log = () => S.get().memory[partner.id].recent;
   const turns = () => S.get().turnsToday;
   const maxTurns = () => C.day.maxTurns;
+  const lastOf = role => [...log()].reverse().find(m => m.role === role);
 
   // ----- 진입 -----
   function start(id, opts = {}) {
-    partner = C.characters.find(c => c.id === id);
+    if (!S.get().partnerId) S.update(d => { d.partnerId = id; });
+    partner = C.characters.find(c => c.id === S.get().partnerId);
     callbacks = opts;
     session++;
     busy = false;
@@ -30,8 +33,9 @@ window.Game = window.Game || {};
     UI.showScreen('chat');
 
     renderHeader();
-    renderLog();
-    setPortrait(lastEmotion());
+    renderLine();
+    const ai = lastOf('ai');
+    setPortrait(ai ? ai.emotion : 'neutral');
 
     if (turns() >= maxTurns()) return showDayEnd();
     const last = log()[log().length - 1];
@@ -42,47 +46,28 @@ window.Game = window.Game || {};
   // ----- 화면 갱신 -----
   function renderHeader() {
     const aff = S.get().affection[partner.id];
-    $('chatTurn').textContent = `${partner.name} · 턴 ${turns()} / ${maxTurns()}`;
-    $('chatAff').textContent = `호감도 ${aff}`;
+    $('chatName').textContent = partner.name;
+    $('chatName').style.color = partner.color;
+    $('chatTurn').textContent = `턴 ${turns()} / ${maxTurns()}`;
+    $('chatAff').textContent = aff;
     const fill = $('chatAffFill');
     fill.style.height = aff + '%';
     fill.style.background = partner.color;
   }
 
-  function renderLog() {
-    const box = $('chatLog');
-    box.innerHTML = '';
-    log().forEach(m => box.appendChild(makeMsg(m)));
-    box.scrollTop = box.scrollHeight;
-  }
+  // 대화창: 최근 AI 대사 한 줄, AI가 생각하는 동안은 로딩 점
+  function renderLine() {
+    const ai = lastOf('ai');
+    const pl = lastOf('player');
+    const pending = log().length > 0 && log()[log().length - 1].role === 'player';
+    $('chatPrev').textContent = pending && pl ? `나: ${pl.text}` : '';
 
-  function makeMsg(m) {
-    const isPlayer = m.role === 'player';
-    const wrap = document.createElement('div');
-    wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
-    const bub = document.createElement('div');
-    bub.className = 'chat-bubble';
-    if (!isPlayer) {
-      bub.style.background = partner.color;
-      bub.style.color = partner.textColor;
+    if (busy) {
+      $('chatLine').innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+      return;
     }
-    G.Choices.renderRich(bub, m.text);
-    wrap.appendChild(bub);
-    return wrap;
-  }
-
-  function showTyping() {
-    const box = $('chatLog');
-    const wrap = document.createElement('div');
-    wrap.className = 'chat-msg ai';
-    wrap.innerHTML = '<div class="chat-bubble"><span class="dots"><i></i><i></i><i></i></span></div>';
-    box.appendChild(wrap);
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function lastEmotion() {
-    const ai = [...log()].reverse().find(m => m.role === 'ai');
-    return ai ? ai.emotion : 'neutral';
+    if (ai) G.Choices.renderRich($('chatLine'), ai.text);
+    else $('chatLine').textContent = '';
   }
 
   function setPortrait(emotion) {
@@ -101,10 +86,10 @@ window.Game = window.Game || {};
     $('chatSend').disabled = !on;
   }
 
-  // 마지막 AI 대사 이후의 입력 상태: 선택지가 있으면 선택지 표시, 자유 입력은 항상 열려 있음
+  // 마지막 AI 대사 이후 상태: 선택지가 있으면 표시하고, 자유 입력은 항상 열려 있다
   function showInputState(last) {
     $('chatStatus').textContent = '';
-    if (last.role === 'ai' && last.choices && last.choices.length) {
+    if (last && last.role === 'ai' && last.choices && last.choices.length) {
       G.Choices.showChoices(last.choices, c => send(c.text, c.type));
     } else {
       G.Choices.clear();
@@ -115,8 +100,19 @@ window.Game = window.Game || {};
   function showDayEnd() {
     G.Choices.clear();
     setInput(false);
-    $('chatStatus').textContent = '오늘의 대화가 끝났습니다.';
+    $('chatStatus').textContent = '오늘의 대화가 끝났습니다. 다음 날로 넘어가세요.';
     $('btnChatNextDay').hidden = false;
+  }
+
+  // 호감도 변화 텍스트: 호감도 바 옆에 떠올랐다가 아래로 떨어지며 사라진다
+  function showFloat(delta) {
+    const wrap = $('chatFloatWrap');
+    const el = document.createElement('div');
+    const up = delta > 0;
+    el.className = 'chat-float ' + (up ? 'up' : 'down');
+    el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
   }
 
   // ----- AI 턴 -----
@@ -128,9 +124,8 @@ window.Game = window.Game || {};
     busy = true;
     setInput(false);
     G.Choices.clear();
-    $('chatStatus').textContent = `${partner.name}이(가) 생각하는 중...`;
-    renderLog();
-    showTyping();
+    $('chatStatus').textContent = '';
+    renderLine();
 
     let reply;
     try {
@@ -139,7 +134,7 @@ window.Game = window.Game || {};
       console.error(err);
       if (my !== session) return;
       busy = false;
-      renderLog();
+      renderLine();
       $('chatStatus').textContent = '응답 오류: ' + err.message;
       G.Choices.showRetry(() => requestAi());
       return;
@@ -154,16 +149,19 @@ window.Game = window.Game || {};
         text: reply.text,
         emotion: reply.emotion,
         choices: closing ? [] : reply.choices,
+        affDelta: reply.delta,
         closing
       });
+      d.affection[partner.id] = S.clamp(d.affection[partner.id] + reply.delta);
       if (closing) d.turnsToday = maxTurns();
     });
 
     renderHeader();
-    renderLog();
+    renderLine();
     setPortrait(reply.emotion);
+    if (reply.delta) showFloat(reply.delta);
     if (closing) showDayEnd();
-    else showInputState(log()[log().length - 1]);
+    else showInputState(lastOf('ai'));
   }
 
   // 형식 오류(parse)만 한 번 더 시도한다. 통신 오류는 바로 실패로 본다.
@@ -182,6 +180,14 @@ window.Game = window.Game || {};
       }
     }
     throw err;
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
 
   function parseReply(raw, useChoices) {
@@ -205,6 +211,10 @@ window.Game = window.Game || {};
     if (!text) throw fail('빈 대사입니다.');
     const emotion = G.Prompt.EMOTIONS.includes(o.emotion) ? o.emotion : 'neutral';
 
+    const maxD = C.affection.maxDeltaPerTurn;
+    const n = Number(o.affectionDelta);
+    const delta = Number.isFinite(n) ? Math.max(-maxD, Math.min(maxD, Math.round(n))) : 0;
+
     let choices = [];
     if (useChoices) {
       choices = (Array.isArray(o.choices) ? o.choices : [])
@@ -212,8 +222,9 @@ window.Game = window.Game || {};
           && ['good', 'neutral', 'bad'].includes(c.type))
         .map(c => ({ text: c.text.trim(), type: c.type }));
       if (!choices.length) throw fail('선택지가 없습니다.');
+      shuffle(choices);   // 매번 good / neutral / bad 순서를 섞는다
     }
-    return { text, emotion, choices };
+    return { text, emotion, choices, delta };
   }
 
   // ----- 플레이어 턴 -----
@@ -234,30 +245,59 @@ window.Game = window.Game || {};
 
     $('chatInput').value = '';
     renderHeader();
-    renderLog();
     requestAi();
   }
 
-  // ----- 나가기 / 다음 날 -----
-  // 다음 날 처리는 임시: 기억 요약(하루 마감)은 3단계에서 붙는다.
+  // ----- 대화 내역 모달 -----
+  function makeMsg(m) {
+    const isPlayer = m.role === 'player';
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
+    const bub = document.createElement('div');
+    bub.className = 'chat-bubble';
+    if (!isPlayer) {
+      bub.style.background = partner.color;
+      bub.style.color = partner.textColor;
+    }
+    G.Choices.renderRich(bub, m.text);
+    wrap.appendChild(bub);
+    return wrap;
+  }
+
+  function openHistory() {
+    const box = $('historyList');
+    box.innerHTML = '';
+    log().forEach(m => box.appendChild(makeMsg(m)));
+    $('historyModal').hidden = false;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function closeHistory() {
+    $('historyModal').hidden = true;
+  }
+
+  // ----- 다음 날 -----
+  // 임시 처리: 날짜를 올리고 대화 상대 잠금을 푼다. 기억 요약(하루 마감)은 3단계에서 붙는다.
   function nextDay() {
     S.update(d => {
       d.day += 1;
       d.turnsToday = 0;
+      d.partnerId = null;
     });
     session++;
     busy = false;
     if (callbacks.onNextDay) callbacks.onNextDay();
   }
 
-  function exit() {
-    session++;
-    busy = false;
-    if (callbacks.onExit) callbacks.onExit();
-  }
-
   function init() {
-    $('btnChatBack').addEventListener('click', exit);
+    $('btnChatHistory').addEventListener('click', openHistory);
+    $('btnHistoryClose').addEventListener('click', closeHistory);
+    $('historyModal').addEventListener('click', e => {
+      if (e.target.id === 'historyModal') closeHistory();
+    });
+    $('btnChatSettings').addEventListener('click', () => {
+      if (callbacks.onSettings) callbacks.onSettings();
+    });
     $('btnChatNextDay').addEventListener('click', nextDay);
     $('chatForm').addEventListener('submit', e => {
       e.preventDefault();

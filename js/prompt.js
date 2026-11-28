@@ -8,7 +8,7 @@ window.Game = window.Game || {};
 
   const EMOTIONS = ['neutral', 'happy', 'sad', 'angry', 'surprised', 'embarrassed', 'thinking'];
 
-  // 플레이어 프로필 요약 (선택지 성격·말투 반영을 위해 system에 포함)
+  // 플레이어 프로필 요약 (선택지 성격·말투 반영, 배경 설정의 관계 정보 참고용)
   function playerInfo() {
     const p = S.get().profile || {};
     const traits = p.traits && p.traits.length ? p.traits : C.profileDefaults.traits;
@@ -30,26 +30,34 @@ window.Game = window.Game || {};
       : '{"emotion":"<emotion>","text":"<대사>","choices":[],"affectionDelta":0,"keyEvent":false}';
 
     const choiceRule = useChoices
-      ? '선택지는 플레이어가 다음에 할 수 있는 말이다. 정확히 3개를 쓰고 순서는 good, neutral, bad로 한다.\n' +
+      ? '선택지는 플레이어가 다음에 할 수 있는 말이다. 정확히 3개를 쓴다. 각 type의 역할은 다음과 같다.\n' +
         '- good: 상대 캐릭터가 좋아할 말 1개\n' +
         '- neutral: 애매한 말 1개\n' +
         '- bad: 상대 캐릭터가 안 좋아할 말 1개\n' +
-        '선택지는 [플레이어] 항목의 성격과 말투를 반영해서 쓴다.'
+        '선택지의 순서는 신경 쓰지 않는다. 선택지는 [플레이어] 항목의 성격과 말투를 반영해서 쓴다.'
       : '이번에는 선택지를 쓰지 않는다. choices는 항상 빈 배열 []로 쓴다.';
 
     return '[출력 형식]\n' +
       '반드시 JSON 객체 하나만 출력한다. 설명이나 마크다운을 붙이지 않는다. 플레이어의 대사는 쓰지 않는다.\n' +
       example + '\n' +
-      'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n' +
-      'affectionDelta와 keyEvent는 이번 단계에서 쓰지 않으므로 항상 0과 false로 쓴다.\n' +
+      'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n\n' +
+      '[호감도 변화 affectionDelta]\n' +
+      '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -8~8이다.\n' +
+      '- 평범한 말: 0~1\n' +
+      '- 공감, 칭찬, 배려: +2~+5\n' +
+      '- 무례하거나 비꼬는 말: -2~-4\n' +
+      '- 심한 말, 상처 주는 말: -5~-8\n' +
+      '같은 말이라도 캐릭터의 성격과 관계에 따라 다르게 받아들인다. 플레이어의 말이 없는 첫 대사는 0으로 쓴다.\n\n' +
+      'keyEvent는 이번 단계에서 쓰지 않으므로 항상 false로 쓴다.\n' +
       choiceRule;
   }
 
-  // 고정 부분: 공통 지침, 대화 상대 프로필, 플레이어 프로필, 출력 형식
+  // 고정 부분: 공통 지침, 말투 규칙, 대화 상대 프로필, 플레이어 프로필, 출력 형식
   function buildSystem(partner) {
     const useChoices = !!G.Prefs.get('useChoices');
     return [
       G.Persona.commonGuide,
+      '[말투]\n상대 캐릭터는 플레이어에게 항상 반말을 쓴다. 존댓말은 쓰지 않는다. 플레이어의 말투 설정은 선택지의 말투에만 반영한다.',
       '[언어]\n대사는 모두 한국어로 작성한다.',
       `[대화 상대]\n## ${partner.name} (id: ${partner.id})\n${G.Persona.profiles[partner.id]}`,
       `[플레이어]\n${playerInfo()}`,
@@ -57,7 +65,7 @@ window.Game = window.Game || {};
     ].join('\n\n');
   }
 
-  // 변동 부분: 턴 정보, 호감도, 최근 원문, 이번 턴 지시
+  // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문, 이번 턴 지시
   function buildDynamic(partner, turnNo) {
     const s = S.get();
     const max = C.day.maxTurns;
@@ -69,15 +77,19 @@ window.Game = window.Game || {};
       : '(아직 대화 없음)';
 
     const notes = [];
+    if (s.day === 1) {
+      notes.push('오늘은 1일차다. 플레이어와 처음 만나는 사이이므로 일면식이 없는 것처럼 말한다. ' +
+        '플레이어 프로필의 자기소개/배경에 이 캐릭터와의 관계가 적혀 있을 때만 그 관계를 따른다.');
+    }
     if (!recent.length) notes.push('대화를 먼저 시작한다. 상황에 맞는 첫 말을 건다.');
-    else notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다.');
+    else notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다. affectionDelta는 그 말에 대한 반응이다.');
     if (turnNo >= max) {
       notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
     } else if (turnNo >= C.day.wrapUpFromTurn) {
       notes.push('슬슬 헤어질 분위기를 잡는다. 억지로 끊지 말고 자연스럽게 자리를 정리하는 쪽으로 이끈다.');
     }
 
-    return `[현재 상태]\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} / ${C.affection.max}\n\n` +
+    return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} / ${C.affection.max}\n\n` +
       `[최근 대화]\n${lines}\n\n` +
       `[지시]\n${notes.join('\n')}\n\n` +
       '위 지시에 따라 JSON 객체 하나를 출력하라.';

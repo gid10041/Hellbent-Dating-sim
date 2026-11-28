@@ -33,6 +33,7 @@ window.Game = window.Game || {};
       updatedAt: now,
       day: 1,
       turnsToday: 0,
+      partnerId: null,   // 오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
       profile: null,
       affection,
       memory,
