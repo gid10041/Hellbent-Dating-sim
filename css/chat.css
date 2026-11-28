@@ -1,0 +1,189 @@
+/* 1:1 대화 화면: 초상화를 화면 전체에 깔고, 아래쪽 패널에 대화와 입력을 올린다 */
+.chat-screen {
+  position: relative;
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.chat-portrait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.chat-portrait img {
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.chat-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+}
+.chat-turn { font-size: 14px; color: var(--muted); }
+
+/* 왼쪽 세로 호감도 게이지 */
+.chat-gauge {
+  position: absolute;
+  left: 12px;
+  top: 88px;
+  z-index: 2;
+  height: 28vh;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+#chatAff { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chat-gauge-bar {
+  flex: 1;
+  width: 10px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--hairline);
+}
+.chat-gauge-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 9999px;
+}
+
+/* 하단 패널: 대화 로그, 상태, 선택지, 자유 입력 */
+.chat-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  max-height: 55%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 250, 240, 0.86);
+  border-top: 1px solid var(--hairline);
+  border-radius: 24px 24px 0 0;
+}
+body.dark .chat-panel { background: rgba(0, 0, 0, 0.86); }
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.chat-msg { max-width: 85%; }
+.chat-msg.ai { align-self: flex-start; }
+.chat-msg.player { align-self: flex-end; }
+
+.chat-bubble {
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--surface-card);
+  color: var(--ink);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+.chat-msg.player .chat-bubble {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+/* 괄호 지문: 불투명도를 낮춰 약간 회색으로 보이게 한다 */
+.action { opacity: 0.55; }
+
+.chat-status { font-size: 13px; color: var(--muted); min-height: 1em; }
+
+.chat-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-choice {
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.chat-choice:hover { border-color: var(--ink); }
+.chat-choice.retry { text-align: center; font-weight: 600; }
+
+.chat-input {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.chat-input textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 96px;
+  resize: none;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.chat-input textarea:focus { border-color: var(--ink); }
+.chat-input .btn { height: 44px; }
+
+.dots { display: inline-flex; gap: 6px; align-items: center; height: 1.55em; }
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  display: inline-block;
+  animation: chatDot 1.2s ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chatDot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* 대화 상대 고르기 모달 */
+.partner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.partner-btn {
+  height: 52px;
+  border-left: 6px solid var(--c);
+  text-align: left;
+  padding-left: 18px;
+}
