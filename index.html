@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>캐릭터 연애 게임</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+
+<!-- 타이틀 -->
+<section id="screen-title" class="screen">
+  <h1 class="title">제목 미정</h1>
+  <p class="subtitle">캐릭터와 하루하루를 보내는 이야기</p>
+  <div class="menu">
+    <button class="btn primary" id="btnContinue" hidden>이어하기</button>
+    <button class="btn" id="btnNew">새로 시작</button>
+    <label class="btn" style="cursor:pointer">
+      세이브 불러오기
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </label>
+  </div>
+  <div class="title-footer">
+    <button class="btn ghost" id="btnTheme">다크 모드</button>
+  </div>
+</section>
+
+<!-- 플레이어 프로필 (신규 / 수정 공용) -->
+<section id="screen-profile" class="screen">
+  <header class="screen-head narrow">
+    <button class="btn ghost" id="btnProfileBack">← 뒤로</button>
+    <h2 id="profileTitle">플레이어 프로필</h2>
+    <span style="width:64px"></span>
+  </header>
+
+  <form id="profileForm" novalidate>
+    <label class="field">
+      <span>이름</span>
+      <input type="text" name="name" maxlength="20" placeholder="예: 준호">
+    </label>
+
+    <label class="field">
+      <span>캐릭터가 부를 호칭</span>
+      <input type="text" name="callName" maxlength="20" placeholder="예: 준호씨, 오빠">
+    </label>
+
+    <label class="field">
+      <span>나이 (선택)</span>
+      <input type="number" name="age" min="1" max="120" placeholder="예: 25">
+    </label>
+
+    <fieldset class="field">
+      <legend>성격 (여러 개 선택 가능)</legend>
+      <div class="chips" id="traitChips"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>말투 (하나 선택)</legend>
+      <div class="chips" id="speechChips"></div>
+    </fieldset>
+
+    <label class="field">
+      <span>좋아하는 것 (선택)</span>
+      <textarea name="likes" rows="2"></textarea>
+    </label>
+
+    <label class="field">
+      <span>싫어하는 것 (선택)</span>
+      <textarea name="dislikes" rows="2"></textarea>
+    </label>
+
+    <label class="field">
+      <span>자기소개 / 배경 설정 (선택)</span>
+      <textarea name="intro" rows="4" placeholder="직업, 현재 상황, 캐릭터들과의 관계 등을 자유롭게 적어 주세요."></textarea>
+    </label>
+
+    <p class="error" id="profileError" hidden></p>
+    <button type="submit" class="btn primary block" id="btnProfileSave">저장</button>
+  </form>
+</section>
+
+<!-- 홈 (2단계 이후 하루 흐름으로 확장) -->
+<section id="screen-home" class="screen">
+  <header class="screen-head narrow">
+    <button class="btn ghost" id="btnHomeTitle">타이틀</button>
+    <button class="btn ghost" id="btnHomeProfile">프로필</button>
+  </header>
+
+  <div class="stack">
+    <h1 class="home-day" id="homeDay">Day 1</h1>
+    <p class="home-sub" id="homeSub"></p>
+
+    <p class="section-title">호감도</p>
+    <div class="stack" id="affectionList"></div>
+
+    <div class="home-actions">
+      <button class="btn primary" id="btnDayStart" disabled>하루 시작 (준비 중)</button>
+      <button class="btn" id="btnExport">세이브 내보내기</button>
+    </div>
+    <p class="home-note">하루 시작과 대화 기능은 2~4단계에서 구현됩니다.</p>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
