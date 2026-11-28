@@ -35,7 +35,10 @@ body.dark {
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent; /* 모바일 탭 시 파란 강조 효과 제거 */
+}
 html, body { margin: 0; height: 100%; }
 body {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -45,7 +48,18 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;             /* 더블탭 시 선택 강조 방지 */
+  -webkit-touch-callout: none;   /* 길게 누를 때 이미지 메뉴 방지 */
 }
+/* 입력란과 텍스트 영역은 글자 선택 허용 */
+input, textarea { -webkit-user-select: text; user-select: text; }
+
 button, input, textarea { font-family: inherit; }
+/* 마우스 클릭 시 포커스 테두리 제거 (키보드 포커스는 그대로 보임) */
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible) { outline: none; }
+
 h1, h2, h3, p { margin: 0; }
 [hidden] { display: none !important; }

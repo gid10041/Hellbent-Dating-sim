@@ -46,71 +46,78 @@
 /* 프로필 */
 #profileForm { width: min(560px, 100%); }
 
-/* 홈 */
+/* 홈: 화면 한 장에 전부 보이도록 세로 여백을 줄이고 SD 크기를 뷰포트에 맞춘다 */
+#screen-home { padding: 20px 16px 24px; }
+#screen-home .screen-head { margin-bottom: 8px; }
+
 .stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: min(560px, 100%);
 }
-.home-stack { align-items: center; }
-.home-day { font-size: 40px; font-weight: 500; letter-spacing: -1px; text-align: center; }
-.home-sub { color: var(--muted); margin-top: 4px; margin-bottom: 24px; text-align: center; }
+.home-stack { align-items: center; flex: 1; min-height: 0; }
+.home-day { font-size: 36px; font-weight: 500; letter-spacing: -1px; text-align: center; }
+.home-sub { color: var(--muted); margin-top: 2px; margin-bottom: 12px; text-align: center; font-size: 14px; }
 
-/* SD 일렬 배치 */
+/* SD 한 줄: 4칸을 화면 폭에 나눠 담고 스크롤은 만들지 않는다 */
 .sd-lineup {
   width: 100%;
+  overflow: hidden;
+}
+.sd-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
   align-items: flex-end;
-  gap: 12px;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 16px);
+  width: 100%;
 }
 .sd-card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 200px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
 }
+
+/* 그림 + 옆 게이지 한 줄 */
 .sd-stage {
-  position: relative;
+  width: 100%;
   display: flex;
-  justify-content: center;
-}
-.sd-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  line-height: 0;
-}
-.sd-btn img {
-  height: clamp(200px, 46vh, 400px);
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  display: block;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.sd-btn.missing {
-  width: 110px;
-  height: 200px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
+  align-items: stretch;
+  gap: 4px;
 }
 
-/* 세로 호감도 게이지: SD 그림 왼쪽 가장자리 위에 겹쳐 표시 */
-.aff-gauge {
-  position: absolute;
-  left: 6px;
-  top: 16%;
-  bottom: 16%;
-  width: 10px;
+/* 게이지 열: 위에 숫자, 아래에 세로 바 */
+.aff-col {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 30px;
+}
+.aff-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: rgba(127, 127, 127, .35);
+  padding: 1px 6px;
+  line-height: 1.4;
+}
+.aff-gauge {
+  position: relative;
+  flex: 1;
+  width: 10px;
+  min-height: 60px;
+  border-radius: var(--radius-pill);
+  background: rgba(127, 127, 127, .3);
   overflow: hidden;
-  pointer-events: none;
 }
 .aff-fill {
   position: absolute;
@@ -120,26 +127,44 @@
   border-radius: inherit;
   transition: height .4s;
 }
-.aff-num {
-  position: absolute;
-  left: 0;
-  top: calc(16% - 26px);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  padding: 1px 8px;
-  transform: translateX(-2px);
+
+/* 그림 영역: 칸 폭을 넘지 않고, 화면 높이에 맞춰 줄어든다 */
+.sd-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
 }
+.sd-btn img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: max(120px, calc(100dvh - 330px));
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.sd-btn.missing {
+  width: 100%;
+  height: max(120px, calc(100dvh - 330px));
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+}
+
 .sd-name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 4px 14px;
+  padding: 3px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--hairline);
   background: var(--surface-soft);
+  white-space: nowrap;
 }
 
 .home-actions {
@@ -147,11 +172,11 @@
   gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: 12px;
 }
 .home-note {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted-soft);
-  margin-top: 16px;
+  margin-top: 4px;
   text-align: center;
 }
