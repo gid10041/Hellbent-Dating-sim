@@ -180,3 +180,15 @@
   margin-top: 4px;
   text-align: center;
 }
+
+/* 홈: SD 선택 강조. 선택된 이름표는 캐릭터 색 테두리로 표시된다 */
+.sd-name {
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  padding: 2px 12px;
+  transition: border-color 0.2s ease;
+}
+.sd-name.selected {
+  border-color: var(--c);
+  font-weight: 700;
+}
