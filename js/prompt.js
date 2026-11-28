@@ -42,11 +42,10 @@ window.Game = window.Game || {};
       example + '\n' +
       'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n\n' +
       '[호감도 변화 affectionDelta]\n' +
-      '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -8~8이다.\n' +
-      '- 평범한 말: 0~1\n' +
-      '- 공감, 칭찬, 배려: +2~+5\n' +
-      '- 무례하거나 비꼬는 말: -2~-4\n' +
-      '- 심한 말, 상처 주는 말: -5~-8\n' +
+      '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -3~3이다.\n' +
+      '- 대부분의 일상 대화: 0 또는 ±1\n' +
+      '- 공감, 칭찬, 배려, 무시, 짜증처럼 감정이 실린 말: ±1 또는 ±2 (±2는 드물게)\n' +
+      '- 고백, 사과, 큰 상처, 중요한 약속처럼 큰 사건이 있을 때만 ±3\n' +
       '같은 말이라도 캐릭터의 성격과 관계에 따라 다르게 받아들인다. 플레이어의 말이 없는 첫 대사는 0으로 쓴다.\n\n' +
       'keyEvent는 이번 단계에서 쓰지 않으므로 항상 false로 쓴다.\n' +
       choiceRule;
@@ -76,6 +75,7 @@ window.Game = window.Game || {};
           : `${partner.name}(${m.emotion}): ${m.text}`).join('\n')
       : '(아직 대화 없음)';
 
+    const r = S.dayRange(partner.id);
     const notes = [];
     if (s.day === 1) {
       notes.push('오늘은 1일차다. 플레이어와 처음 만나는 사이이므로 일면식이 없는 것처럼 말한다. ' +
@@ -89,7 +89,7 @@ window.Game = window.Game || {};
       notes.push('슬슬 헤어질 분위기를 잡는다. 억지로 끊지 말고 자연스럽게 자리를 정리하는 쪽으로 이끈다.');
     }
 
-    return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} / ${C.affection.max}\n\n` +
+    return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} (오늘 가능한 범위 ${r.lo} ~ ${r.hi})\n\n` +
       `[최근 대화]\n${lines}\n\n` +
       `[지시]\n${notes.join('\n')}\n\n` +
       '위 지시에 따라 JSON 객체 하나를 출력하라.';

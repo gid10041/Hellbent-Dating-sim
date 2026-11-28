@@ -41,7 +41,7 @@ window.Game = window.Game || {};
     $('chatHandle').hidden = true;
   }
 
-  // list: [{ text, type }], onPick(choice). 선택지가 생기면 서랍을 연다.
+  // list: [{ text, type }], onPick(choice). 서랍은 닫힌 채로 손잡이만 보인다. 사용자가 열어야 한다.
   function showChoices(list, onPick) {
     const box = $('chatChoices');
     box.innerHTML = '';
@@ -54,7 +54,7 @@ window.Game = window.Game || {};
       box.appendChild(b);
     });
     $('chatHandle').hidden = false;
-    setOpen(true);
+    setOpen(false);
   }
 
   // AI 응답 실패 시 서랍 안의 다시 시도 버튼

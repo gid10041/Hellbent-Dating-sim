@@ -59,7 +59,8 @@ window.Game = window.Game || {};
       max: 100,
       start: 30,           // 시작 호감도
       endingAt: 100,       // 엔딩 기준
-      maxDeltaPerTurn: 8,  // 한 턴 최대 변동폭 (너무 쉽게 오르내리지 않도록 제한)
+      maxDeltaPerTurn: 3,  // 한 턴 최대 변동폭 (일상 대화는 ±1~2, ±3은 큰 사건일 때만)
+      dailyMaxChange: 10,  // 하루 변화 한도: 하루 시작 값 기준 위아래 각각 10
       keyFactThreshold: 10 // 핵심 사실 갱신을 트리거하는 변동폭
     },
 

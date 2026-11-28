@@ -19,10 +19,12 @@ window.Game = window.Game || {};
   // 새 게임 상태
   function createState() {
     const affection = {};
+    const dayStart = {};
     const memory = {};
     const endings = {};
     C.characters.forEach(ch => {
       affection[ch.id] = C.affection.start;
+      dayStart[ch.id] = C.affection.start;
       memory[ch.id] = emptyMemory();
       endings[ch.id] = false;
     });
@@ -36,6 +38,7 @@ window.Game = window.Game || {};
       partnerId: null,   // 오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
       profile: null,
       affection,
+      affectionDayStart: dayStart,
       memory,
       endings
     };
@@ -59,6 +62,18 @@ window.Game = window.Game || {};
 
   function getCharacter(id) {
     return C.characters.find(ch => ch.id === id);
+  }
+
+  // 오늘 가능한 호감도 범위: 하루 시작 값 기준 위아래 dailyMaxChange, 그리고 0~100
+  // (예전 세이브에 affectionDayStart가 없으면 현재 값을 기준으로 쓴다)
+  function dayRange(id) {
+    const s = current;
+    const start = (s.affectionDayStart && s.affectionDayStart[id] != null)
+      ? s.affectionDayStart[id] : s.affection[id];
+    return {
+      lo: Math.max(C.affection.min, start - C.affection.dailyMaxChange),
+      hi: Math.min(C.affection.max, start + C.affection.dailyMaxChange)
+    };
   }
 
   let current = createState();
@@ -87,6 +102,7 @@ window.Game = window.Game || {};
     emptyMemory,
     isValid,
     clamp,
-    getCharacter
+    getCharacter,
+    dayRange
   };
 })(window.Game);

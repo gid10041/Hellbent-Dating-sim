@@ -58,9 +58,7 @@ window.Game = window.Game || {};
   // 대화창: 최근 AI 대사 한 줄, AI가 생각하는 동안은 로딩 점
   function renderLine() {
     const ai = lastOf('ai');
-    const pl = lastOf('player');
-    const pending = log().length > 0 && log()[log().length - 1].role === 'player';
-    $('chatPrev').textContent = pending && pl ? `나: ${pl.text}` : '';
+    $('chatPrev').textContent = '';   // 대답을 기다리는 동안 플레이어 말은 보이지 않는다
 
     if (busy) {
       $('chatLine').innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
@@ -142,6 +140,8 @@ window.Game = window.Game || {};
     if (my !== session) return;
 
     busy = false;
+    const range = S.dayRange(partner.id);
+    let applied = 0;
     S.update(d => {
       d.memory[partner.id].recent.push({
         role: 'ai',
@@ -152,14 +152,17 @@ window.Game = window.Game || {};
         affDelta: reply.delta,
         closing
       });
-      d.affection[partner.id] = S.clamp(d.affection[partner.id] + reply.delta);
+      const before = d.affection[partner.id];
+      const next = Math.min(range.hi, Math.max(range.lo, before + reply.delta));
+      d.affection[partner.id] = next;
+      applied = next - before;
       if (closing) d.turnsToday = maxTurns();
     });
 
     renderHeader();
     renderLine();
     setPortrait(reply.emotion);
-    if (reply.delta) showFloat(reply.delta);
+    if (applied) showFloat(applied);
     if (closing) showDayEnd();
     else showInputState(lastOf('ai'));
   }
@@ -283,6 +286,8 @@ window.Game = window.Game || {};
       d.day += 1;
       d.turnsToday = 0;
       d.partnerId = null;
+      d.affectionDayStart = {};
+      C.characters.forEach(c => { d.affectionDayStart[c.id] = d.affection[c.id]; });
     });
     session++;
     busy = false;
