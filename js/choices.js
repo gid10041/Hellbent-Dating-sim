@@ -1,4 +1,5 @@
-/* 선택지 버튼과 대사 글자 렌더링.
+/* 선택지 서랍과 대사 글자 렌더링.
+   선택지는 입력창 위의 서랍에 들어가며, 손잡이 버튼으로 열고 닫는다.
    괄호 지문((...) 또는 （...）)은 불투명도를 낮춰 흐리게 보인다. 선택지의 type은 화면에 보이지 않는다. */
 window.Game = window.Game || {};
 
@@ -22,13 +23,25 @@ window.Game = window.Game || {};
     });
   }
 
-  function clear() {
-    const box = $('chatChoices');
-    box.innerHTML = '';
-    box.hidden = true;
+  // 서랍 열림/닫힘 (손잡이 화살표도 같이 바뀐다)
+  function setOpen(on) {
+    $('chatChoices').classList.toggle('open', on);
+    $('chatHandle').classList.toggle('open', on);
+    $('chatHandle').setAttribute('aria-expanded', String(on));
   }
 
-  // list: [{ text, type }], onPick(choice)
+  function isOpen() {
+    return $('chatChoices').classList.contains('open');
+  }
+
+  // 서랍 내용을 비우고 손잡이를 숨긴다
+  function clear() {
+    $('chatChoices').innerHTML = '';
+    setOpen(false);
+    $('chatHandle').hidden = true;
+  }
+
+  // list: [{ text, type }], onPick(choice). 선택지가 생기면 서랍을 연다.
   function showChoices(list, onPick) {
     const box = $('chatChoices');
     box.innerHTML = '';
@@ -40,10 +53,11 @@ window.Game = window.Game || {};
       b.addEventListener('click', () => onPick(c));
       box.appendChild(b);
     });
-    box.hidden = false;
+    $('chatHandle').hidden = false;
+    setOpen(true);
   }
 
-  // AI 응답 실패 시 다시 시도 버튼
+  // AI 응답 실패 시 서랍 안의 다시 시도 버튼
   function showRetry(onRetry) {
     const box = $('chatChoices');
     box.innerHTML = '';
@@ -53,8 +67,13 @@ window.Game = window.Game || {};
     b.textContent = '다시 시도';
     b.addEventListener('click', onRetry);
     box.appendChild(b);
-    box.hidden = false;
+    $('chatHandle').hidden = false;
+    setOpen(true);
   }
 
-  G.Choices = { renderRich, clear, showChoices, showRetry };
+  document.addEventListener('DOMContentLoaded', () => {
+    $('chatHandle').addEventListener('click', () => setOpen(!isOpen()));
+  });
+
+  G.Choices = { renderRich, clear, showChoices, showRetry, setOpen };
 })(window.Game);
