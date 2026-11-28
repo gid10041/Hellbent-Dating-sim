@@ -1,0 +1,55 @@
+/* 게임 설정값. 밸런스와 기억 정책은 이 파일에서만 바꾼다. */
+window.Game = window.Game || {};
+
+(function (G) {
+  G.CONFIG = {
+    version: 1,
+    saveKey: 'mi-game-save-v1',
+    themeKey: 'mi-game-theme',
+
+    // 캐릭터 (id는 관찰 페이지와 동일, 이미지 파일명 규칙에 사용)
+    characters: [
+      { id: 'a', name: '미윤', nameEn: 'Miyoon', color: '#5b8cff', textColor: '#ffffff' },
+      { id: 'b', name: '레이시', nameEn: 'Lacie', color: '#ff3b47', textColor: '#ffffff' },
+      { id: 'c', name: '듀크', nameEn: 'Duke', color: '#f0d53a', textColor: '#000000' },
+      { id: 'd', name: '파시아', nameEn: 'Fascia', color: '#3fbfe8', textColor: '#000000' }
+    ],
+
+    // 하루 / 턴
+    // 턴 = 플레이어가 한 번 응답(선택지 또는 자유 입력)하는 한 사이클
+    day: {
+      maxTurns: 30,        // 하루 최대 턴 수 (반드시 지킴)
+      wrapUpFromTurn: 24   // 이 턴부터 캐릭터가 헤어질 분위기를 잡기 시작 (조정 가능)
+    },
+
+    // 최근 원문 / 오늘 요약 임계치
+    dialogue: {
+      recentTurnLimit: 8,  // 최근 원문 유지 턴 수
+      compressTrigger: 9,  // 원문이 이 턴 수에 도달하면 압축 실행
+      compressChunk: 4     // 한 번에 오늘 요약으로 보내는 턴 수
+    },
+
+    // 날짜별 / 주간 요약
+    memory: {
+      detailedDays: 4,       // 상세 일별 요약 유지 일수
+      weeklyGroupSize: 7,    // 대기 날짜를 묶는 단위
+      summaryMode: 'batch'   // 'batch'(4명 한 번에) | 'per-character'(캐릭터별 호출)
+    },
+
+    // 호감도 (수치는 테스트하며 조정)
+    affection: {
+      min: 0,
+      max: 100,
+      start: 30,           // 시작 호감도
+      endingAt: 100,       // 엔딩 기준
+      maxDeltaPerTurn: 8,  // 한 턴 최대 변동폭 (너무 쉽게 오르내리지 않도록 제한)
+      keyFactThreshold: 10 // 핵심 사실 갱신을 트리거하는 변동폭
+    },
+
+    // 플레이어 프로필 선택지
+    profileOptions: {
+      traits: ['다정함', '장난기', '진지함', '털털함', '능글맞음', '조용함', '무뚝뚝함', '활발함'],
+      speech: ['존댓말', '반말']
+    }
+  };
+})(window.Game);
