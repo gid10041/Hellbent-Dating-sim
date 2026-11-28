@@ -14,12 +14,10 @@ window.Game = window.Game || {};
 
   const fld = name => $('profileForm').querySelector(`[name="${name}"]`);
 
+  // 필수 항목은 이름뿐이다. 성격과 말투는 비어 있으면 기본값을 쓴다.
   function validate(p) {
     if (!p.name) return '이름을 입력해 주세요.';
     if (p.name.length > 20) return '이름은 20자 이하로 입력해 주세요.';
-    if (!p.callName) return '캐릭터가 부를 호칭을 입력해 주세요.';
-    if (p.callName.length > 20) return '호칭은 20자 이하로 입력해 주세요.';
-    if (!p.speech) return '말투를 선택해 주세요.';
     if (p.age !== null && (!Number.isInteger(p.age) || p.age < 1 || p.age > 120)) {
       return '나이는 1~120 사이로 입력해 주세요.';
     }
@@ -28,12 +26,13 @@ window.Game = window.Game || {};
 
   function readForm() {
     const ageRaw = fld('age').value.trim();
+    const traits = getTraits();
+    const speech = getSpeech()[0] || '';
     return {
       name: fld('name').value.trim(),
-      callName: fld('callName').value.trim(),
       age: ageRaw ? Number(ageRaw) : null,
-      traits: getTraits(),
-      speech: getSpeech()[0] || '',
+      traits: traits.length ? traits : [...C.profileDefaults.traits],
+      speech: speech || C.profileDefaults.speech,
       likes: fld('likes').value.trim(),
       dislikes: fld('dislikes').value.trim(),
       intro: fld('intro').value.trim()
@@ -42,7 +41,6 @@ window.Game = window.Game || {};
 
   function fillForm(p) {
     fld('name').value = p.name || '';
-    fld('callName').value = p.callName || '';
     fld('age').value = p.age ?? '';
     fld('likes').value = p.likes || '';
     fld('dislikes').value = p.dislikes || '';

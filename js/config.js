@@ -4,6 +4,7 @@ window.Game = window.Game || {};
 (function (G) {
   G.CONFIG = {
     version: 1,
+    title: '두근두근 헬벤트 미연시',
     saveKey: 'mi-game-save-v1',
     themeKey: 'mi-game-theme',
 
@@ -14,6 +15,13 @@ window.Game = window.Game || {};
       { id: 'c', name: '듀크', nameEn: 'Duke', color: '#f0d53a', textColor: '#000000' },
       { id: 'd', name: '파시아', nameEn: 'Fascia', color: '#3fbfe8', textColor: '#000000' }
     ],
+
+    // 이미지 경로 규칙: sd/{id}_sd_{emotion}.png  (emotion: neutral, click, ...)
+    images: {
+      sdDir: 'sd',
+      sdFile: '{id}_sd_{emotion}.png',
+      sdClickMs: 1000  // SD 클릭 시 click 이미지를 보여주는 시간
+    },
 
     // 하루 / 턴
     // 턴 = 플레이어가 한 번 응답(선택지 또는 자유 입력)하는 한 사이클
@@ -46,10 +54,14 @@ window.Game = window.Game || {};
       keyFactThreshold: 10 // 핵심 사실 갱신을 트리거하는 변동폭
     },
 
-    // 플레이어 프로필 선택지
+    // 플레이어 프로필 선택지와 기본값 (미선택 시 적용)
     profileOptions: {
       traits: ['다정함', '장난기', '진지함', '털털함', '능글맞음', '조용함', '무뚝뚝함', '활발함'],
       speech: ['존댓말', '반말']
+    },
+    profileDefaults: {
+      traits: ['다정함'],
+      speech: '존댓말'
     }
   };
 })(window.Game);

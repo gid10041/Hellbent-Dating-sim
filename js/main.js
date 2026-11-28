@@ -7,11 +7,16 @@
   const $ = UI.$;
 
   let pendingSave = null; // 부팅 시 읽어 둔 세이브 (이어하기 전까지 상태에 올리지 않음)
+  const sdTimers = {};    // 캐릭터별 SD 클릭 복귀 타이머
+
+  function sdSrc(id, emotion) {
+    const file = C.images.sdFile.replace('{id}', id).replace('{emotion}', emotion);
+    return `${C.images.sdDir}/${file}`;
+  }
 
   // ----- 타이틀 -----
   function renderTitle() {
-    const has = !!pendingSave;
-    $('btnContinue').hidden = !has;
+    $('btnContinue').hidden = !pendingSave;
     $('btnTheme').textContent = UI.isDark() ? '라이트 모드' : '다크 모드';
   }
 
@@ -47,34 +52,89 @@
       .catch(err => UI.toast(err.message, 3000));
   }
 
-  // ----- 홈 -----
+  // ----- 홈: SD 일렬 + 세로 호감도 게이지 -----
+  function renderLineup() {
+    const s = S.get();
+    const wrap = $('sdLineup');
+    wrap.innerHTML = '';
+
+    C.characters.forEach(ch => {
+      const v = s.affection[ch.id];
+
+      const card = document.createElement('div');
+      card.className = 'sd-card';
+
+      const stage = document.createElement('div');
+      stage.className = 'sd-stage';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sd-btn';
+      btn.setAttribute('aria-label', ch.name);
+
+      const img = document.createElement('img');
+      img.alt = ch.name;
+      img.src = sdSrc(ch.id, 'neutral');
+      img.onerror = () => { img.style.visibility = 'hidden'; btn.classList.add('missing'); };
+      btn.appendChild(img);
+
+      // 세로 호감도 게이지 (SD 그림 위에 겹쳐 표시)
+      const gauge = document.createElement('div');
+      gauge.className = 'aff-gauge';
+      gauge.innerHTML = `<div class="aff-fill" style="height:${v}%;background:${ch.color}"></div>`;
+
+      const num = document.createElement('span');
+      num.className = 'aff-num';
+      num.textContent = v;
+
+      stage.append(btn, gauge, num);
+
+      const name = document.createElement('div');
+      name.className = 'sd-name';
+      name.textContent = ch.name;
+
+      card.append(stage, name);
+      wrap.appendChild(card);
+
+      // 클릭: click 이미지로 바꾸고 일정 시간 뒤 neutral로 복귀
+      btn.addEventListener('click', () => {
+        img.src = sdSrc(ch.id, 'click');
+        clearTimeout(sdTimers[ch.id]);
+        sdTimers[ch.id] = setTimeout(() => {
+          img.src = sdSrc(ch.id, 'neutral');
+        }, C.images.sdClickMs);
+      });
+    });
+  }
+
   function renderHome() {
     const s = S.get();
     $('homeDay').textContent = `Day ${s.day}`;
     $('homeSub').textContent =
       `${s.profile ? s.profile.name + '님' : ''} · 오늘 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
-
-    const list = $('affectionList');
-    list.innerHTML = '';
-    C.characters.forEach(ch => {
-      const v = s.affection[ch.id];
-      const row = document.createElement('div');
-      row.className = 'affection-row';
-      row.innerHTML = `
-        <span class="dot" style="background:${ch.color}"></span>
-        <div class="aff-info">
-          <div class="aff-name"></div>
-          <div class="bar"><i style="width:${v}%;background:${ch.color}"></i></div>
-        </div>
-        <span class="aff-value">${v}</span>`;
-      row.querySelector('.aff-name').textContent = `${ch.name} (${ch.nameEn})`;
-      list.appendChild(row);
-    });
+    renderLineup();
   }
 
   function goHome() {
     renderHome();
     UI.showScreen('home');
+  }
+
+  // ----- 설정 창 (홈) -----
+  function renderSettings() {
+    const on = UI.isDark();
+    const sw = $('btnDarkSwitch');
+    sw.setAttribute('aria-checked', String(on));
+    sw.classList.toggle('on', on);
+  }
+
+  function openSettings() {
+    renderSettings();
+    $('settingsModal').hidden = false;
+  }
+
+  function closeSettings() {
+    $('settingsModal').hidden = true;
   }
 
   // ----- 바인딩 -----
@@ -96,10 +156,23 @@
       G.Profile.open('edit', { onDone: goHome, onCancel: goHome });
     });
     $('btnExport').addEventListener('click', () => St.exportFile());
+
+    $('btnSettings').addEventListener('click', openSettings);
+    $('btnSettingsClose').addEventListener('click', closeSettings);
+    $('settingsModal').addEventListener('click', e => {
+      if (e.target.id === 'settingsModal') closeSettings();
+    });
+    $('btnDarkSwitch').addEventListener('click', () => {
+      UI.setDark(!UI.isDark());
+      renderSettings();
+      renderTitle();
+    });
     // $('btnDayStart') 는 3단계(하루 흐름)에서 연결
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    document.title = C.title;
+    $('gameTitle').textContent = C.title;
     UI.initTheme();
     G.Profile.init();
     bind();
