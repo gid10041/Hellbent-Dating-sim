@@ -156,6 +156,7 @@
     $('settingsModal').hidden = true;
   }
 
+  // 설정 창을 닫고 API 설정 모달을 연다
   function openApiSettings() {
     closeSettings();
     G.ApiSettings.open();
@@ -204,7 +205,7 @@
     $('gameTitle').textContent = C.title;
     UI.initTheme();
     G.Profile.init();
-    G.ApiSettings.init({ onBack: goHome });
+    G.ApiSettings.init();
     bind();
     goTitle();
   });
