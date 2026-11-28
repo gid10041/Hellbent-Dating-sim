@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/chat.css">
 </head>
 <body>
 
@@ -107,9 +108,35 @@
     <div class="sd-lineup" id="sdLineup"></div>
 
     <div class="home-actions">
-      <button class="btn primary" id="btnDayStart" disabled>하루 시작 (준비 중)</button>
+      <button class="btn primary" id="btnDayStart">대화 상대 고르기</button>
     </div>
-    <p class="home-note">하루 시작과 대화 기능은 2~4단계에서 구현됩니다.</p>
+    <p class="home-note">대화 상대를 고르면 1:1 대화를 시작합니다. 하루 흐름은 3단계에서 구현됩니다.</p>
+  </div>
+</section>
+
+<!-- 1:1 대화 -->
+<section id="screen-chat" class="screen chat-screen">
+  <div class="chat-portrait"><img id="chatPortrait" alt=""></div>
+
+  <div class="chat-top">
+    <button class="btn ghost" id="btnChatBack">← 홈</button>
+    <span class="chat-turn" id="chatTurn"></span>
+    <button class="btn primary" id="btnChatNextDay" hidden>다음 날로</button>
+  </div>
+
+  <div class="chat-gauge" aria-label="호감도">
+    <span id="chatAff"></span>
+    <div class="chat-gauge-bar"><div class="chat-gauge-fill" id="chatAffFill"></div></div>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-status" id="chatStatus"></div>
+    <div class="chat-choices" id="chatChoices" hidden></div>
+    <form class="chat-input" id="chatForm" autocomplete="off">
+      <textarea id="chatInput" rows="1" maxlength="300" placeholder="직접 입력 (괄호 지문도 쓸 수 있어요)"></textarea>
+      <button type="submit" class="btn primary" id="chatSend">보내기</button>
+    </form>
   </div>
 </section>
 
@@ -163,6 +190,11 @@
     <form id="apiForm" novalidate>
       <p class="hint">API 키는 이 기기 브라우저에만 저장되며, AI를 호출할 때만 사용됩니다. 중계 사이트를 쓰는 경우 사이트 주소를 입력하세요. 비워 두면 기본 주소를 씁니다.</p>
 
+      <div class="field">
+        <span>AI 모델</span>
+        <div class="chips" id="apiModelChips"></div>
+      </div>
+
       <label class="field">
         <span>API 키</span>
         <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="sk-...">
@@ -179,6 +211,17 @@
   </div>
 </div>
 
+<!-- 대화 상대 고르기 -->
+<div class="modal" id="partnerModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
+    <div class="modal-head">
+      <h3 id="partnerTitle">대화 상대</h3>
+      <button class="btn ghost" id="btnPartnerClose">닫기</button>
+    </div>
+    <div class="partner-list" id="partnerList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/config.js"></script>
@@ -186,6 +229,11 @@
 <script src="js/storage.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/prefs.js"></script>
+<script src="js/persona.js"></script>
+<script src="js/prompt.js"></script>
+<script src="js/api.js"></script>
+<script src="js/choices.js"></script>
+<script src="js/chat.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/api-settings.js"></script>
 <script src="js/main.js"></script>
