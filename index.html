@@ -110,35 +110,64 @@
     <div class="home-actions">
       <button class="btn primary" id="btnDayStart">대화 상대 고르기</button>
     </div>
-    <p class="home-note">대화 상대를 고르면 1:1 대화를 시작합니다. 하루 흐름은 3단계에서 구현됩니다.</p>
+    <p class="home-note" id="homeNote"></p>
   </div>
 </section>
 
-<!-- 1:1 대화 -->
+<!-- 1:1 대화 (세로형 고정 프레임. 모바일 비율에 맞춰 반응형) -->
 <section id="screen-chat" class="screen chat-screen">
-  <div class="chat-portrait"><img id="chatPortrait" alt=""></div>
+  <div class="chat-frame">
+    <div class="chat-top">
+      <button class="icon-btn" id="btnChatHistory" aria-label="대화 내역" title="대화 내역">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+      </button>
+      <span class="chat-turn" id="chatTurn"></span>
+      <div class="chat-top-right">
+        <button class="btn primary chat-nextday" id="btnChatNextDay" hidden>다음 날로</button>
+        <button class="icon-btn" id="btnChatSettings" aria-label="설정" title="설정">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+    </div>
 
-  <div class="chat-top">
-    <button class="btn ghost" id="btnChatBack">← 홈</button>
-    <span class="chat-turn" id="chatTurn"></span>
-    <button class="btn primary" id="btnChatNextDay" hidden>다음 날로</button>
-  </div>
+    <div class="chat-main">
+      <div class="chat-gauge">
+        <span class="chat-gauge-label">호감도</span>
+        <div class="chat-gauge-row">
+          <div class="chat-gauge-bar"><div class="chat-gauge-fill" id="chatAffFill"></div></div>
+          <div class="chat-float-wrap" id="chatFloatWrap"></div>
+        </div>
+        <span class="chat-gauge-num" id="chatAff"></span>
+      </div>
+      <div class="chat-portrait"><img id="chatPortrait" alt=""></div>
+    </div>
 
-  <div class="chat-gauge" aria-label="호감도">
-    <span id="chatAff"></span>
-    <div class="chat-gauge-bar"><div class="chat-gauge-fill" id="chatAffFill"></div></div>
-  </div>
-
-  <div class="chat-panel">
-    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-dialog">
+      <div class="chat-name" id="chatName"></div>
+      <div class="chat-prev" id="chatPrev"></div>
+      <div class="chat-line" id="chatLine"></div>
+    </div>
     <div class="chat-status" id="chatStatus"></div>
     <div class="chat-choices" id="chatChoices" hidden></div>
     <form class="chat-input" id="chatForm" autocomplete="off">
-      <textarea id="chatInput" rows="1" maxlength="300" placeholder="직접 입력 (괄호 지문도 쓸 수 있어요)"></textarea>
-      <button type="submit" class="btn primary" id="chatSend">보내기</button>
+      <textarea id="chatInput" rows="1" maxlength="300" placeholder="(플레이어 입력)"></textarea>
+      <button type="submit" class="chat-send" id="chatSend" aria-label="보내기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"></path></svg>
+      </button>
     </form>
   </div>
 </section>
+
+<!-- 대화 내역 (메시지형) -->
+<div class="modal" id="historyModal" hidden>
+  <div class="modal-box history-box" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-head">
+      <h3 id="historyTitle">대화 내역</h3>
+      <button class="btn ghost" id="btnHistoryClose">닫기</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
 
 <!-- 설정 창 -->
 <div class="modal" id="settingsModal" hidden>
@@ -208,17 +237,6 @@
       <p class="error" id="apiError" hidden></p>
       <button type="submit" class="btn primary block">저장</button>
     </form>
-  </div>
-</div>
-
-<!-- 대화 상대 고르기 -->
-<div class="modal" id="partnerModal" hidden>
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
-    <div class="modal-head">
-      <h3 id="partnerTitle">대화 상대</h3>
-      <button class="btn ghost" id="btnPartnerClose">닫기</button>
-    </div>
-    <div class="partner-list" id="partnerList"></div>
   </div>
 </div>
 
