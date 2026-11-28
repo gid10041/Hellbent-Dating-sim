@@ -15,6 +15,13 @@
     return `${C.images.sdDir}/${file}`;
   }
 
+  // 호감도에 따른 SD 기본 표정
+  function moodOf(v) {
+    if (v <= C.mood.angryMax) return 'angry';
+    if (v >= C.mood.happyMin) return 'happy';
+    return 'neutral';
+  }
+
   // ----- 타이틀 -----
   function renderTitle() {
     $('btnContinue').hidden = !pendingSave;
@@ -64,6 +71,7 @@
 
     C.characters.forEach(ch => {
       const v = s.affection[ch.id];
+      const base = moodOf(v);   // 이 캐릭터의 기본 표정
 
       const card = document.createElement('div');
       card.className = 'sd-card';
@@ -82,7 +90,7 @@
       gauge.innerHTML = `<div class="aff-fill" style="height:${v}%;background:${ch.color}"></div>`;
       col.append(num, gauge);
 
-      // SD 그림 (클릭 시 click 이미지로 잠깐 전환)
+      // SD 그림 (기본 표정, 클릭 시 click 이미지로 잠깐 전환)
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sd-btn';
@@ -90,7 +98,7 @@
 
       const img = document.createElement('img');
       img.alt = ch.name;
-      img.src = sdSrc(ch.id, 'neutral');
+      img.src = sdSrc(ch.id, base);
       img.onerror = () => { img.style.visibility = 'hidden'; btn.classList.add('missing'); };
       btn.appendChild(img);
 
@@ -107,7 +115,7 @@
         img.src = sdSrc(ch.id, 'click');
         clearTimeout(sdTimers[ch.id]);
         sdTimers[ch.id] = setTimeout(() => {
-          img.src = sdSrc(ch.id, 'neutral');
+          img.src = sdSrc(ch.id, base);
         }, C.images.sdClickMs);
       });
     });
@@ -148,6 +156,11 @@
     $('settingsModal').hidden = true;
   }
 
+  function openApiSettings() {
+    closeSettings();
+    G.ApiSettings.open();
+  }
+
   // ----- 바인딩 -----
   function bind() {
     $('btnNew').addEventListener('click', startNew);
@@ -166,7 +179,6 @@
     $('btnHomeProfile').addEventListener('click', () => {
       G.Profile.open('edit', { onDone: goHome, onCancel: goHome });
     });
-    $('btnExport').addEventListener('click', () => St.exportFile());
 
     $('btnSettings').addEventListener('click', openSettings);
     $('btnSettingsClose').addEventListener('click', closeSettings);
@@ -182,6 +194,8 @@
       P.set('useChoices', !P.get('useChoices'));
       renderSettings();
     });
+    $('btnOpenApi').addEventListener('click', openApiSettings);
+    $('btnExport').addEventListener('click', () => St.exportFile());
     // $('btnDayStart') 는 3단계(하루 흐름)에서 연결
   }
 
@@ -190,6 +204,7 @@
     $('gameTitle').textContent = C.title;
     UI.initTheme();
     G.Profile.init();
+    G.ApiSettings.init({ onBack: goHome });
     bind();
     goTitle();
   });

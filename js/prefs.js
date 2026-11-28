@@ -4,7 +4,9 @@ window.Game = window.Game || {};
 (function (G) {
   const KEY = 'mi-game-prefs';
   const DEFAULTS = {
-    useChoices: false  // 선택지 사용 여부 (기본 off, 기능은 2단계 이후 연결)
+    useChoices: false,   // 선택지 사용 여부 (기본 off, 기능은 2단계 이후 연결)
+    apiKey: '',          // API 키 (이 기기 브라우저에만 저장)
+    apiBaseUrl: ''       // 사이트 주소 (중계 사이트 사용 시, 비우면 기본 주소)
   };
 
   function read() {

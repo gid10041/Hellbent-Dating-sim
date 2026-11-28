@@ -16,11 +16,18 @@ window.Game = window.Game || {};
       { id: 'd', name: '파시아', nameEn: 'Fascia', color: '#3fbfe8', textColor: '#000000' }
     ],
 
-    // 이미지 경로 규칙: sd/{id}_sd_{emotion}.png  (emotion: neutral, click, ...)
+    // 이미지 경로 규칙: sd/{id}_sd_{emotion}.png
     images: {
       sdDir: 'sd',
       sdFile: '{id}_sd_{emotion}.png',
       sdClickMs: 1000  // SD 클릭 시 click 이미지를 보여주는 시간
+    },
+
+    // 호감도별 SD 기본 표정
+    // angryMax 이하 → angry, happyMin 이상 → happy, 그 사이 → neutral
+    mood: {
+      angryMax: 20,
+      happyMin: 60
     },
 
     // 하루 / 턴
