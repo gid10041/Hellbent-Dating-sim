@@ -142,19 +142,26 @@
       <div class="chat-portrait"><img id="chatPortrait" alt=""></div>
     </div>
 
-    <div class="chat-dialog">
-      <div class="chat-name" id="chatName"></div>
-      <div class="chat-prev" id="chatPrev"></div>
-      <div class="chat-line" id="chatLine"></div>
+    <div class="chat-bottom">
+      <div class="chat-dialog">
+        <div class="chat-name" id="chatName"></div>
+        <div class="chat-prev" id="chatPrev"></div>
+        <div class="chat-line" id="chatLine"></div>
+        <div class="chat-status" id="chatStatus"></div>
+      </div>
+      <div class="chat-input-wrap">
+        <button type="button" class="chat-handle" id="chatHandle" aria-label="선택지 열기/닫기" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+        <div class="chat-choices" id="chatChoices"></div>
+        <form class="chat-input" id="chatForm" autocomplete="off">
+          <textarea id="chatInput" rows="1" maxlength="300" placeholder="(플레이어 입력)"></textarea>
+          <button type="submit" class="chat-send" id="chatSend" aria-label="보내기">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"></path></svg>
+          </button>
+        </form>
+      </div>
     </div>
-    <div class="chat-status" id="chatStatus"></div>
-    <div class="chat-choices" id="chatChoices" hidden></div>
-    <form class="chat-input" id="chatForm" autocomplete="off">
-      <textarea id="chatInput" rows="1" maxlength="300" placeholder="(플레이어 입력)"></textarea>
-      <button type="submit" class="chat-send" id="chatSend" aria-label="보내기">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"></path></svg>
-      </button>
-    </form>
   </div>
 </section>
 
