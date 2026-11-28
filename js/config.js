@@ -20,7 +20,9 @@ window.Game = window.Game || {};
     images: {
       sdDir: 'sd',
       sdFile: '{id}_sd_{emotion}.png',
-      sdClickMs: 1000  // SD 클릭 시 click 이미지를 보여주는 시간
+      sdClickMs: 1000,  // SD 클릭 시 click 이미지를 보여주는 시간
+      portraitDir: 'portrait',
+      portraitFile: '{id}_{emotion}.png'   // 1:1 대화 큰 초상화
     },
 
     // 호감도별 SD 기본 표정
@@ -59,6 +61,12 @@ window.Game = window.Game || {};
       endingAt: 100,       // 엔딩 기준
       maxDeltaPerTurn: 8,  // 한 턴 최대 변동폭 (너무 쉽게 오르내리지 않도록 제한)
       keyFactThreshold: 10 // 핵심 사실 갱신을 트리거하는 변동폭
+    },
+
+    // AI 호출 설정 (모델 이름은 Claude 직접 호출에만 쓴다)
+    api: {
+      claudeModel: 'claude-sonnet-4-6',
+      turnMaxTokens: 600     // 턴 응답 최대 토큰 (대사 + 선택지 3개)
     },
 
     // 플레이어 프로필 선택지와 기본값 (미선택 시 적용)

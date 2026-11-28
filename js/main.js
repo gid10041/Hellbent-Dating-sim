@@ -136,6 +136,29 @@
     UI.showScreen('home');
   }
 
+  // ----- 대화 상대 고르기 (2단계 임시 진입점: 3단계에서 하루 흐름으로 바뀜) -----
+  function openPartner() {
+    const list = $('partnerList');
+    list.innerHTML = '';
+    C.characters.forEach(ch => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn partner-btn';
+      b.textContent = ch.name;
+      b.style.setProperty('--c', ch.color);
+      b.addEventListener('click', () => {
+        closePartner();
+        G.Chat.start(ch.id, { onExit: goHome, onNextDay: goHome });
+      });
+      list.appendChild(b);
+    });
+    $('partnerModal').hidden = false;
+  }
+
+  function closePartner() {
+    $('partnerModal').hidden = true;
+  }
+
   // ----- 설정 창 (홈) -----
   function syncSwitch(el, on) {
     el.setAttribute('aria-checked', String(on));
@@ -197,7 +220,11 @@
     });
     $('btnOpenApi').addEventListener('click', openApiSettings);
     $('btnExport').addEventListener('click', () => St.exportFile());
-    // $('btnDayStart') 는 3단계(하루 흐름)에서 연결
+    $('btnDayStart').addEventListener('click', openPartner);
+    $('btnPartnerClose').addEventListener('click', closePartner);
+    $('partnerModal').addEventListener('click', e => {
+      if (e.target.id === 'partnerModal') closePartner();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -206,6 +233,7 @@
     UI.initTheme();
     G.Profile.init();
     G.ApiSettings.init();
+    G.Chat.init();
     bind();
     goTitle();
   });
