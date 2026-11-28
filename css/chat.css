@@ -1,5 +1,6 @@
 /* 1:1 대화 화면: 세로형 고정 프레임.
-   데스크탑에서는 가운데 프레임(높이 기준 비율)으로, 모바일에서는 화면 전체로 맞춰진다. */
+   데스크탑에서는 가운데 프레임(높이 기준 비율)으로, 모바일에서는 화면 전체로 맞춰진다.
+   초상화는 화면 아래 끝까지 깔리고, 대사 상자는 그 위에 반투명하게 올라간다. 입력창은 불투명하게 둔다. */
 .chat-screen {
   padding: 0;
   min-height: 0;
@@ -10,14 +11,12 @@
   background: var(--canvas);
 }
 .chat-frame {
+  --chat-top-h: calc(58px + env(safe-area-inset-top, 0px));
   width: min(100vw, calc(100dvh * 0.68));
   height: 100%;
-  display: flex;
-  flex-direction: column;
   position: relative;
+  overflow: hidden;
   background: var(--canvas);
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 @media (min-width: 700px) {
   .chat-frame {
@@ -28,23 +27,32 @@
 
 /* 상단: 대화 내역 / 턴 / 다음 날 / 설정 */
 .chat-top {
-  flex: 0 0 auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: var(--chat-top-h);
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px 6px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 0;
 }
 .chat-top .icon-btn { width: 40px; height: 40px; }
 .chat-turn { font-size: 14px; color: var(--muted); }
 .chat-top-right { display: flex; align-items: center; gap: 8px; }
 .chat-nextday { height: 36px; padding: 0 14px; font-size: 14px; }
 
-/* 가운데: 호감도 게이지와 초상화 */
+/* 초상화 영역: 상단 바 아래부터 화면 맨 아래까지 */
 .chat-main {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: absolute;
+  top: var(--chat-top-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
 }
 .chat-portrait {
   position: absolute;
@@ -61,11 +69,12 @@
   object-position: center bottom;
 }
 
+/* 왼쪽 호감도 게이지 */
 .chat-gauge {
   position: absolute;
   left: 14px;
-  top: 4%;
-  bottom: 8%;
+  top: 12px;
+  height: 46%;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -123,20 +132,30 @@
   100% { opacity: 0; transform: translateY(40px); }
 }
 
-/* 대사 상자 */
+/* 하단 묶음: 대사 상자(반투명) + 입력줄 */
+.chat-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+}
+
+/* 대사 상자: 배경이 반투명해서 뒤의 초상화가 비쳐 보인다 */
 .chat-dialog {
-  flex: 0 0 auto;
-  height: clamp(120px, 19%, 190px);
-  min-height: 0;
-  margin: 0 14px;
+  height: clamp(124px, 22%, 200px);
+  box-sizing: border-box;
+  margin: 0 14px 10px;
   padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   border: 1px solid var(--ink);
   border-radius: 24px;
-  background: var(--surface-card);
+  background: rgba(245, 240, 224, 0.55);
 }
+body.dark .chat-dialog { background: rgba(26, 26, 26, 0.55); }
+
 .chat-name { font-size: 13px; font-weight: 700; }
 .chat-prev {
   font-size: 12px;
@@ -159,23 +178,67 @@
 .action { opacity: 0.55; }
 
 .chat-status {
-  flex: 0 0 auto;
   min-height: 1.2em;
-  padding: 4px 16px 0;
   font-size: 13px;
   color: var(--muted);
 }
 
-/* 선택지 */
+/* 입력줄 묶음: 서랍과 손잡이는 이 묶음 기준으로 위에 붙는다 */
+.chat-input-wrap {
+  position: relative;
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 서랍 손잡이: 입력창 위 왼쪽에 붙은 탭 */
+.chat-handle {
+  position: absolute;
+  top: -18px;
+  left: 24px;
+  z-index: 4;
+  width: 44px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  background: var(--canvas);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chat-handle[hidden] { display: none; }
+.chat-handle svg { transition: transform 0.3s ease; }
+.chat-handle.open svg { transform: rotate(180deg); }
+
+/* 선택지 서랍: 입력창 위로 열리며, 대사 상자 아래쪽을 덮는다 */
 .chat-choices {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 30%;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(100% + 18px);
+  z-index: 3;
+  max-height: 50%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 14px 0;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-radius: 20px;
+  background: rgba(255, 250, 240, 0.94);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+}
+body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
+.chat-choices.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
 .chat-choice {
   text-align: left;
@@ -191,13 +254,11 @@
 .chat-choice:hover { border-color: var(--ink); }
 .chat-choice.retry { text-align: center; font-weight: 600; }
 
-/* 하단 입력 */
+/* 입력창: 불투명 */
 .chat-input {
-  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px 12px;
 }
 .chat-input textarea {
   flex: 1;
