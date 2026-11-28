@@ -12,6 +12,7 @@
 }
 .chat-frame {
   --chat-top-h: calc(58px + env(safe-area-inset-top, 0px));
+  --dialog-h: clamp(211px, 37.4dvh, 340px);   /* 대사 상자 높이 (이전 124~200px의 1.7배) */
   width: min(100vw, calc(100dvh * 0.68));
   height: 100%;
   position: relative;
@@ -143,7 +144,7 @@
 
 /* 대사 상자: 배경이 반투명해서 뒤의 초상화가 비쳐 보인다 */
 .chat-dialog {
-  height: clamp(124px, 22%, 200px);
+  height: var(--dialog-h);
   box-sizing: border-box;
   margin: 0 14px 10px;
   padding: 12px 16px;
@@ -189,12 +190,23 @@ body.dark .chat-dialog { background: rgba(26, 26, 26, 0.55); }
   padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
-/* 서랍 손잡이: 입력창 위 왼쪽에 붙은 탭 */
-.chat-handle {
+/* 선택지 서랍: 손잡이와 패널이 입력창 위에 함께 붙어 올라간다.
+   서랍의 최대 높이는 대사 상자 높이까지다. 닫히면 손잡이만 입력창 위에 남는다. */
+.chat-drawer {
   position: absolute;
-  top: -18px;
-  left: 24px;
-  z-index: 4;
+  left: 14px;
+  right: 14px;
+  bottom: 100%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 손잡이: 서랍이 열리면 패널의 맨 윗변에 붙고, 닫히면 입력창 위에 붙는다 */
+.chat-handle {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-left: 24px;
   width: 44px;
   height: 22px;
   padding: 0;
@@ -212,34 +224,30 @@ body.dark .chat-dialog { background: rgba(26, 26, 26, 0.55); }
 .chat-handle svg { transition: transform 0.3s ease; }
 .chat-handle.open svg { transform: rotate(180deg); }
 
-/* 선택지 서랍: 입력창 위로 열리며, 대사 상자 아래쪽을 덮는다 */
+/* 서랍 패널: 닫힘 상태에서는 높이 0. 열리면 대사 상자 높이까지 올라간다 */
 .chat-choices {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: calc(100% + 18px);
-  z-index: 3;
-  max-height: 50%;
+  flex: 0 1 auto;
+  max-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px;
-  box-sizing: border-box;
-  border: 1px solid var(--ink);
+  padding: 0 10px;
+  border: 0 solid var(--ink);
   border-radius: 20px;
   background: rgba(255, 250, 240, 0.94);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(12px);
-  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+  transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.25s ease, visibility 0.25s;
 }
-body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 .chat-choices.open {
+  max-height: calc(var(--dialog-h) - 34px);
+  padding: 10px;
+  border-width: 1px;
   opacity: 1;
   visibility: visible;
-  transform: none;
 }
+body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 .chat-choice {
   text-align: left;
   padding: 10px 14px;
