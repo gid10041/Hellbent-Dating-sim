@@ -78,7 +78,7 @@
   </form>
 </section>
 
-<!-- 홈: SD 일렬 + 세로 호감도 -->
+<!-- 홈: SD 가로 일렬 + 옆 세로 호감도 -->
 <section id="screen-home" class="screen">
   <header class="screen-head narrow">
     <button class="btn ghost" id="btnHomeTitle">타이틀</button>
@@ -114,9 +114,18 @@
       <h3 id="settingsTitle">설정</h3>
       <button class="btn ghost" id="btnSettingsClose">닫기</button>
     </div>
+
     <div class="setting-row">
       <span>다크 모드</span>
       <button class="switch" id="btnDarkSwitch" role="switch" aria-checked="false" aria-label="다크 모드"><i></i></button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <span>선택지 사용</span>
+        <p class="setting-sub">켜면 대사마다 선택지 3개가 나오고, 끄면 자유 입력만 씁니다. (기능은 2단계 이후 연결)</p>
+      </div>
+      <button class="switch" id="btnChoiceSwitch" role="switch" aria-checked="true" aria-label="선택지 사용"><i></i></button>
     </div>
   </div>
 </div>
@@ -127,6 +136,7 @@
 <script src="js/state.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/prefs.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/main.js"></script>
 </body>
