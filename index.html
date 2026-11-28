@@ -78,12 +78,45 @@
   </form>
 </section>
 
+<!-- API 설정 상세 -->
+<section id="screen-api" class="screen">
+  <header class="screen-head narrow">
+    <button class="btn ghost" id="btnApiBack">← 뒤로</button>
+    <h2>API 설정</h2>
+    <span style="width:64px"></span>
+  </header>
+
+  <form id="apiForm" class="narrow" novalidate>
+    <p class="hint">API 키는 이 기기 브라우저에만 저장되며, AI를 호출할 때만 사용됩니다. 중계 사이트를 쓰는 경우 사이트 주소를 입력하세요. 비워 두면 기본 주소를 씁니다.</p>
+
+    <label class="field">
+      <span>API 키</span>
+      <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="sk-...">
+    </label>
+
+    <label class="field">
+      <span>사이트 주소 (중계 사이트 사용 시, 선택)</span>
+      <input type="url" id="apiBaseUrlInput" autocomplete="off" spellcheck="false" placeholder="https://">
+    </label>
+
+    <p class="error" id="apiError" hidden></p>
+    <button type="submit" class="btn primary block">저장</button>
+  </form>
+</section>
+
 <!-- 홈: SD 가로 일렬 + 옆 세로 호감도 -->
 <section id="screen-home" class="screen">
   <header class="screen-head narrow">
     <button class="btn ghost" id="btnHomeTitle">타이틀</button>
     <div class="head-actions">
-      <button class="btn ghost" id="btnHomeProfile">프로필</button>
+      <button class="icon-btn" id="btnHomeProfile" aria-label="프로필">
+        <!-- 반신 사람 인포그래픽 아이콘: 머리 + 어깨/상체 -->
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.5"></circle>
+          <path d="M5 21v-2.2c0-3.1 2.9-5.3 7-5.3s7 2.2 7 5.3V21"></path>
+          <path d="M9.5 15.4l2.5 2.6 2.5-2.6"></path>
+        </svg>
+      </button>
       <button class="icon-btn" id="btnSettings" aria-label="설정">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"></circle>
@@ -101,7 +134,6 @@
 
     <div class="home-actions">
       <button class="btn primary" id="btnDayStart" disabled>하루 시작 (준비 중)</button>
-      <button class="btn" id="btnExport">세이브 내보내기</button>
     </div>
     <p class="home-note">하루 시작과 대화 기능은 2~4단계에서 구현됩니다.</p>
   </div>
@@ -125,7 +157,23 @@
         <span>선택지 사용</span>
         <p class="setting-sub">켜면 대사마다 선택지 3개가 나오고, 끄면 자유 입력만 씁니다. (기능은 2단계 이후 연결)</p>
       </div>
-      <button class="switch" id="btnChoiceSwitch" role="switch" aria-checked="true" aria-label="선택지 사용"><i></i></button>
+      <button class="switch" id="btnChoiceSwitch" role="switch" aria-checked="false" aria-label="선택지 사용"><i></i></button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <span>API 설정</span>
+        <p class="setting-sub">API 키와 사이트 주소를 입력합니다.</p>
+      </div>
+      <button class="btn ghost" id="btnOpenApi" aria-label="API 설정 열기">›</button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <span>세이브 내보내기</span>
+        <p class="setting-sub">현재 진행 상황을 JSON 파일로 저장합니다.</p>
+      </div>
+      <button class="btn" id="btnExport">내보내기</button>
     </div>
   </div>
 </div>
@@ -138,6 +186,7 @@
 <script src="js/ui.js"></script>
 <script src="js/prefs.js"></script>
 <script src="js/profile.js"></script>
+<script src="js/api-settings.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
