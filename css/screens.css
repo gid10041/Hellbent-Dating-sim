@@ -1,0 +1,75 @@
+/* 화면 공통: 한 번에 하나의 .screen만 active */
+.screen {
+  display: none;
+  min-height: 100vh;
+  padding: 48px 24px;
+  flex-direction: column;
+  align-items: center;
+}
+.screen.active { display: flex; }
+
+.screen-head {
+  width: min(560px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.screen-head h2 { font-size: 20px; font-weight: 600; }
+.narrow { width: min(560px, 100%); }
+
+/* 타이틀 */
+#screen-title { justify-content: center; }
+.title {
+  font-size: 56px;
+  font-weight: 500;
+  letter-spacing: -2px;
+  line-height: 1.05;
+  text-align: center;
+}
+.subtitle {
+  color: var(--muted);
+  margin: 16px 0 48px;
+  text-align: center;
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, 100%);
+}
+.menu .btn { height: 52px; font-size: 15px; }
+.title-footer { margin-top: 32px; }
+
+/* 프로필 */
+#profileForm { width: min(560px, 100%); }
+
+/* 홈 */
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.home-day { font-size: 40px; font-weight: 500; letter-spacing: -1px; }
+.home-sub { color: var(--muted); margin-top: 4px; margin-bottom: 32px; }
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+}
+.home-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.home-note {
+  font-size: 13px;
+  color: var(--muted-soft);
+  margin-top: 16px;
+}
