@@ -161,5 +161,75 @@ window.Game = window.Game || {};
     });
   }
 
-  G.Memory = { planPromotion, buildRequest, parseSummary, applySummaries, hasContent };
+  // ----- 턴 중 압축 (D단계) -----
+
+  const COMPRESS_SYSTEM = [
+    '너는 연애 시뮬레이션 게임의 기억 정리 도우미다.',
+    '[지금까지의 오늘 요약]에 [이어서 합칠 대화]의 내용을 더해, 오늘 있었던 일을 하나의 요약으로 다시 쓴다. 3인칭, 한국어, 4~6문장.',
+    '대화에 없던 사실은 쓰지 않는다. 감정의 흐름, 약속, 중요한 일, 상대 태도의 변화는 빠뜨리지 않는다.',
+    '',
+    '[출력 형식]',
+    '반드시 JSON 객체 하나만 출력한다. 설명이나 마크다운은 쓰지 않는다: {"digest": "..."}'
+  ].join('\n');
+
+  // 플레이어 응답까지 끝난 턴 번호 (오름차순)
+  function completedTurns(raw) {
+    return [...new Set(raw.filter(m => m.role === 'player').map(m => m.turn))].sort((a, b) => a - b);
+  }
+
+  // 완료된 턴이 compressTrigger 이상이면 앞 compressChunk턴을 합칠 요청을 만든다. 아니면 null.
+  function buildCompressRequest(s, id) {
+    const m = s.memory[id];
+    const done = completedTurns(m.raw);
+    if (done.length < C.dialogue.compressTrigger) return null;
+    const chunk = done.slice(0, C.dialogue.compressChunk);
+    const cutoff = chunk[chunk.length - 1];
+    const ch = G.State.getCharacter(id);
+    const lines = m.raw
+      .filter(x => x.turn <= cutoff)
+      .map(x => x.role === 'player' ? `플레이어: ${x.text}` : `${ch.name}(${x.emotion}): ${x.text}`)
+      .join('\n');
+    return {
+      id,
+      day: s.day,
+      cutoff,
+      system: COMPRESS_SYSTEM,
+      user: `[대화 상대] ${ch.name} (id: ${id})\n[지금까지의 오늘 요약]\n${m.todayDigest || '(없음)'}\n` +
+        `[이어서 합칠 대화 (${chunk.length}턴)]\n${lines}\n\n` +
+        '위 내용을 하나의 오늘 요약으로 합쳐 JSON 객체 하나로 출력하라.'
+    };
+  }
+
+  // 압축 응답 {"digest": "..."}을 검사한다. 형식이 틀리면 kind 'parse' 오류.
+  function parseDigest(text) {
+    const fail = msg => {
+      const e = new Error(msg);
+      e.kind = 'parse';
+      return e;
+    };
+    const s = text.indexOf('{');
+    const e = text.lastIndexOf('}');
+    if (s < 0 || e < 0) throw fail('압축 응답 형식이 올바르지 않습니다.');
+    let o;
+    try {
+      o = JSON.parse(text.slice(s, e + 1));
+    } catch (err) {
+      throw fail('압축 응답을 해석하지 못했습니다.');
+    }
+    const digest = clip(o.digest, 1000);
+    if (!digest) throw fail('압축 요약이 비어 있습니다.');
+    return digest;
+  }
+
+  // 압축 결과 반영: 오늘 요약을 바꾸고, 합친 턴(cutoff 이하)만 원문에서 뺀다. 그 뒤의 대사는 그대로 둔다.
+  function applyCompress(d, id, digest, cutoff) {
+    const m = d.memory[id];
+    m.todayDigest = digest;
+    m.raw = m.raw.filter(x => x.turn > cutoff);
+  }
+
+  G.Memory = {
+    planPromotion, buildRequest, parseSummary, applySummaries, hasContent,
+    buildCompressRequest, parseDigest, applyCompress
+  };
 })(window.Game);

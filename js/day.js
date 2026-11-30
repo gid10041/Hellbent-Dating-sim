@@ -21,6 +21,7 @@ window.Game = window.Game || {};
   // 오늘 대화한 캐릭터들의 요약을 한 번의 호출로 받는다.
   // 형식 오류(parse)와 연결 끊김(TypeError)은 한 번 더 시도한다. 그 밖의 오류는 바로 실패로 본다.
   async function summarizeDay() {
+    await G.Compress.idle();   // 진행 중인 턴 중 압축이 끝난 뒤 원문을 읽는다
     const req = G.Memory.buildRequest(S.get());
     if (!req) return { summaries: {} };   // 대화 내용이 없으면 호출하지 않는다
     let err = null;

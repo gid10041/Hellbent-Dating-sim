@@ -45,6 +45,7 @@ window.Game = window.Game || {};
     const last = list[list.length - 1];
     if (!last || last.role === 'player') return requestAi();
     showInputState(last);
+    G.Compress.trigger(partner.id);
   }
 
   // ----- 화면 갱신 -----
@@ -182,14 +183,19 @@ window.Game = window.Game || {};
     renderLine();
     setPortrait(reply.emotion);
     if (applied) showFloat(applied);
-    if (closing) showDayEnd();
-    else showInputState(lastOf('ai'));
+    if (closing) {
+      showDayEnd();
+    } else {
+      showInputState(lastOf('ai'));
+      G.Compress.trigger(partner.id);   // 압축은 백그라운드로 돌린다
+    }
   }
 
   // 형식 오류(parse)는 한 번 더 시도한다.
   // 연결이 끊긴 경우(fetch 실패, TypeError)도 한 번 자동으로 다시 시도한다.
   // 서버가 오류 상태를 돌려준 경우는 그대로 실패로 본다.
   async function askWithRetry(turnNo, closing) {
+    await G.Compress.idle();   // 압축이 끝난 뒤 원문을 읽는다
     const useChoices = !closing && !!P.get('useChoices');
     const system = G.Prompt.buildSystem(partner);
     const user = G.Prompt.buildDynamic(partner, turnNo);
