@@ -1,5 +1,5 @@
 /* 프롬프트 조립. system(고정, 캐시 대상)과 user(변동)를 나눠서 만든다.
-   기억 블록(핵심 사실, 주간/상세/대기 요약)은 E단계에서 여기에 추가한다. */
+   기억 블록(핵심 사실, 주간/상세/대기 요약)은 system(고정)에, 오늘 요약은 user(변동)에 넣는다. */
 window.Game = window.Game || {};
 
 (function (G) {
@@ -53,7 +53,30 @@ window.Game = window.Game || {};
       choiceRule;
   }
 
-  // 고정 부분: 공통 지침, 말투 규칙, 대화 상대 프로필, 플레이어 프로필, 출력 형식
+  // 기억 블록: 이 캐릭터가 아는 과거만 담는다 (다른 캐릭터의 기억은 들어가지 않는다)
+  // 순서: 핵심 사실 → 지난 주간 요약 → 최근 상세 일별 → 대기 한 줄
+  function memoryBlock(id) {
+    const m = S.get().memory[id];
+    const list = (arr, f) => arr.length ? arr.map(f).join('\n') : '(없음)';
+    return [
+      '[기억]',
+      '아래는 이 캐릭터가 지난 날들에 대해 아는 것이다. 자연스럽게 떠올릴 수 있지만, 여기 없는 일을 지어내지 않는다. 오늘 요약과 최근 대화가 가장 우선이다.',
+      '',
+      '[핵심 사실]',
+      list(m.keyFacts, f => `- ${f}`),
+      '',
+      '[지난 주간 요약]',
+      list(m.weekly, w => `- Day ${w.fromDay}~${w.toDay}: ${w.text}`),
+      '',
+      '[최근 상세 일별 요약]',
+      list(m.detailed, d => `- Day ${d.day}: ${d.text}`),
+      '',
+      '[대기 중인 일별 한 줄 요약]',
+      list(m.waiting, w => `- Day ${w.day}: ${w.line}`)
+    ].join('\n');
+  }
+
+  // 고정 부분: 공통 지침, 말투 규칙, 대화 상대 프로필, 플레이어 프로필, 기억, 출력 형식
   function buildSystem(partner) {
     const useChoices = !!G.Prefs.get('useChoices');
     return [
@@ -62,6 +85,7 @@ window.Game = window.Game || {};
       '[언어]\n대사는 모두 한국어로 작성한다.',
       `[대화 상대]\n## ${partner.name} (id: ${partner.id})\n${G.Persona.profiles[partner.id]}`,
       `[플레이어]\n${playerInfo()}`,
+      memoryBlock(partner.id),
       outputRule(useChoices)
     ].join('\n\n');
   }
@@ -77,6 +101,10 @@ window.Game = window.Game || {};
           : `${partner.name}(${m.emotion}): ${m.text}`).join('\n')
       : '(아직 대화 없음)';
 
+    const mem = s.memory[partner.id];
+    const digestBlock = mem.todayDigest
+      ? `[오늘 요약 (앞부분)]\n${mem.todayDigest}\n\n`
+      : '';
     const r = S.dayRange(partner.id);
     const notes = [];
     if (s.day === 1) {
@@ -92,6 +120,7 @@ window.Game = window.Game || {};
     }
 
     return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} (오늘 가능한 범위 ${r.lo} ~ ${r.hi})\n\n` +
+      digestBlock +
       `[최근 대화]\n${lines}\n\n` +
       `[지시]\n${notes.join('\n')}\n\n` +
       '위 지시에 따라 JSON 객체 하나를 출력하라.';
