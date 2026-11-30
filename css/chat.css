@@ -124,10 +124,22 @@
   white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
+}
+.chat-float.up {
+  color: #1f9d55;
+  animation: chatFloatUp 1.8s ease-out forwards;
+}
+.chat-float.down {
+  color: #e5484d;
   animation: chatFloatDown 1.8s ease-in forwards;
 }
-.chat-float.up { color: #1f9d55; }
-.chat-float.down { color: #e5484d; }
+/* 상승: 아래에서 올라와 위로 사라진다 */
+@keyframes chatFloatUp {
+  0%   { opacity: 0; transform: translateY(6px); }
+  15%  { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+/* 하락: 위에서 내려와 아래로 사라진다 */
 @keyframes chatFloatDown {
   0%   { opacity: 0; transform: translateY(-6px); }
   15%  { opacity: 1; transform: translateY(0); }
