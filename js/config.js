@@ -42,7 +42,7 @@ window.Game = window.Game || {};
     // 최근 원문 / 오늘 요약 임계치
     dialogue: {
       recentTurnLimit: 8,  // 최근 원문 유지 턴 수
-      compressTrigger: 9,  // 원문이 이 턴 수에 도달하면 압축 실행
+      compressTrigger: 8,  // 완료된 턴이 이 수에 도달하면 압축 실행 (AI 대사가 뜬 직후 백그라운드)
       compressChunk: 4     // 한 번에 오늘 요약으로 보내는 턴 수
     },
 
@@ -68,7 +68,8 @@ window.Game = window.Game || {};
     api: {
       claudeModel: 'claude-sonnet-4-6',
       turnMaxTokens: 600,    // 턴 응답 최대 토큰 (대사 + 선택지 3개)
-      summaryMaxTokens: 2500 // 하루 마감 요약 최대 토큰 (캐릭터 여러 명 + 주간 요약 포함)
+      summaryMaxTokens: 2500, // 하루 마감 요약 최대 토큰 (캐릭터 여러 명 + 주간 요약 포함)
+      compressMaxTokens: 800  // 턴 중 압축 최대 토큰 (오늘 요약 한 덩어리)
     },
 
     // 플레이어 프로필 선택지와 기본값 (미선택 시 적용)
