@@ -13,6 +13,9 @@ window.Game = window.Game || {};
   const $ = UI.$;
 
   let busy = false;       // 하루 마감 진행 중 (요약 호출 포함)
+  let startedAt = 0;      // 정리 시작 시각
+  // 요약이 아주 빨리 끝나도 정리 화면이 이 시간만큼은 보이게 한다 (C단계 이후 실제 요약 시간에는 영향 없음)
+  let minOverlayMs = 1200;
   let onDoneFn = null;    // 마감 후 호출할 함수 (보통 홈으로 이동)
   let confirmResolve = null;
 
@@ -72,14 +75,19 @@ window.Game = window.Game || {};
     });
   }
 
+  // 상태는 바로 확정하고(날짜 넘김), 화면은 최소 시간만큼 정리 중 상태를 보여 준 뒤 넘어간다
   function finish(result) {
     commit(result);
-    busy = false;
-    hideOverlay();
-    UI.toast(`Day ${S.get().day}이 시작되었습니다.`);
-    const done = onDoneFn;
-    onDoneFn = null;
-    if (done) done();
+    showOverlay('loading');
+    const wait = Math.max(0, minOverlayMs - (Date.now() - startedAt));
+    setTimeout(() => {
+      busy = false;
+      hideOverlay();
+      UI.toast(`Day ${S.get().day}이 시작되었습니다.`);
+      const done = onDoneFn;
+      onDoneFn = null;
+      if (done) done();
+    }, wait);
   }
 
   function fail(msg) {
@@ -102,6 +110,7 @@ window.Game = window.Game || {};
   // 요약을 시작한다. phase를 먼저 저장해 두어야 새로고침해도 중단 상태를 알 수 있다.
   function start() {
     busy = true;
+    startedAt = Date.now();
     S.update(d => { d.phase = 'summarizing'; });
     showOverlay('loading');
     attempt();
@@ -143,6 +152,7 @@ window.Game = window.Game || {};
     );
     if (!ok) return;
     busy = true;
+    startedAt = Date.now();
     finish(null);
   }
 
@@ -163,6 +173,11 @@ window.Game = window.Game || {};
     summarizer = fn;
   }
 
+  // 정리 화면 최소 표시 시간 (ms). 테스트에서는 0으로 둔다
+  function setMinOverlayMs(ms) {
+    minOverlayMs = ms;
+  }
+
   function init() {
     $('btnDayRetry').addEventListener('click', retry);
     $('btnDaySkip').addEventListener('click', skip);
@@ -173,5 +188,5 @@ window.Game = window.Game || {};
     });
   }
 
-  G.Day = { init, request, run, resume, isRunning, commit, setSummarizer };
+  G.Day = { init, request, run, resume, isRunning, commit, setSummarizer, setMinOverlayMs };
 })(window.Game);

@@ -12,6 +12,9 @@ window.Game = window.Game || {};
   const UI = G.UI;
   const $ = UI.$;
 
+  // 마지막 턴의 마무리 대사가 보인 뒤 자동 마감까지 기다리는 시간 (ms)
+  const AUTO_END_DELAY_MS = 3000;
+
   let partner = null;   // 오늘 대화 상대
   let busy = false;     // AI 응답 대기 중
   let session = 0;      // 다시 시작/다음 날로 가면 올라감 → 이전 응답은 무시
@@ -108,7 +111,7 @@ window.Game = window.Game || {};
     setInput(false);
     $('chatStatus').textContent = '오늘의 대화가 끝났습니다. 기억을 정리합니다.';
     syncNextDay();
-    setTimeout(() => G.Day.run(callbacks.onNextDay), 1200);
+    setTimeout(() => G.Day.run(callbacks.onNextDay), AUTO_END_DELAY_MS);
   }
 
   // 호감도 변화 텍스트: 호감도 바 옆에 떠올랐다가 아래로 떨어지며 사라진다
@@ -183,7 +186,9 @@ window.Game = window.Game || {};
     else showInputState(lastOf('ai'));
   }
 
-  // 형식 오류(parse)만 한 번 더 시도한다. 통신 오류는 바로 실패로 본다.
+  // 형식 오류(parse)는 한 번 더 시도한다.
+  // 연결이 끊긴 경우(fetch 실패, TypeError)도 한 번 자동으로 다시 시도한다.
+  // 서버가 오류 상태를 돌려준 경우는 그대로 실패로 본다.
   async function askWithRetry(turnNo, closing) {
     const useChoices = !closing && !!P.get('useChoices');
     const system = G.Prompt.buildSystem(partner);
@@ -195,7 +200,9 @@ window.Game = window.Game || {};
         return parseReply(raw, useChoices);
       } catch (e) {
         err = e;
-        if (e.kind !== 'parse') break;
+        const retryable = e.kind === 'parse' || e instanceof TypeError;
+        if (!retryable || i === 1) break;
+        if (e instanceof TypeError) await new Promise(r => setTimeout(r, 800));
       }
     }
     throw err;
