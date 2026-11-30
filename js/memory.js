@@ -85,6 +85,8 @@ window.Game = window.Game || {};
       }
       parts.push(lines.join('\n'));
     });
+    // 중계기는 입력(dynamic)에 'json'이 있어야 JSON 모드를 쓸 수 있으므로 입력 끝에 반드시 넣는다
+    parts.push('위 내용을 정리해 JSON 객체 하나로 출력하라.');
     return parts.join('\n\n');
   }
 
