@@ -48,13 +48,13 @@ window.Game = window.Game || {};
     return parts.join('');
   }
 
-  async function callLuna(system, user) {
+  async function callLuna(system, user, maxTokens) {
     const url = P.get('apiBaseUrl');
     if (!url) throw apiError('GPT-6 Luna는 중계기 주소가 필요합니다. 설정에서 입력하세요.');
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: P.get('apiKey'), stable: system, dynamic: user })
+      body: JSON.stringify({ key: P.get('apiKey'), stable: system, dynamic: user, maxTokens })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -71,7 +71,7 @@ window.Game = window.Game || {};
       return Promise.reject(apiError('API 키가 없습니다. 설정에서 입력하세요.'));
     }
     return P.get('model') === 'luna'
-      ? callLuna(system, user)
+      ? callLuna(system, user, maxTokens)
       : callClaude(system, user, maxTokens);
   }
 

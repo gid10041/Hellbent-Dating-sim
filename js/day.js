@@ -2,8 +2,7 @@
    흐름: 확인 → phase 'summarizing' 저장 → 요약 → 성공 시 커밋(기억 정리, 날짜 +1, 대화 상대 잠금 해제) → 홈.
    요약이 실패하면 phase 'summaryFailed': 다시 시도 / 요약 없이 넘기기.
    날짜는 요약이 끝난 뒤에만 올린다. 요약 중 새로고침하면 같은 자리에서 이어받는다.
-   B단계: 요약 호출은 아직 없다. 기본 summarize()는 '요약 없이' 바로 성공한다.
-   C단계에서 setSummarizer 대신 실제 요약 호출을 연결하고, commit()에 계층 승급을 넣는다. */
+   C단계: 요약은 G.Memory로 요청을 만들고 응답을 검사한 뒤 커밋할 때 기억 계층에 반영한다. */
 window.Game = window.Game || {};
 
 (function (G) {
@@ -19,8 +18,27 @@ window.Game = window.Game || {};
   let onDoneFn = null;    // 마감 후 호출할 함수 (보통 홈으로 이동)
   let confirmResolve = null;
 
-  // B단계 기본 요약: 요약 없이 성공한다. C단계에서 실제 호출로 바꾼다.
-  let summarizer = () => Promise.resolve({ summaries: null });
+  // 오늘 대화한 캐릭터들의 요약을 한 번의 호출로 받는다.
+  // 형식 오류(parse)와 연결 끊김(TypeError)은 한 번 더 시도한다. 그 밖의 오류는 바로 실패로 본다.
+  async function summarizeDay() {
+    const req = G.Memory.buildRequest(S.get());
+    if (!req) return { summaries: {} };   // 대화 내용이 없으면 호출하지 않는다
+    let err = null;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const text = await G.Api.call(req.system, req.user, C.api.summaryMaxTokens);
+        return { summaries: G.Memory.parseSummary(text, req.targets) };
+      } catch (e) {
+        err = e;
+        const retryable = e.kind === 'parse' || e instanceof TypeError;
+        if (!retryable || i === 1) break;
+        if (e instanceof TypeError) await new Promise(r => setTimeout(r, 800));
+      }
+    }
+    throw err;
+  }
+
+  let summarizer = summarizeDay;
 
   // ----- 확인 창 -----
   function ask(title, body, okText) {
@@ -59,12 +77,13 @@ window.Game = window.Game || {};
   // result.summaries: C단계에서 계층 승급에 쓸 요약 결과. null이면 요약 없이 넘긴다.
   function commit(result) {
     S.update(d => {
+      // 요약을 먼저 기억 계층에 반영한다 (날짜가 넘어가기 전 값을 쓴다)
+      if (result && result.summaries) G.Memory.applySummaries(d, result.summaries);
       C.characters.forEach(c => {
         const m = d.memory[c.id];
         m.raw = [];
         m.marks = [];
         m.todayDigest = '';
-        // C단계: result.summaries 를 detailed / waiting / weekly / keyFacts 에 반영
       });
       d.day += 1;
       d.turnsToday = 0;
@@ -168,7 +187,7 @@ window.Game = window.Game || {};
     return busy || S.get().phase !== 'playing';
   }
 
-  // 테스트와 C단계 연결용: 요약 함수를 바꾼다. 함수는 Promise를 돌려주고, 실패하면 reject 한다.
+  // 테스트용: 요약 함수를 바꾼다. 함수는 {summaries} 를 담은 Promise를 돌려주고, 실패하면 reject 한다.
   function setSummarizer(fn) {
     summarizer = fn;
   }

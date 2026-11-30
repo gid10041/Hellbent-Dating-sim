@@ -67,7 +67,8 @@ window.Game = window.Game || {};
     // AI 호출 설정 (모델 이름은 Claude 직접 호출에만 쓴다)
     api: {
       claudeModel: 'claude-sonnet-4-6',
-      turnMaxTokens: 600     // 턴 응답 최대 토큰 (대사 + 선택지 3개)
+      turnMaxTokens: 600,    // 턴 응답 최대 토큰 (대사 + 선택지 3개)
+      summaryMaxTokens: 2500 // 하루 마감 요약 최대 토큰 (캐릭터 여러 명 + 주간 요약 포함)
     },
 
     // 플레이어 프로필 선택지와 기본값 (미선택 시 적용)
