@@ -1,0 +1,177 @@
+/* 하루 마감. '다음 날로'(수동) 또는 마지막 턴 자동 마감으로 시작한다.
+   흐름: 확인 → phase 'summarizing' 저장 → 요약 → 성공 시 커밋(기억 정리, 날짜 +1, 대화 상대 잠금 해제) → 홈.
+   요약이 실패하면 phase 'summaryFailed': 다시 시도 / 요약 없이 넘기기.
+   날짜는 요약이 끝난 뒤에만 올린다. 요약 중 새로고침하면 같은 자리에서 이어받는다.
+   B단계: 요약 호출은 아직 없다. 기본 summarize()는 '요약 없이' 바로 성공한다.
+   C단계에서 setSummarizer 대신 실제 요약 호출을 연결하고, commit()에 계층 승급을 넣는다. */
+window.Game = window.Game || {};
+
+(function (G) {
+  const C = G.CONFIG;
+  const S = G.State;
+  const UI = G.UI;
+  const $ = UI.$;
+
+  let busy = false;       // 하루 마감 진행 중 (요약 호출 포함)
+  let onDoneFn = null;    // 마감 후 호출할 함수 (보통 홈으로 이동)
+  let confirmResolve = null;
+
+  // B단계 기본 요약: 요약 없이 성공한다. C단계에서 실제 호출로 바꾼다.
+  let summarizer = () => Promise.resolve({ summaries: null });
+
+  // ----- 확인 창 -----
+  function ask(title, body, okText) {
+    return new Promise(resolve => {
+      confirmResolve = resolve;
+      $('confirmTitle').textContent = title;
+      $('confirmBody').textContent = body;
+      $('btnConfirmOk').textContent = okText;
+      $('confirmModal').hidden = false;
+    });
+  }
+
+  function answer(ok) {
+    $('confirmModal').hidden = true;
+    const r = confirmResolve;
+    confirmResolve = null;
+    if (r) r(ok);
+  }
+
+  // ----- 정리 오버레이 -----
+  function showOverlay(mode, msg) {
+    $('dayOverlay').hidden = false;
+    $('dayOverlayLoading').hidden = mode !== 'loading';
+    $('dayOverlayFail').hidden = mode !== 'fail';
+    $('dayOverlayTitle').textContent = mode === 'loading'
+      ? '오늘의 기억을 정리하고 있습니다'
+      : '기억을 정리하지 못했습니다';
+    $('dayOverlayMsg').textContent = msg || '';
+  }
+
+  function hideOverlay() {
+    $('dayOverlay').hidden = true;
+  }
+
+  // ----- 커밋: 기억 정리 + 날짜 넘김 (한 번의 상태 변경으로 처리) -----
+  // result.summaries: C단계에서 계층 승급에 쓸 요약 결과. null이면 요약 없이 넘긴다.
+  function commit(result) {
+    S.update(d => {
+      C.characters.forEach(c => {
+        const m = d.memory[c.id];
+        m.raw = [];
+        m.marks = [];
+        m.todayDigest = '';
+        // C단계: result.summaries 를 detailed / waiting / weekly / keyFacts 에 반영
+      });
+      d.day += 1;
+      d.turnsToday = 0;
+      d.partnerId = null;
+      d.phase = 'playing';
+      d.affectionDayStart = {};
+      C.characters.forEach(c => { d.affectionDayStart[c.id] = d.affection[c.id]; });
+    });
+  }
+
+  function finish(result) {
+    commit(result);
+    busy = false;
+    hideOverlay();
+    UI.toast(`Day ${S.get().day}이 시작되었습니다.`);
+    const done = onDoneFn;
+    onDoneFn = null;
+    if (done) done();
+  }
+
+  function fail(msg) {
+    busy = false;
+    S.update(d => { d.phase = 'summaryFailed'; });
+    showOverlay('fail', msg);
+  }
+
+  // 요약 시도 (성공하면 finish, 실패하면 fail)
+  function attempt() {
+    summarizer().then(
+      result => finish(result),
+      err => {
+        console.error(err);
+        fail(err && err.message ? err.message : '알 수 없는 오류가 발생했습니다.');
+      }
+    );
+  }
+
+  // 요약을 시작한다. phase를 먼저 저장해 두어야 새로고침해도 중단 상태를 알 수 있다.
+  function start() {
+    busy = true;
+    S.update(d => { d.phase = 'summarizing'; });
+    showOverlay('loading');
+    attempt();
+  }
+
+  // ----- 외부에서 쓰는 진입점 -----
+
+  // '다음 날로' 버튼: 확인을 받은 뒤 마감한다
+  async function request(onDone) {
+    if (busy || isRunning()) return;
+    const ok = await ask(
+      '오늘 대화를 끝낼까요?',
+      '끝내면 오늘의 대화가 기억으로 정리된 뒤 다음 날로 넘어갑니다.',
+      '끝내기'
+    );
+    if (ok) run(onDone);
+  }
+
+  // 자동 마감(마지막 턴)이나 확인을 받은 뒤 바로 마감할 때
+  function run(onDone) {
+    if (busy) return;
+    onDoneFn = onDone || null;
+    start();
+  }
+
+  // 다시 시도 (실패 오버레이의 버튼)
+  function retry() {
+    if (busy) return;
+    start();
+  }
+
+  // 요약 없이 넘기기 (실패 오버레이의 버튼, 확인 후 진행)
+  async function skip() {
+    if (busy) return;
+    const ok = await ask(
+      '요약 없이 넘길까요?',
+      '오늘의 기억이 정리되지 않고 버려집니다. 대화 기록은 그대로 남습니다.',
+      '넘기기'
+    );
+    if (!ok) return;
+    busy = true;
+    finish(null);
+  }
+
+  // 새로고침 등으로 마감이 끝나지 않은 상태를 이어받는다. 날짜는 아직 그대로다.
+  function resume(onDone) {
+    onDoneFn = onDone || null;
+    busy = false;
+    showOverlay('fail', '오늘의 기억 정리가 끝나지 않았습니다. 다시 시도하거나 요약 없이 넘길 수 있습니다.');
+  }
+
+  // 마감 중인지 (대화 화면의 '다음 날로' 버튼 상태에 쓴다)
+  function isRunning() {
+    return busy || S.get().phase !== 'playing';
+  }
+
+  // 테스트와 C단계 연결용: 요약 함수를 바꾼다. 함수는 Promise를 돌려주고, 실패하면 reject 한다.
+  function setSummarizer(fn) {
+    summarizer = fn;
+  }
+
+  function init() {
+    $('btnDayRetry').addEventListener('click', retry);
+    $('btnDaySkip').addEventListener('click', skip);
+    $('btnConfirmOk').addEventListener('click', () => answer(true));
+    $('btnConfirmCancel').addEventListener('click', () => answer(false));
+    $('confirmModal').addEventListener('click', e => {
+      if (e.target.id === 'confirmModal') answer(false);
+    });
+  }
+
+  G.Day = { init, request, run, resume, isRunning, commit, setSummarizer };
+})(window.Game);

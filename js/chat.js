@@ -1,7 +1,8 @@
 /* 1:1 대화 진행. 대사는 한 화면에서 턴마다 바뀌고, 전체 대화는 대화 내역 모달에서 본다.
    턴 = AI 대사 하나 + 플레이어 응답 하나. AI 첫 대사가 턴 1이다.
    마지막 턴(maxTurns)의 AI 대사는 마무리 대사이며 플레이어 응답 없이 하루가 끝난다.
-   대화 상대는 하루 동안 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다. */
+   대화 상대는 하루 동안 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다.
+   대화는 두 곳에 저장된다: memory.raw (프롬프트용, 압축 대상) / history (날짜별 기록, 보기용). */
 window.Game = window.Game || {};
 
 (function (G) {
@@ -16,10 +17,10 @@ window.Game = window.Game || {};
   let session = 0;      // 다시 시작/다음 날로 가면 올라감 → 이전 응답은 무시
   let callbacks = {};
 
-  const log = () => S.get().memory[partner.id].recent;
+  const rawLog = () => S.get().memory[partner.id].raw;
   const turns = () => S.get().turnsToday;
   const maxTurns = () => C.day.maxTurns;
-  const lastOf = role => [...log()].reverse().find(m => m.role === role);
+  const lastOf = role => [...rawLog()].reverse().find(m => m.role === role);
 
   // ----- 진입 -----
   function start(id, opts = {}) {
@@ -29,7 +30,6 @@ window.Game = window.Game || {};
     session++;
     busy = false;
     $('chatInput').value = '';
-    $('btnChatNextDay').hidden = true;
     UI.showScreen('chat');
 
     renderHeader();
@@ -38,7 +38,8 @@ window.Game = window.Game || {};
     setPortrait(ai ? ai.emotion : 'neutral');
 
     if (turns() >= maxTurns()) return showDayEnd();
-    const last = log()[log().length - 1];
+    const list = rawLog();
+    const last = list[list.length - 1];
     if (!last || last.role === 'player') return requestAi();
     showInputState(last);
   }
@@ -57,6 +58,7 @@ window.Game = window.Game || {};
 
   // 대화창: 최근 AI 대사 한 줄, AI가 생각하는 동안은 로딩 점
   function renderLine() {
+    syncNextDay();
     const ai = lastOf('ai');
     $('chatPrev').textContent = '';   // 대답을 기다리는 동안 플레이어 말은 보이지 않는다
 
@@ -66,6 +68,11 @@ window.Game = window.Game || {};
     }
     if (ai) G.Choices.renderRich($('chatLine'), ai.text);
     else $('chatLine').textContent = '';
+  }
+
+  // '다음 날로' 버튼: 항상 보이고, AI 응답 대기 중이거나 하루 마감 중에는 누를 수 없다
+  function syncNextDay() {
+    $('btnChatNextDay').disabled = busy || G.Day.isRunning();
   }
 
   function setPortrait(emotion) {
@@ -95,11 +102,13 @@ window.Game = window.Game || {};
     setInput(true);
   }
 
+  // 마지막 턴: 마무리 대사가 보인 뒤 잠깐 두었다가 하루 마감을 자동으로 시작한다
   function showDayEnd() {
     G.Choices.clear();
     setInput(false);
-    $('chatStatus').textContent = '오늘의 대화가 끝났습니다. 다음 날로 넘어가세요.';
-    $('btnChatNextDay').hidden = false;
+    $('chatStatus').textContent = '오늘의 대화가 끝났습니다. 기억을 정리합니다.';
+    syncNextDay();
+    setTimeout(() => G.Day.run(callbacks.onNextDay), 1200);
   }
 
   // 호감도 변화 텍스트: 호감도 바 옆에 떠올랐다가 아래로 떨어지며 사라진다
@@ -143,19 +152,26 @@ window.Game = window.Game || {};
     const range = S.dayRange(partner.id);
     let applied = 0;
     S.update(d => {
-      d.memory[partner.id].recent.push({
+      const before = d.affection[partner.id];
+      const next = Math.min(range.hi, Math.max(range.lo, before + reply.delta));
+      d.affection[partner.id] = next;
+      applied = next - before;
+
+      G.State.pushMessage(d, partner.id, {
         role: 'ai',
         turn: turnNo,
         text: reply.text,
         emotion: reply.emotion,
         choices: closing ? [] : reply.choices,
-        affDelta: reply.delta,
+        affDelta: applied,
         closing
       });
-      const before = d.affection[partner.id];
-      const next = Math.min(range.hi, Math.max(range.lo, before + reply.delta));
-      d.affection[partner.id] = next;
-      applied = next - before;
+      // 하루 마감 요약과 핵심 사실 판정에 쓰도록 호감도 변화와 중요 사건 표시를 기록한다
+      d.memory[partner.id].marks.push({
+        turn: turnNo,
+        delta: applied,
+        keyEvent: reply.keyEvent
+      });
       if (closing) d.turnsToday = maxTurns();
     });
 
@@ -218,6 +234,8 @@ window.Game = window.Game || {};
     const n = Number(o.affectionDelta);
     const delta = Number.isFinite(n) ? Math.max(-maxD, Math.min(maxD, Math.round(n))) : 0;
 
+    const keyEvent = o.keyEvent === true;
+
     let choices = [];
     if (useChoices) {
       choices = (Array.isArray(o.choices) ? o.choices : [])
@@ -227,7 +245,7 @@ window.Game = window.Game || {};
       if (!choices.length) throw fail('선택지가 없습니다.');
       shuffle(choices);   // 매번 good / neutral / bad 순서를 섞는다
     }
-    return { text, emotion, choices, delta };
+    return { text, emotion, choices, delta, keyEvent };
   }
 
   // ----- 플레이어 턴 -----
@@ -237,7 +255,7 @@ window.Game = window.Game || {};
     if (busy || !t || turns() >= maxTurns()) return;
 
     S.update(d => {
-      d.memory[partner.id].recent.push({
+      G.State.pushMessage(d, partner.id, {
         role: 'player',
         turn: d.turnsToday + 1,
         text: t,
@@ -251,7 +269,7 @@ window.Game = window.Game || {};
     requestAi();
   }
 
-  // ----- 대화 내역 모달 -----
+  // ----- 대화 내역 모달 (오늘 대화) -----
   function makeMsg(m) {
     const isPlayer = m.role === 'player';
     const wrap = document.createElement('div');
@@ -270,28 +288,13 @@ window.Game = window.Game || {};
   function openHistory() {
     const box = $('historyList');
     box.innerHTML = '';
-    log().forEach(m => box.appendChild(makeMsg(m)));
+    G.State.dayLog(S.get(), S.get().day, partner.id).forEach(m => box.appendChild(makeMsg(m)));
     $('historyModal').hidden = false;
     box.scrollTop = box.scrollHeight;
   }
 
   function closeHistory() {
     $('historyModal').hidden = true;
-  }
-
-  // ----- 다음 날 -----
-  // 임시 처리: 날짜를 올리고 대화 상대 잠금을 푼다. 기억 요약(하루 마감)은 3단계에서 붙는다.
-  function nextDay() {
-    S.update(d => {
-      d.day += 1;
-      d.turnsToday = 0;
-      d.partnerId = null;
-      d.affectionDayStart = {};
-      C.characters.forEach(c => { d.affectionDayStart[c.id] = d.affection[c.id]; });
-    });
-    session++;
-    busy = false;
-    if (callbacks.onNextDay) callbacks.onNextDay();
   }
 
   function init() {
@@ -303,7 +306,7 @@ window.Game = window.Game || {};
     $('btnChatSettings').addEventListener('click', () => {
       if (callbacks.onSettings) callbacks.onSettings();
     });
-    $('btnChatNextDay').addEventListener('click', nextDay);
+    $('btnChatNextDay').addEventListener('click', () => G.Day.request(callbacks.onNextDay));
     $('chatForm').addEventListener('submit', e => {
       e.preventDefault();
       send($('chatInput').value, null);

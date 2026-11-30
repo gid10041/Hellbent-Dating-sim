@@ -138,6 +138,8 @@
   function goHome() {
     renderHome();
     UI.showScreen('home');
+    // 하루 마감이 끝나지 않은 채 멈췄다면(새로고침 등) 홈에서 이어받는다
+    if (S.get().phase !== 'playing') G.Day.resume(goHome);
   }
 
   // ----- 대화 상대 고르기 (홈에서 SD를 눌러 고르고, 버튼으로 시작) -----
@@ -230,6 +232,7 @@
     });
 
     $('btnHomeTitle').addEventListener('click', goTitle);
+    $('btnHomeLog').addEventListener('click', () => G.Log.open());
     $('btnHomeProfile').addEventListener('click', () => {
       G.Profile.open('edit', { onDone: goHome, onCancel: goHome });
     });
@@ -260,6 +263,8 @@
     G.Profile.init();
     G.ApiSettings.init();
     G.Chat.init();
+    G.Day.init();
+    G.Log.init();
     bind();
     goTitle();
   });
