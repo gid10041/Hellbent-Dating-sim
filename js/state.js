@@ -5,18 +5,29 @@ window.Game = window.Game || {};
   const C = G.CONFIG;
 
   // 캐릭터별 기억 한 칸의 빈 구조
+  //   raw:         프롬프트용 원문 (완료된 턴. 압축되면 빠진다. 프롬프트에는 최근 8턴만 쓴다)
+  //   marks:       오늘 호감도 변화 기록 [{turn, delta, keyEvent}] (하루 마감 때 비운다)
+  //   todayDigest: 오늘 요약 (압축이 누적되는 문자열)
+  //   detailed:    상세 일별 요약 [{day, text, line}] (최근 4일)
+  //   waiting:     대기 일별 요약 [{day, line}] (주간 묶음 전)
+  //   weekly:      주간 요약 [{fromDay, toDay, text}] (영구)
+  //   keyFacts:    핵심 사실 (영구)
   function emptyMemory() {
     return {
-      recent: [],       // 최근 원문 (최대 8턴)
-      todayDigest: '',  // 오늘 요약 (압축된 앞부분)
-      detailed: [],     // 상세 일별 요약 (최근 4일)
-      waiting: [],      // 대기 일별 요약 (한 줄씩, 주간 묶음 전)
-      weekly: [],       // 주간 요약 (영구)
-      keyFacts: []      // 핵심 사실 (영구)
+      raw: [],
+      marks: [],
+      todayDigest: '',
+      detailed: [],
+      waiting: [],
+      weekly: [],
+      keyFacts: []
     };
   }
 
   // 새 게임 상태
+  //   history: 날짜별 대화 기록 { "1": { "a": [메시지...], ... }, ... }
+  //            기억(memory)과 달리 요약에 쓰이지 않고, 보기 위해서만 쓰인다.
+  //   phase:   하루 진행 상태 ('playing' | 'summarizing' | 'summaryFailed')
   function createState() {
     const affection = {};
     const dayStart = {};
@@ -35,11 +46,14 @@ window.Game = window.Game || {};
       updatedAt: now,
       day: 1,
       turnsToday: 0,
-      partnerId: null,   // 오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
+      partnerId: null,       // 오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
+      phase: 'playing',
+      profileChanged: false, // 플레이어 정보 변경 여부 (핵심 사실 갱신 트리거)
       profile: null,
       affection,
       affectionDayStart: dayStart,
       memory,
+      history: {},
       endings
     };
   }
@@ -48,11 +62,12 @@ window.Game = window.Game || {};
   function isValid(s) {
     if (!s || s.version !== C.version) return false;
     if (typeof s.day !== 'number' || typeof s.turnsToday !== 'number') return false;
-    if (!s.affection || !s.memory || !s.endings) return false;
+    if (!s.affection || !s.memory || !s.endings || !s.history) return false;
+    if (typeof s.history !== 'object') return false;
     return C.characters.every(ch =>
       typeof s.affection[ch.id] === 'number' &&
       s.memory[ch.id] &&
-      Array.isArray(s.memory[ch.id].recent)
+      Array.isArray(s.memory[ch.id].raw)
     );
   }
 
@@ -65,7 +80,6 @@ window.Game = window.Game || {};
   }
 
   // 오늘 가능한 호감도 범위: 하루 시작 값 기준 위아래 dailyMaxChange, 그리고 0~100
-  // (예전 세이브에 affectionDayStart가 없으면 현재 값을 기준으로 쓴다)
   function dayRange(id) {
     const s = current;
     const start = (s.affectionDayStart && s.affectionDayStart[id] != null)
@@ -74,6 +88,31 @@ window.Game = window.Game || {};
       lo: Math.max(C.affection.min, start - C.affection.dailyMaxChange),
       hi: Math.min(C.affection.max, start + C.affection.dailyMaxChange)
     };
+  }
+
+  // 대화 한 줄을 원문(raw)과 날짜별 기록(history)에 함께 넣는다.
+  // draft(복사본) 안에서만 호출한다.
+  function pushMessage(draft, id, msg) {
+    draft.memory[id].raw.push(msg);
+    const key = String(draft.day);
+    if (!draft.history[key]) draft.history[key] = {};
+    if (!draft.history[key][id]) draft.history[key][id] = [];
+    draft.history[key][id].push(Object.assign({}, msg));
+  }
+
+  // 특정 날짜, 특정 캐릭터의 대화 기록 (없으면 빈 배열)
+  function dayLog(s, day, id) {
+    const d = s.history && s.history[String(day)];
+    return (d && d[id]) || [];
+  }
+
+  // 프롬프트에 넣을 최근 n턴의 원문.
+  // 턴 번호 기준으로 자른다. AI 대사와 그 응답은 같은 턴 번호를 쓴다.
+  function recentTurns(raw, n) {
+    if (!raw.length) return [];
+    const last = Math.max(...raw.map(m => m.turn));
+    const first = last - n + 1;
+    return raw.filter(m => m.turn >= first);
   }
 
   let current = createState();
@@ -103,6 +142,9 @@ window.Game = window.Game || {};
     isValid,
     clamp,
     getCharacter,
-    dayRange
+    dayRange,
+    pushMessage,
+    dayLog,
+    recentTurns
   };
 })(window.Game);

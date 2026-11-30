@@ -1,5 +1,5 @@
 /* 프롬프트 조립. system(고정, 캐시 대상)과 user(변동)를 나눠서 만든다.
-   기억 블록(핵심 사실, 주간/상세/대기 요약)은 3단계 memory.js 연결 시 여기에 추가한다. */
+   기억 블록(핵심 사실, 주간/상세/대기 요약)은 E단계에서 여기에 추가한다. */
 window.Game = window.Game || {};
 
 (function (G) {
@@ -47,7 +47,9 @@ window.Game = window.Game || {};
       '- 공감, 칭찬, 배려, 무시, 짜증처럼 감정이 실린 말: ±1 또는 ±2 (±2는 드물게)\n' +
       '- 고백, 사과, 큰 상처, 중요한 약속처럼 큰 사건이 있을 때만 ±3\n' +
       '같은 말이라도 캐릭터의 성격과 관계에 따라 다르게 받아들인다. 플레이어의 말이 없는 첫 대사는 0으로 쓴다.\n\n' +
-      'keyEvent는 이번 단계에서 쓰지 않으므로 항상 false로 쓴다.\n' +
+      '[중요 사건 keyEvent]\n' +
+      '이 대사가 플레이어와의 관계에서 전환점이면 true, 아니면 false로 쓴다.\n' +
+      '전환점의 예: 고백, 거절, 사과, 오해 해소, 약속 성사, 큰 상처, 관계가 바뀌는 말. 평범한 대화는 false다.\n' +
       choiceRule;
   }
 
@@ -64,11 +66,11 @@ window.Game = window.Game || {};
     ].join('\n\n');
   }
 
-  // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문, 이번 턴 지시
+  // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문(최대 8턴), 이번 턴 지시
   function buildDynamic(partner, turnNo) {
     const s = S.get();
     const max = C.day.maxTurns;
-    const recent = s.memory[partner.id].recent.slice(-C.dialogue.recentTurnLimit);
+    const recent = S.recentTurns(s.memory[partner.id].raw, C.dialogue.recentTurnLimit);
     const lines = recent.length
       ? recent.map(m => m.role === 'player'
           ? `플레이어: ${m.text}`

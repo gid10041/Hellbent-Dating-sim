@@ -3,7 +3,7 @@ window.Game = window.Game || {};
 
 (function (G) {
   G.CONFIG = {
-    version: 1,
+    version: 2,
     title: '두근두근 헬벤트 미연시',
     saveKey: 'mi-game-save-v1',
     themeKey: 'mi-game-theme',
