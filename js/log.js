@@ -67,13 +67,12 @@ window.Game = window.Game || {};
 
     days.forEach(day => {
       const byChar = s.history[String(day)] || {};
-      const names = C.characters
-        .filter(c => (byChar[c.id] || []).length)
-        .map(c => {
-          const turns = byChar[c.id].filter(m => m.role === 'ai').length;
-          return `${c.name} ${turns}턴`;
-        })
-        .join(' · ');
+      // 날짜 목록 요약: 참여 캐릭터 이름을 나열하고 하루 전체 턴 수를 하나로 보여 준다
+      const who = C.characters
+        .filter(c => (byChar[c.id] || []).some(m => m.role === 'ai'))
+        .map(c => c.name);
+      const dayTurns = G.State.dayTimeline(s, day).filter(m => m.role === 'ai').length;
+      const names = `${who.join(', ')} · ${dayTurns}턴`;
 
       const b = document.createElement('button');
       b.type = 'button';

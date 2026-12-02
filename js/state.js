@@ -122,7 +122,44 @@ window.Game = window.Game || {};
   // 원문 한 줄을 프롬프트용 문장으로 만든다. name은 AI 발언자의 이름.
   function lineFor(m, name) {
     if (m.role === 'player') return m.silent ? SILENT_TEXT : `플레이어: ${m.text}`;
-    return `${name}(${m.emotion}): ${m.text}`;
+    // 발언자가 기록되어 있으면 그 캐릭터 이름을 쓴다 (무대 원문에는 여러 캐릭터의 발언이 섞인다)
+    const ch = m.speaker ? getCharacter(m.speaker) : null;
+    return `${ch ? ch.name : name}(${m.emotion}): ${m.text}`;
+  }
+
+  // 지금 무대에 있는 캐릭터 id (상대 + 난입 캐릭터)
+  function stageIdsOf(d) {
+    return [d.partnerId].concat(Object.keys(d.stage.cast));
+  }
+
+  // 무대 발언 한 줄. 지금 무대의 모든 캐릭터 원문(raw)에 같은 줄을 넣는다 (6.1 기억 원칙).
+  // 기록(history)은 발언자 버킷에만 넣는다. 플레이어 줄은 상대 버킷에 넣는다 (speakerId = 상대).
+  function pushStage(draft, speakerId, msg) {
+    stageIdsOf(draft).forEach(id => draft.memory[id].raw.push(Object.assign({}, msg)));
+    const key = String(draft.day);
+    if (!draft.history[key]) draft.history[key] = {};
+    if (!draft.history[key][speakerId]) draft.history[key][speakerId] = [];
+    draft.history[key][speakerId].push(Object.assign({}, msg));
+  }
+
+  // AI 발언 한 번이 끝날 때마다 이미 무대에 있던 캐릭터의 체류 턴을 +1 한다.
+  // 호출 순서: 체류 +1 → 등장 → 발언 기록 → 퇴장. 그래서 등장한 턴은 1턴으로 남는다.
+  function tickStage(draft) {
+    Object.keys(draft.stage.cast).forEach(id => { draft.stage.cast[id].stayTurns += 1; });
+  }
+
+  // 난입 캐릭터 등장: 체류 1턴으로 시작, 오늘 등장 목록에 올리고, 시스템 줄을 남긴다.
+  // 다시 등장하면 체류 턴은 다시 1부터 센다. 등장 목록은 중복으로 넣지 않는다.
+  function enterStage(draft, id, turn) {
+    draft.stage.cast[id] = { arrivedTurn: turn, stayTurns: 1 };
+    if (!draft.stage.appearedToday.includes(id)) draft.stage.appearedToday.push(id);
+    pushSystem(draft, id, 'enter', turn);
+  }
+
+  // 난입 캐릭터 퇴장: 무대에서 빼고 시스템 줄을 남긴다. 이후 무대 발언의 원문은 받지 않는다.
+  function leaveStage(draft, id, turn) {
+    delete draft.stage.cast[id];
+    pushSystem(draft, id, 'leave', turn);
   }
 
   // 등장/퇴장 시스템 줄. 대화 기록에만 남기고, 원문(raw)과 프롬프트에는 넣지 않는다.
@@ -190,6 +227,11 @@ window.Game = window.Game || {};
     SILENT_TEXT,
     pushSystem,
     systemText,
-    dayTimeline
+    dayTimeline,
+    stageIdsOf,
+    pushStage,
+    tickStage,
+    enterStage,
+    leaveStage
   };
 })(window.Game);

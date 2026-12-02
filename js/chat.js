@@ -25,6 +25,8 @@ window.Game = window.Game || {};
   const turns = () => S.get().turnsToday;
   const maxTurns = () => C.day.maxTurns;
   const lastOf = role => [...rawLog()].reverse().find(m => m.role === role);
+  // 무대에 있는 캐릭터 각자의 원문이 압축 기준을 넘었는지 본다 (한 번에 하나만 돈다)
+  const triggerCompress = () => G.State.stageIdsOf(S.get()).forEach(id => G.Compress.trigger(id));
   const lastAiSpeaker = () => { const ai = lastOf('ai'); return ai && ai.speaker ? ai.speaker : partner.id; };
 
   // ----- 진입 -----
@@ -47,7 +49,7 @@ window.Game = window.Game || {};
     const last = list[list.length - 1];
     if (!last || last.role === 'player') return requestAi();
     showInputState(last);
-    G.Compress.trigger(partner.id);
+    triggerCompress();
   }
 
   // ----- 화면 갱신 -----
@@ -164,7 +166,9 @@ window.Game = window.Game || {};
       d.affection[who] = next;
       applied = next - before;
 
-      G.State.pushMessage(d, who, {
+      G.State.tickStage(d);
+      if (reply.enter) G.State.enterStage(d, reply.enter, turnNo);
+      G.State.pushStage(d, who, {
         role: 'ai',
         turn: turnNo,
         speaker: who,
@@ -174,6 +178,7 @@ window.Game = window.Game || {};
         affDelta: applied,
         closing
       });
+      if (reply.leave) G.State.leaveStage(d, reply.leave, turnNo);
       // 하루 마감 요약과 핵심 사실 판정에 쓰도록 호감도 변화와 중요 사건 표시를 기록한다
       d.memory[who].marks.push({
         turn: turnNo,
@@ -191,7 +196,7 @@ window.Game = window.Game || {};
       showDayEnd();
     } else {
       showInputState(lastOf('ai'));
-      G.Compress.trigger(partner.id);   // 압축은 백그라운드로 돌린다
+      triggerCompress();   // 압축은 백그라운드로 돌린다
     }
   }
 
@@ -235,7 +240,7 @@ window.Game = window.Game || {};
     const silent = !t;
 
     S.update(d => {
-      G.State.pushMessage(d, partner.id, {
+      G.State.pushStage(d, partner.id, {
         role: 'player',
         turn: d.turnsToday,   // 직전 AI 발언의 턴 번호에 묶는다
         text: t,
