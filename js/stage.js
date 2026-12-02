@@ -69,29 +69,42 @@ window.Game = window.Game || {};
   }
 
   // 턴마다 한 번 호출한다. 등장 예약을 굴린다 (mutates d.stage).
-  //  - 예약이 있으면: 도착 턴이 지났는데 들어올 수 없게 되었으면 예약을 취소한다.
-  //  - 예약이 없으면: 등장 가능한 캐릭터마다 확률로 등장을 예약한다.
-  //    플레이어 직전 말(mentionText)에 이름이 나오면 mentionChance, 아니면 baseChance.
-  //    도착 턴은 turnNo + (delayMin~delayMax) 무작위. 한 번에 하나만 예약한다.
+  //  - 예약이 있고 도착 턴이 지났으면: 들어올 수 없게 되었을 때만 예약을 취소한다.
+  //  - 예약이 있고 아직 도착 전이면: 이름이 나온 다른 캐릭터가 확률에 당첨될 때만 예약을 바꾼다.
+  //  - 예약이 없으면: 이름이 나온 캐릭터를 먼저, 그다음 나머지를 확률로 판정한다. 한 번에 하나만 예약한다.
+  //    이름이 나오면 mentionChance, 아니면 baseChance. 도착 턴은 turnNo + (delayMin~delayMax) 무작위.
   //  rand: 0 이상 1 미만 난수 함수 (테스트에서 고정할 수 있게 주입한다)
   function rollEntrance(d, turnNo, mentionText, rand) {
     const pend = d.stage.pending || null;
     const ok = enterableIds(d);
+    const named = id => !!mentionText && mentionText.includes(G.State.getCharacter(id).name);
+    const mentioned = ok.filter(named);
+    const others = ok.filter(id => !named(id));
+
     if (pend) {
-      if (pend.arriveTurn <= turnNo && !ok.includes(pend.id)) d.stage.pending = null;
-      return;
-    }
-    for (const id of ok) {
-      const name = G.State.getCharacter(id).name;
-      const mentioned = !!mentionText && mentionText.includes(name);
-      const p = mentioned ? C.intruder.mentionChance : C.intruder.baseChance;
-      if (rand() < p) {
-        const span = C.intruder.delayMax - C.intruder.delayMin + 1;
-        const delay = C.intruder.delayMin + Math.floor(rand() * span);
-        d.stage.pending = { id, arriveTurn: turnNo + delay };
+      if (pend.arriveTurn <= turnNo) {
+        if (!ok.includes(pend.id)) d.stage.pending = null;   // 도착 턴인데 들어올 수 없으면 취소
         return;
       }
+      for (const id of mentioned.filter(x => x !== pend.id)) {
+        if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand); return; }
+      }
+      return;   // 이름이 안 나왔으면 기존 예약 유지
     }
+
+    for (const id of mentioned) {
+      if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand); return; }
+    }
+    for (const id of others) {
+      if (rand() < C.intruder.baseChance) { schedule(d, id, turnNo, rand); return; }
+    }
+  }
+
+  // 도착 턴을 정해 예약한다 (delayMin~delayMax 턴 뒤, 무작위)
+  function schedule(d, id, turnNo, rand) {
+    const span = C.intruder.delayMax - C.intruder.delayMin + 1;
+    const delay = C.intruder.delayMin + Math.floor(rand() * span);
+    d.stage.pending = { id, arriveTurn: turnNo + delay };
   }
 
   const isNone = v => v === null || v === undefined || v === '' || v === 'null';
@@ -137,6 +150,12 @@ window.Game = window.Game || {};
       if (enter !== null) throw fail('퇴장할 캐릭터가 있는 턴에는 등장시킬 수 없습니다.');
       if (speaker !== forced) throw fail('체류 한도에 닿은 캐릭터가 이번 대사를 해야 합니다.');
       if (leave !== forced) throw fail('체류 한도에 닿은 캐릭터는 이번 대사 뒤 퇴장해야 합니다.');
+    }
+
+    // 최소 체류: 등장 후 minStayTurns를 채우기 전에는 자리를 뜨지 않는다 (강제 퇴장은 위에서 따로 처리)
+    if (leave !== null && forced === null) {
+      const after = s.stage.cast[leave] ? stayAfter(s, leave) : 1;   // 이번 턴에 막 들어온 캐릭터는 1턴째
+      if (after < C.intruder.minStayTurns) throw fail('아직 자리를 뜰 때가 아닙니다.');
     }
 
     // 같은 캐릭터 연속 발언 금지 (무대 인원이 2명 이상일 때만)

@@ -137,6 +137,8 @@ window.Game = window.Game || {};
     const forced = G.Stage.mustLeaveId(s);
     const hints = G.Stage.leaveHintIds(s).filter(id => id !== forced);
     const who = id => G.State.getCharacter(id).name;
+    const early = Object.keys(s.stage.cast).filter(id => id !== forced && s.stage.cast[id].stayTurns + 1 < G.CONFIG.intruder.minStayTurns);
+    if (early.length) notes.push(`${early.map(who).join(', ')}은 아직 자리를 뜨지 않는다. leave는 null로 쓴다.`);
     if (forced) {
       notes.push(`${who(forced)}(id: ${forced})은 체류 한도에 닿아 이번 대사가 마지막이다. speaker와 leave를 이 id로 쓰고, 자리를 뜨는 자연스러운 말로 끝낸다.`);
     } else if (hints.length) {

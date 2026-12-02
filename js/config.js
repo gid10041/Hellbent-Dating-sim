@@ -44,9 +44,10 @@ window.Game = window.Game || {};
       enabled: true,
       maxPerDay: 2,       // 하루 등장 난입 인원 (중복 제외, 상대 제외)
       maxStayTurns: 15,   // 한 번 등장 후 최대 체류 턴 (도달하면 강제 퇴장, 4단계 구현)
+      minStayTurns: 4,     // 등장 후 이 체류 턴을 채우기 전에는 AI가 자리를 뜨게 하지 않는다
       leaveHintFrom: 12,   // 이 체류 턴부터 퇴장 준비 지시 (4단계 구현)
-      mentionChance: 0.35, // 플레이어 직전 말에 이름이 나오면 턴마다 등장 확률
-      baseChance: 0.08,    // 이름이 나오지 않아도 턴마다 등장 확률
+      mentionChance: 0.7, // 플레이어 직전 말에 이름이 나오면 턴마다 등장 확률
+      baseChance: 0.15,    // 이름이 나오지 않아도 턴마다 등장 확률
       delayMin: 0,         // 등장이 정해진 뒤 도착까지 기다리는 턴 (최소)
       delayMax: 3          // (최대)
     },
