@@ -98,31 +98,43 @@ window.Game = window.Game || {};
     return `[등장인물]\n대화 상대: ${partner.name} (id: ${partner.id}). 플레이어는 이 캐릭터와 대화하고 있다. 아래 캐릭터는 지금 무대에 있거나 곧 들어온다.\n\n${body}`;
   }
 
-  // 발언 안내: 이름을 부른 캐릭터가 대답하고, 없으면 무대에서 최근 발언이 가장 적은 캐릭터를 안내한다.
-  // 도착 예정이나 강제 퇴장이 있는 턴에는 그 지시가 우선하므로 안내하지 않는다 (null).
-  function speakerHint(s, partner) {
-    if (G.Stage.mustLeaveId(s) !== null || G.Stage.dueId(s) !== null) return null;
-    const stage = G.Stage.stageIds(s);
-    if (stage.length < 2) return null;
+  // 플레이어가 이름을 부른 무대 캐릭터 (말에서 먼저 나온 이름 순)
+  function namedOnStage(s, partner) {
     const nameOf = id => G.State.getCharacter(id).name;
-
     const pl = [...s.memory[partner.id].raw].reverse().find(m => m.role === 'player');
     const said = pl && !pl.silent ? pl.text : '';
-    // 무대 캐릭터 이름이 여러 개 나오면 말에서 먼저 나온 이름의 캐릭터가 우선한다
-    const named = stage.filter(id => said && said.includes(nameOf(id)))
+    return G.Stage.stageIds(s)
+      .filter(id => said && said.includes(nameOf(id)))
       .sort((x, y) => said.indexOf(nameOf(x)) - said.indexOf(nameOf(y)));
-    if (named.length) {
-      const id = named[0];
-      return `플레이어가 이름을 부른 캐릭터는 ${nameOf(id)}(id: ${id})이다. 이번 발언은 이 캐릭터가 한다.`;
-    }
+  }
 
-    // 오늘 가장 오래 말하지 않은 캐릭터 (한 번도 말하지 않았으면 0, 같으면 무대 순서)
+  // 다음 발언자 예측. 발언 안내와 대화창 이름표가 이 함수 하나를 쓴다.
+  //  1) 강제 퇴장 캐릭터  2) 도착 예정 캐릭터  3) 플레이어가 이름을 부른 무대 캐릭터
+  //  4) 오늘 가장 오래 말하지 않은 무대 캐릭터 (한 번도 말하지 않았으면 0, 같으면 무대 순서)
+  function predictSpeaker(s, partner) {
+    const forced = G.Stage.mustLeaveId(s);
+    if (forced !== null) return forced;
+    const due = G.Stage.dueId(s);
+    if (due !== null) return due;
+    const named = namedOnStage(s, partner);
+    if (named.length) return named[0];
     const lastSpoke = id => {
       const ai = S.dayLog(s, s.day, id).filter(m => m.role === 'ai');
       return ai.length ? ai[ai.length - 1].turn : 0;
     };
-    const pick = stage.slice().sort((x, y) => lastSpoke(x) - lastSpoke(y))[0];
-    return `이름이 불리지 않았다. 오늘 가장 오래 말하지 않은 ${nameOf(pick)}(id: ${pick})이 이번 발언을 하는 것이 자연스럽다.`;
+    return G.Stage.stageIds(s).slice().sort((x, y) => lastSpoke(x) - lastSpoke(y))[0];
+  }
+
+  // 발언 안내 문장. 강제 퇴장이나 도착 예정이 있는 턴과 상대만 있는 턴에는 안내하지 않는다 (null).
+  function speakerHint(s, partner) {
+    if (G.Stage.mustLeaveId(s) !== null || G.Stage.dueId(s) !== null) return null;
+    if (G.Stage.stageIds(s).length < 2) return null;
+    const id = predictSpeaker(s, partner);
+    const name = G.State.getCharacter(id).name;
+    if (namedOnStage(s, partner).length) {
+      return `플레이어가 이름을 부른 캐릭터는 ${name}(id: ${id})이다. 이번 발언은 이 캐릭터가 한다.`;
+    }
+    return `이름이 불리지 않았다. 오늘 가장 오래 말하지 않은 ${name}(id: ${id})이 이번 발언을 하는 것이 자연스럽다.`;
   }
 
   function buildSystem(partner) {
@@ -210,5 +222,5 @@ window.Game = window.Game || {};
       '위 지시에 따라 JSON 객체 하나를 출력하라.';
   }
 
-  G.Prompt = { buildSystem, buildDynamic, speakerHint, EMOTIONS };
+  G.Prompt = { buildSystem, buildDynamic, speakerHint, predictSpeaker, EMOTIONS };
 })(window.Game);

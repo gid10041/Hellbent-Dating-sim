@@ -43,8 +43,8 @@ window.Game = window.Game || {};
 
     renderHeader();
     renderLine();
-    const ai = lastOf('ai');
-    setPortrait(ai ? ai.emotion : 'neutral');
+    const pAi = [...rawLog()].reverse().find(m => m.role === 'ai' && (!m.speaker || m.speaker === partner.id));
+    setPortrait(pAi ? pAi.emotion : 'neutral');
     renderIntruders();
 
     if (turns() >= maxTurns()) return showDayEnd();
@@ -73,7 +73,8 @@ window.Game = window.Game || {};
     const ai = lastOf('ai');
     $('chatPrev').textContent = '';   // 대답을 기다리는 동안 플레이어 말은 보이지 않는다
     // 대사 상자의 이름은 마지막으로 말한 캐릭터 (상대 또는 난입 캐릭터)
-    const sp = ai && ai.speaker ? nameOf(ai.speaker) : partner;
+    const sp = busy ? nameOf(G.Prompt.predictSpeaker(S.get(), partner))
+      : (ai && ai.speaker ? nameOf(ai.speaker) : partner);
     $('chatName').textContent = sp.name;
     $('chatName').style.color = sp.color;
 
@@ -99,9 +100,10 @@ window.Game = window.Game || {};
     return 'neutral';
   }
 
-  // 난입 캐릭터의 작은 SD (화면 우측 상단). 무대에 있는 동안만 보인다.
+  // 난입 캐릭터의 작은 SD와 호감도 바 (화면 우측 상단). 무대에 있는 동안만 보인다.
   // 마지막으로 말한 캐릭터는 진하게, 나머지는 흐리게 보인다.
-  function renderIntruders() {
+  // floatFor = { id, delta } 이면 그 캐릭터의 SD 왼쪽 상단에 호감도 변화 텍스트를 한 번 띄운다.
+  function renderIntruders(floatFor) {
     const box = $('chatIntruders');
     box.innerHTML = '';
     const s = S.get();
@@ -111,6 +113,12 @@ window.Game = window.Game || {};
       const ch = nameOf(id);
       const wrap = document.createElement('div');
       wrap.className = 'chat-intruder' + (speakerId === id ? '' : ' dim');
+      if (floatFor && floatFor.id === id) wrap.appendChild(makeFloat(floatFor.delta));
+
+      const row = document.createElement('div');
+      row.className = 'chat-int-row';
+      const col = document.createElement('div');
+      col.className = 'chat-int-col';
       const img = document.createElement('img');
       img.alt = ch.name;
       img.onerror = () => { img.hidden = true; };
@@ -119,9 +127,32 @@ window.Game = window.Game || {};
       tag.textContent = ch.name;
       tag.style.background = ch.color;
       tag.style.color = ch.textColor;
-      wrap.append(img, tag);
+      col.append(img, tag);
+
+      const aff = s.affection[id];
+      const bar = document.createElement('div');
+      bar.className = 'chat-int-bar';
+      bar.title = `${ch.name} 호감도 ${aff}`;
+      const fill = document.createElement('div');
+      fill.className = 'chat-int-fill';
+      fill.style.height = aff + '%';
+      fill.style.background = ch.color;
+      bar.appendChild(fill);
+
+      row.append(col, bar);
+      wrap.appendChild(row);
       box.appendChild(wrap);
     });
+  }
+
+  // 호감도 변화 텍스트 한 개 (상승은 위로, 하락은 아래로 흐려진다)
+  function makeFloat(delta) {
+    const up = delta > 0;
+    const el = document.createElement('div');
+    el.className = 'chat-float chat-int-float ' + (up ? 'up' : 'down');
+    el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
+    setTimeout(() => el.remove(), 1800);
+    return el;
   }
 
   function setPortrait(emotion) {
@@ -186,6 +217,7 @@ window.Game = window.Game || {};
     // 난입 등장 예약: 플레이어 직전 말에 캐릭터 이름이 나오면 확률이 올라간다. 도착 시점은 텀을 두고 정해진다.
     const mention = lastSpokenText();
     S.update(d => G.Stage.rollEntrance(d, turnNo, mention, Math.random));
+    renderLine();   // 등장 예약이 방금 정해졌을 수 있으니 예측한 다음 발언자를 다시 그린다
 
     let reply;
     try {
@@ -235,9 +267,14 @@ window.Game = window.Game || {};
 
     renderHeader();
     renderLine();
-    setPortrait(reply.emotion);
-    renderIntruders();
-    if (applied) showFloat(applied);
+    // 초상화는 대화 상대의 표정만 바꾼다. 난입 캐릭터의 표정은 그 캐릭터의 SD가 보여 준다.
+    if (who === partner.id) {
+      setPortrait(reply.emotion);
+      renderIntruders(null);
+      if (applied) showFloat(applied);
+    } else {
+      renderIntruders(applied ? { id: who, delta: applied } : null);
+    }
     if (closing) {
       showDayEnd();
     } else {
