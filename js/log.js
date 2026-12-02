@@ -16,10 +16,28 @@ window.Game = window.Game || {};
       .sort((a, b) => b - a);
   }
 
-  function makeMsg(m, ch) {
+  function nameOf(id) {
+    return C.characters.find(c => c.id === id);
+  }
+
+  // 대화 한 줄. 등장/퇴장은 시스템 줄, AI 대사는 발언자 이름과 색을 쓴다.
+  function makeMsg(m) {
+    if (m.role === 'system') {
+      const line = document.createElement('div');
+      line.className = 'chat-system';
+      line.textContent = G.State.systemText(m, nameOf(m.charId).name);
+      return line;
+    }
     const isPlayer = m.role === 'player';
+    const ch = isPlayer ? null : nameOf(m.charId);
     const wrap = document.createElement('div');
     wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
+    if (!isPlayer) {
+      const label = document.createElement('div');
+      label.className = 'chat-name';
+      label.textContent = ch.name;
+      wrap.appendChild(label);
+    }
     const bub = document.createElement('div');
     bub.className = 'chat-bubble';
     if (!isPlayer) {
@@ -82,17 +100,9 @@ window.Game = window.Game || {};
     const box = $('logList');
     box.innerHTML = '';
 
-    const byChar = s.history[String(day)] || {};
-    C.characters.forEach(ch => {
-      const msgs = byChar[ch.id] || [];
-      if (!msgs.length) return;
-      const head = document.createElement('div');
-      head.className = 'log-char';
-      head.textContent = ch.name;
-      head.style.color = ch.color;
-      box.appendChild(head);
-      msgs.filter(m => !m.silent).forEach(m => box.appendChild(makeMsg(m, ch)));   // 침묵 진행은 화면에 보이지 않는다
-    });
+    G.State.dayTimeline(s, day)
+      .filter(m => !m.silent)   // 침묵 진행은 화면에 보이지 않는다
+      .forEach(m => box.appendChild(makeMsg(m)));
     box.scrollTop = 0;
   }
 

@@ -249,16 +249,34 @@ window.Game = window.Game || {};
     requestAi();
   }
 
-  // ----- 대화 내역 모달 (오늘 대화) -----
+  // ----- 대화 내역 모달 (오늘 대화, 턴 순서 흐름) -----
+  function nameOf(id) {
+    return C.characters.find(c => c.id === id) || partner;
+  }
+
+  // 대화 한 줄. 등장/퇴장은 가운데 시스템 줄, AI 대사는 발언자 색과 이름(상대가 아닐 때)을 쓴다.
   function makeMsg(m) {
+    if (m.role === 'system') {
+      const line = document.createElement('div');
+      line.className = 'chat-system';
+      line.textContent = G.State.systemText(m, nameOf(m.charId).name);
+      return line;
+    }
     const isPlayer = m.role === 'player';
+    const ch = isPlayer ? null : nameOf(m.charId);
     const wrap = document.createElement('div');
     wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
+    if (!isPlayer && ch.id !== partner.id) {
+      const label = document.createElement('div');
+      label.className = 'chat-name';
+      label.textContent = ch.name;
+      wrap.appendChild(label);
+    }
     const bub = document.createElement('div');
     bub.className = 'chat-bubble';
     if (!isPlayer) {
-      bub.style.background = partner.color;
-      bub.style.color = partner.textColor;
+      bub.style.background = ch.color;
+      bub.style.color = ch.textColor;
     }
     G.Choices.renderRich(bub, m.text);
     wrap.appendChild(bub);
@@ -268,7 +286,7 @@ window.Game = window.Game || {};
   function openHistory() {
     const box = $('historyList');
     box.innerHTML = '';
-    G.State.dayLog(S.get(), S.get().day, partner.id)
+    G.State.dayTimeline(S.get(), S.get().day)
       .filter(m => !m.silent)   // 침묵 진행은 화면에 보이지 않는다
       .forEach(m => box.appendChild(makeMsg(m)));
     $('historyModal').hidden = false;
@@ -296,7 +314,6 @@ window.Game = window.Game || {};
     $('chatInput').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        if (!$('chatInput').value.trim()) return;   // 빈 상태의 Enter로 침묵이 되지 않게 한다
         $('chatForm').requestSubmit();
       }
     });

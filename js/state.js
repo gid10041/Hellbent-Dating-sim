@@ -125,6 +125,36 @@ window.Game = window.Game || {};
     return `${name}(${m.emotion}): ${m.text}`;
   }
 
+  // 등장/퇴장 시스템 줄. 대화 기록에만 남기고, 원문(raw)과 프롬프트에는 넣지 않는다.
+  //   kind: 'enter' | 'leave', turn: 이 줄이 생긴 AI 발언의 턴 번호
+  function pushSystem(draft, id, kind, turn) {
+    const key = String(draft.day);
+    if (!draft.history[key]) draft.history[key] = {};
+    if (!draft.history[key][id]) draft.history[key][id] = [];
+    draft.history[key][id].push({ role: 'system', kind, turn });
+  }
+
+  // 시스템 줄의 글자. name은 등장/퇴장하는 캐릭터 이름.
+  function systemText(m, name) {
+    return m.kind === 'leave' ? `— ${name} 퇴장 —` : `— ${name} 등장 —`;
+  }
+
+  // 하루 대화 기록을 턴 순서로 합친다 (캐릭터별 기록 → 하나의 흐름).
+  // 같은 턴 안의 순서: 등장 → AI 발언 → 퇴장 → 플레이어 응답. 각 항목에 charId를 붙인다.
+  // 침묵 진행(silent)은 그대로 포함하므로, 화면에 보일 때 호출하는 쪽에서 거른다.
+  function dayTimeline(s, day) {
+    const d = s.history && s.history[String(day)];
+    if (!d) return [];
+    const rank = m => {
+      if (m.role === 'system') return m.kind === 'leave' ? 2 : 0;
+      return m.role === 'ai' ? 1 : 3;
+    };
+    const items = [];
+    Object.keys(d).forEach(id => d[id].forEach((m, i) => items.push({ m, id, i })));
+    items.sort((a, b) => (a.m.turn - b.m.turn) || (rank(a.m) - rank(b.m)) || (a.i - b.i));
+    return items.map(x => Object.assign({}, x.m, { charId: x.id }));
+  }
+
   let current = createState();
   const subscribers = [];
 
@@ -157,6 +187,9 @@ window.Game = window.Game || {};
     dayLog,
     recentTurns,
     lineFor,
-    SILENT_TEXT
+    SILENT_TEXT,
+    pushSystem,
+    systemText,
+    dayTimeline
   };
 })(window.Game);
