@@ -111,7 +111,7 @@ window.Game = window.Game || {};
 
   // 턴 응답 한 개를 해석하고 검사한다. 실패하면 kind 'parse' 오류를 던진다 (호출하는 쪽에서 재시도).
   //  ctx.state: 현재 상태, ctx.useChoices: 선택지 사용 여부, ctx.silent: 플레이어가 침묵한 진행인지
-  //  ctx.lastSpeaker: 직전 AI 발언자 id, ctx.emotions: 허용 감정 목록
+  //  ctx.emotions: 허용 감정 목록 (같은 캐릭터의 연속 발언은 허용한다)
   function parseTurn(raw, ctx) {
     const fail = msg => { const e = new Error(msg); e.kind = 'parse'; return e; };
     const st = raw.indexOf('{');
@@ -158,10 +158,6 @@ window.Game = window.Game || {};
       if (after < C.intruder.minStayTurns) throw fail('아직 자리를 뜰 때가 아닙니다.');
     }
 
-    // 같은 캐릭터 연속 발언 금지 (무대 인원이 2명 이상일 때만)
-    if (forced === null && present.length >= 2 && speaker === ctx.lastSpeaker) {
-      throw fail('같은 캐릭터가 연속으로 발언했습니다.');
-    }
 
     const emotion = (ctx.emotions || []).includes(o.emotion) ? o.emotion : 'neutral';
 
