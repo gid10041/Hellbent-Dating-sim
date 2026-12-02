@@ -34,7 +34,7 @@ window.Game = window.Game || {};
     wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
     if (!isPlayer) {
       const label = document.createElement('div');
-      label.className = 'chat-name';
+      label.className = 'chat-who';
       label.textContent = ch.name;
       wrap.appendChild(label);
     }

@@ -135,6 +135,18 @@ window.Game = window.Game || {};
     } else {
       notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다. affectionDelta는 그 말에 대한 반응이다.');
     }
+    // 난입 캐릭터: 체류 한도(강제 퇴장), 퇴장 준비, 등장 안내
+    const forced = G.Stage.mustLeaveId(s);
+    const hints = G.Stage.leaveHintIds(s).filter(id => id !== forced);
+    const who = id => G.State.getCharacter(id).name;
+    if (forced) {
+      notes.push(`${who(forced)}(id: ${forced})은 체류 한도에 닿아 이번 대사가 마지막이다. speaker와 leave를 이 id로 쓰고, 자리를 뜨는 자연스러운 말로 끝낸다.`);
+    } else if (hints.length) {
+      notes.push(`${hints.map(who).join(', ')}은 곧 자리를 뜬다. 대화 흐름에 맞는 계기로 자리를 뜰 분위기를 잡고, 준비가 되면 leave에 그 id를 쓴다.`);
+    }
+    if (!forced && G.Stage.enterableIds(s).length) {
+      notes.push('대화 흐름상 자연스러울 때만 enter에 [무대]의 등장 가능 id를 쓴다. 등장하면 그 캐릭터가 바로 발언한다. 억지로 부르지 않는다.');
+    }
     if (turnNo >= max) {
       notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
     } else if (turnNo >= C.day.wrapUpFromTurn) {

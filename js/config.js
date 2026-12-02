@@ -39,9 +39,9 @@ window.Game = window.Game || {};
       wrapUpFromTurn: 24   // 이 턴부터 캐릭터가 헤어질 분위기를 잡기 시작 (조정 가능)
     },
 
-    // 난입 (3단계). enabled가 false인 동안에는 캐릭터가 등장하지 않는다 (3-3 단계에서 true로 바꾼다)
+    // 난입 (3단계). enabled가 false면 캐릭터는 등장하지 않는다 (3-4 단계부터 켜짐)
     intruder: {
-      enabled: false,
+      enabled: true,
       maxPerDay: 2,       // 하루 등장 난입 인원 (중복 제외, 상대 제외)
       maxStayTurns: 15,   // 한 번 등장 후 최대 체류 턴 (도달하면 강제 퇴장, 4단계 구현)
       leaveHintFrom: 12   // 이 체류 턴부터 퇴장 준비 지시 (4단계 구현)

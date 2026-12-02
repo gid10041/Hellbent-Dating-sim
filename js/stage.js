@@ -36,6 +36,25 @@ window.Game = window.Game || {};
     return arr;
   }
 
+  // 이번 AI 발언이 끝나면 캐릭터의 체류 턴이 얼마가 되는지 (tickStage와 같은 규칙)
+  const stayAfter = (s, id) => s.stage.cast[id].stayTurns + 1;
+
+  // 이번 턴이 체류 한도(maxStayTurns)의 마지막 턴인 캐릭터. 없으면 null.
+  // 여러 명이면 체류가 긴 쪽이 먼저다.
+  function mustLeaveId(s) {
+    const max = C.intruder.maxStayTurns;
+    const ids = Object.keys(s.stage.cast).filter(id => stayAfter(s, id) >= max);
+    if (!ids.length) return null;
+    ids.sort((a, b) => s.stage.cast[b].stayTurns - s.stage.cast[a].stayTurns);
+    return ids[0];
+  }
+
+  // 퇴장 준비를 시작할 캐릭터 (이번 발언이 leaveHintFrom번째 체류 턴 이후인 캐릭터)
+  function leaveHintIds(s) {
+    const from = C.intruder.leaveHintFrom;
+    return Object.keys(s.stage.cast).filter(id => stayAfter(s, id) >= from);
+  }
+
   const isNone = v => v === null || v === undefined || v === '' || v === 'null';
 
   // 턴 응답 한 개를 해석하고 검사한다. 실패하면 kind 'parse' 오류를 던진다 (호출하는 쪽에서 재시도).
@@ -52,6 +71,7 @@ window.Game = window.Game || {};
     catch (err) { throw fail('응답을 해석하지 못했습니다.'); }
 
     const s = ctx.state;
+    const forced = ctx.mustLeave || null;   // 체류 한도에 닿은 캐릭터 (있으면 이번 대사가 마지막)
     const text = String(o.text || '').trim();
     if (!text) throw fail('빈 대사입니다.');
 
@@ -71,8 +91,15 @@ window.Game = window.Game || {};
     const leave = isNone(o.leave) ? null : String(o.leave);
     if (leave !== null && !onStage.includes(leave)) throw fail('퇴장할 수 없는 캐릭터입니다.');
 
+    // 체류 한도에 닿은 캐릭터: 이번 대사를 하고 바로 퇴장한다. 다른 등장이나 발언은 허용하지 않는다.
+    if (forced !== null) {
+      if (enter !== null) throw fail('퇴장할 캐릭터가 있는 턴에는 등장시킬 수 없습니다.');
+      if (speaker !== forced) throw fail('체류 한도에 닿은 캐릭터가 이번 대사를 해야 합니다.');
+      if (leave !== forced) throw fail('체류 한도에 닿은 캐릭터는 이번 대사 뒤 퇴장해야 합니다.');
+    }
+
     // 같은 캐릭터 연속 발언 금지 (무대 인원이 2명 이상일 때만)
-    if (present.length >= 2 && speaker === ctx.lastSpeaker) {
+    if (forced === null && present.length >= 2 && speaker === ctx.lastSpeaker) {
       throw fail('같은 캐릭터가 연속으로 발언했습니다.');
     }
 
@@ -102,5 +129,5 @@ window.Game = window.Game || {};
     };
   }
 
-  G.Stage = { stageIds, enterableIds, parseTurn, shuffle };
+  G.Stage = { stageIds, enterableIds, parseTurn, shuffle, mustLeaveId, leaveHintIds };
 })(window.Game);

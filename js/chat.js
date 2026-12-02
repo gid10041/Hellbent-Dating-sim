@@ -43,6 +43,7 @@ window.Game = window.Game || {};
     renderLine();
     const ai = lastOf('ai');
     setPortrait(ai ? ai.emotion : 'neutral');
+    renderIntruders();
 
     if (turns() >= maxTurns()) return showDayEnd();
     const list = rawLog();
@@ -69,6 +70,10 @@ window.Game = window.Game || {};
     syncNextDay();
     const ai = lastOf('ai');
     $('chatPrev').textContent = '';   // 대답을 기다리는 동안 플레이어 말은 보이지 않는다
+    // 대사 상자의 이름은 마지막으로 말한 캐릭터 (상대 또는 난입 캐릭터)
+    const sp = ai && ai.speaker ? nameOf(ai.speaker) : partner;
+    $('chatName').textContent = sp.name;
+    $('chatName').style.color = sp.color;
 
     if (busy) {
       $('chatLine').innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
@@ -81,6 +86,40 @@ window.Game = window.Game || {};
   // '다음 날로' 버튼: 항상 보이고, AI 응답 대기 중이거나 하루 마감 중에는 누를 수 없다
   function syncNextDay() {
     $('btnChatNextDay').disabled = busy || G.Day.isRunning();
+  }
+
+  // 캐릭터가 오늘 마지막으로 보인 표정 (없으면 neutral)
+  function latestEmotion(id) {
+    const tl = G.State.dayTimeline(S.get(), S.get().day);
+    for (let i = tl.length - 1; i >= 0; i--) {
+      if (tl[i].role === 'ai' && tl[i].charId === id) return tl[i].emotion || 'neutral';
+    }
+    return 'neutral';
+  }
+
+  // 난입 캐릭터의 작은 SD (화면 우측 상단). 무대에 있는 동안만 보인다.
+  // 마지막으로 말한 캐릭터는 진하게, 나머지는 흐리게 보인다.
+  function renderIntruders() {
+    const box = $('chatIntruders');
+    box.innerHTML = '';
+    const s = S.get();
+    const last = lastOf('ai');
+    const speakerId = last && last.speaker ? last.speaker : partner.id;
+    Object.keys(s.stage.cast).forEach(id => {
+      const ch = nameOf(id);
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-intruder' + (speakerId === id ? '' : ' dim');
+      const img = document.createElement('img');
+      img.alt = ch.name;
+      img.onerror = () => { img.hidden = true; };
+      img.src = `${C.images.sdDir}/${C.images.sdFile.replace('{id}', id).replace('{emotion}', latestEmotion(id))}`;
+      const tag = document.createElement('span');
+      tag.textContent = ch.name;
+      tag.style.background = ch.color;
+      tag.style.color = ch.textColor;
+      wrap.append(img, tag);
+      box.appendChild(wrap);
+    });
   }
 
   function setPortrait(emotion) {
@@ -191,6 +230,7 @@ window.Game = window.Game || {};
     renderHeader();
     renderLine();
     setPortrait(reply.emotion);
+    renderIntruders();
     if (applied) showFloat(applied);
     if (closing) {
       showDayEnd();
@@ -214,7 +254,8 @@ window.Game = window.Game || {};
       useChoices,
       silent: !!(prev && prev.role === 'player' && prev.silent),
       lastSpeaker: lastAiSpeaker(),
-      emotions: G.Prompt.EMOTIONS
+      emotions: G.Prompt.EMOTIONS,
+      mustLeave: G.Stage.mustLeaveId(S.get())
     };
     let err = null;
     for (let i = 0; i < 2; i++) {
@@ -273,7 +314,7 @@ window.Game = window.Game || {};
     wrap.className = 'chat-msg ' + (isPlayer ? 'player' : 'ai');
     if (!isPlayer && ch.id !== partner.id) {
       const label = document.createElement('div');
-      label.className = 'chat-name';
+      label.className = 'chat-who';
       label.textContent = ch.name;
       wrap.appendChild(label);
     }
