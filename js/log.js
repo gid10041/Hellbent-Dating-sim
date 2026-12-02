@@ -91,7 +91,7 @@ window.Game = window.Game || {};
       head.textContent = ch.name;
       head.style.color = ch.color;
       box.appendChild(head);
-      msgs.forEach(m => box.appendChild(makeMsg(m, ch)));
+      msgs.filter(m => !m.silent).forEach(m => box.appendChild(makeMsg(m, ch)));   // 침묵 진행은 화면에 보이지 않는다
     });
     box.scrollTop = 0;
   }

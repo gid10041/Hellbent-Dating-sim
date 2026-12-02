@@ -9,7 +9,7 @@ window.Game = window.Game || {};
   const C = G.CONFIG;
 
   // 응답 글자 수 상한 (넘으면 잘라서 저장한다)
-  const LIMIT = { detail: 600, line: 80, weekly: 800 };
+  const LIMIT = { detail: 600, line: 80, weekly: 800, fact: 60, factCount: 12 };
 
   // 그날 대화 내용이 있는지 (대화하지 않은 캐릭터는 요약 대상이 아니다)
   function hasContent(m) {
@@ -37,6 +37,15 @@ window.Game = window.Game || {};
     };
   }
 
+  // 핵심 사실 갱신 여부 (F단계). 하루 마감 요약에 함께 받을지 정한다.
+  function keyFactDue(s, id) {
+    if (s.profileChanged) return true;
+    const m = s.memory[id];
+    if (m.marks.some(x => x.keyEvent || Math.abs(x.delta) >= C.affection.maxDeltaPerTurn)) return true;
+    const change = s.affection[id] - s.affectionDayStart[id];
+    return Math.abs(change) >= C.affection.keyFactThreshold;
+  }
+
   // ----- 요약 요청 -----
 
   function buildSystem() {
@@ -47,12 +56,13 @@ window.Game = window.Game || {};
       '[출력 형식]',
       '반드시 JSON 객체 하나만 출력한다. 설명, 머리말, 마크다운은 쓰지 않는다.',
       '키는 캐릭터 id(예: "a")이고, 값은 다음 세 항목을 가진 객체다.',
-      '{"detail": "...", "line": "...", "weekly": "..." 또는 null}',
+      '{"detail": "...", "line": "...", "weekly": "..." 또는 null, "keyFacts": ["...", ...] 또는 null}',
       '',
       '[항목 규칙]',
       '- detail: 오늘 대화의 흐름, 주고받은 감정, 약속이나 중요한 일, 플레이어에 대한 인상을 3~5문장으로 쓴다.',
       '- line: 한 문장(50자 안팎)으로 오늘을 요약한다.',
       '- weekly: 입력에 "주간 묶음 대상"이 있는 캐릭터에만 쓴다. 그 대기 일별 요약들을 한 주의 흐름으로 묶어 6문장 이내로 쓴다. 대상이 없으면 null.',
+      '- keyFacts: "핵심 사실 갱신 대상: 예"인 캐릭터에만 쓴다. 이 캐릭터가 플레이어에 대해 새로 알게 된 것, 관계에서 바뀐 것, 지키기로 한 약속, 되돌릴 수 없는 일을 기존 목록에 더해 전체 목록을 쓴다. 기존 사실은 바뀌지 않는 한 그대로 둔다. 한 항목은 한 문장 60자 이내, 최대 12개. 대상이 아니면 null.',
       '- "오늘 요약 (앞부분)"이 있으면 그 내용을 이어받아 남은 원문과 합쳐서 정리한다.',
       '- 대화에 없던 사실은 쓰지 않는다.',
       '- 입력에 있는 캐릭터만 출력한다.'
@@ -75,10 +85,13 @@ window.Game = window.Game || {};
         `중요 표시: ${marks.length ? marks.join(', ') : '없음'}`,
         `오늘 요약 (앞부분): ${m.todayDigest || '(없음)'}`,
         '남은 원문:',
-        m.raw.map(x => x.role === 'player'
-          ? `플레이어: ${x.text}`
-          : `${t.name}(${x.emotion}): ${x.text}`).join('\n') || '(없음)'
+        m.raw.map(x => G.State.lineFor(x, t.name)).join('\n') || '(없음)'
       ];
+      lines.push(t.needKeyFacts ? '핵심 사실 갱신 대상: 예' : '핵심 사실 갱신 대상: 아니오');
+      if (t.needKeyFacts) {
+        lines.push('기존 핵심 사실:');
+        lines.push(m.keyFacts.length ? m.keyFacts.map(f => `- ${f}`).join('\n') : '(없음)');
+      }
       if (t.plan.weeklyGroup) {
         lines.push('주간 묶음 대상 (대기 일별 요약, 오래된 순):');
         t.plan.weeklyGroup.forEach(w => lines.push(`- Day ${w.day}: ${w.line}`));
@@ -97,7 +110,11 @@ window.Game = window.Game || {};
       .map(c => {
         const mem = s.memory[c.id];
         const plan = planPromotion(mem);
-        return { id: c.id, name: c.name, mem, plan, needWeekly: !!plan.weeklyGroup };
+        return {
+          id: c.id, name: c.name, mem, plan,
+          needWeekly: !!plan.weeklyGroup,
+          needKeyFacts: keyFactDue(s, c.id)
+        };
       });
     if (!targets.length) return null;
     return { targets, system: buildSystem(), user: buildUser(s, targets) };
@@ -140,6 +157,13 @@ window.Game = window.Game || {};
         if (!weekly) throw fail(`${t.name} 주간 요약이 없습니다.`);
         entry.weekly = weekly;
       }
+      if (t.needKeyFacts) {
+        if (!Array.isArray(v.keyFacts)) throw fail(`${t.name} 핵심 사실이 없습니다.`);
+        entry.keyFacts = v.keyFacts
+          .filter(f => typeof f === 'string' && f.trim())
+          .map(f => f.trim().slice(0, LIMIT.fact))
+          .slice(0, LIMIT.factCount);
+      }
       out[t.id] = entry;
     });
     return out;
@@ -154,11 +178,14 @@ window.Game = window.Game || {};
       const plan = planPromotion(m);
       m.detailed = plan.newDetailed.concat([{ day: d.day, text: r.detail, line: r.line }]);
       m.waiting = plan.newWaiting;
+      if (Array.isArray(r.keyFacts)) m.keyFacts = r.keyFacts;
       if (plan.weeklyGroup) {
         const g = plan.weeklyGroup;
         m.weekly.push({ fromDay: g[0].day, toDay: g[g.length - 1].day, text: r.weekly });
       }
     });
+    // 요약이 반영되었으면 프로필 변경 표시는 내린다 (대상이 된 캐릭터들이 이미 갱신했다)
+    if (d.profileChanged && Object.keys(results).length) d.profileChanged = false;
   }
 
   // ----- 턴 중 압축 (D단계) -----
@@ -187,7 +214,7 @@ window.Game = window.Game || {};
     const ch = G.State.getCharacter(id);
     const lines = m.raw
       .filter(x => x.turn <= cutoff)
-      .map(x => x.role === 'player' ? `플레이어: ${x.text}` : `${ch.name}(${x.emotion}): ${x.text}`)
+      .map(x => G.State.lineFor(x, ch.name))
       .join('\n');
     return {
       id,
@@ -229,7 +256,7 @@ window.Game = window.Game || {};
   }
 
   G.Memory = {
-    planPromotion, buildRequest, parseSummary, applySummaries, hasContent,
+    planPromotion, buildRequest, parseSummary, applySummaries, hasContent, keyFactDue,
     buildCompressRequest, parseDigest, applyCompress
   };
 })(window.Game);

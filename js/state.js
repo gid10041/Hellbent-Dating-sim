@@ -54,6 +54,7 @@ window.Game = window.Game || {};
       affectionDayStart: dayStart,
       memory,
       history: {},
+      stage: { cast: {}, appearedToday: [] },
       endings
     };
   }
@@ -62,7 +63,7 @@ window.Game = window.Game || {};
   function isValid(s) {
     if (!s || s.version !== C.version) return false;
     if (typeof s.day !== 'number' || typeof s.turnsToday !== 'number') return false;
-    if (!s.affection || !s.memory || !s.endings || !s.history) return false;
+    if (!s.affection || !s.memory || !s.endings || !s.history || !s.stage) return false;
     if (typeof s.history !== 'object') return false;
     return C.characters.every(ch =>
       typeof s.affection[ch.id] === 'number' &&
@@ -115,6 +116,15 @@ window.Game = window.Game || {};
     return raw.filter(m => m.turn >= first);
   }
 
+  // 플레이어가 침묵한 진행의 자리 표시 문구 (화면에는 보이지 않고, 프롬프트에만 쓴다)
+  const SILENT_TEXT = '(플레이어는 말없이 듣고 있었다)';
+
+  // 원문 한 줄을 프롬프트용 문장으로 만든다. name은 AI 발언자의 이름.
+  function lineFor(m, name) {
+    if (m.role === 'player') return m.silent ? SILENT_TEXT : `플레이어: ${m.text}`;
+    return `${name}(${m.emotion}): ${m.text}`;
+  }
+
   let current = createState();
   const subscribers = [];
 
@@ -145,6 +155,8 @@ window.Game = window.Game || {};
     dayRange,
     pushMessage,
     dayLog,
-    recentTurns
+    recentTurns,
+    lineFor,
+    SILENT_TEXT
   };
 })(window.Game);

@@ -1,5 +1,6 @@
 /* 1:1 대화 진행. 대사는 한 화면에서 턴마다 바뀌고, 전체 대화는 대화 내역 모달에서 본다.
-   턴 = AI 대사 하나 + 플레이어 응답 하나. AI 첫 대사가 턴 1이다.
+   턴 = AI 발언 하나 (플레이어 발언 유무와 무관). AI 첫 대사가 턴 1이다.
+   진행 한 번 = 플레이어 입력(선택지, 자유 입력, 또는 빈 입력 = 침묵) + AI 발언 한 번.
    마지막 턴(maxTurns)의 AI 대사는 마무리 대사이며 플레이어 응답 없이 하루가 끝난다.
    대화 상대는 하루 동안 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다.
    대화는 두 곳에 저장된다: memory.raw (프롬프트용, 압축 대상) / history (날짜별 기록, 보기용). */
@@ -24,6 +25,7 @@ window.Game = window.Game || {};
   const turns = () => S.get().turnsToday;
   const maxTurns = () => C.day.maxTurns;
   const lastOf = role => [...rawLog()].reverse().find(m => m.role === role);
+  const lastAiSpeaker = () => { const ai = lastOf('ai'); return ai && ai.speaker ? ai.speaker : partner.id; };
 
   // ----- 진입 -----
   function start(id, opts = {}) {
@@ -153,17 +155,19 @@ window.Game = window.Game || {};
     if (my !== session) return;
 
     busy = false;
-    const range = S.dayRange(partner.id);
+    const who = reply.speaker;
+    const range = S.dayRange(who);
     let applied = 0;
     S.update(d => {
-      const before = d.affection[partner.id];
+      const before = d.affection[who];
       const next = Math.min(range.hi, Math.max(range.lo, before + reply.delta));
-      d.affection[partner.id] = next;
+      d.affection[who] = next;
       applied = next - before;
 
-      G.State.pushMessage(d, partner.id, {
+      G.State.pushMessage(d, who, {
         role: 'ai',
         turn: turnNo,
+        speaker: who,
         text: reply.text,
         emotion: reply.emotion,
         choices: closing ? [] : reply.choices,
@@ -171,12 +175,12 @@ window.Game = window.Game || {};
         closing
       });
       // 하루 마감 요약과 핵심 사실 판정에 쓰도록 호감도 변화와 중요 사건 표시를 기록한다
-      d.memory[partner.id].marks.push({
+      d.memory[who].marks.push({
         turn: turnNo,
         delta: applied,
         keyEvent: reply.keyEvent
       });
-      if (closing) d.turnsToday = maxTurns();
+      d.turnsToday = turnNo;   // 턴 = AI 발언 수
     });
 
     renderHeader();
@@ -199,11 +203,19 @@ window.Game = window.Game || {};
     const useChoices = !closing && !!P.get('useChoices');
     const system = G.Prompt.buildSystem(partner);
     const user = G.Prompt.buildDynamic(partner, turnNo);
+    const prev = rawLog()[rawLog().length - 1];
+    const ctx = {
+      state: S.get(),
+      useChoices,
+      silent: !!(prev && prev.role === 'player' && prev.silent),
+      lastSpeaker: lastAiSpeaker(),
+      emotions: G.Prompt.EMOTIONS
+    };
     let err = null;
     for (let i = 0; i < 2; i++) {
       try {
         const raw = await G.Api.call(system, user, C.api.turnMaxTokens);
-        return parseReply(raw, useChoices);
+        return G.Stage.parseTurn(raw, ctx);
       } catch (e) {
         err = e;
         const retryable = e.kind === 'parse' || e instanceof TypeError;
@@ -214,67 +226,22 @@ window.Game = window.Game || {};
     throw err;
   }
 
-  function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  }
-
-  function parseReply(raw, useChoices) {
-    const fail = msg => {
-      const e = new Error(msg);
-      e.kind = 'parse';
-      return e;
-    };
-    const s = raw.indexOf('{');
-    const e = raw.lastIndexOf('}');
-    if (s < 0 || e < 0) throw fail('응답 형식이 올바르지 않습니다.');
-
-    let o;
-    try {
-      o = JSON.parse(raw.slice(s, e + 1));
-    } catch (err) {
-      throw fail('응답을 해석하지 못했습니다.');
-    }
-
-    const text = String(o.text || '').trim();
-    if (!text) throw fail('빈 대사입니다.');
-    const emotion = G.Prompt.EMOTIONS.includes(o.emotion) ? o.emotion : 'neutral';
-
-    const maxD = C.affection.maxDeltaPerTurn;
-    const n = Number(o.affectionDelta);
-    const delta = Number.isFinite(n) ? Math.max(-maxD, Math.min(maxD, Math.round(n))) : 0;
-
-    const keyEvent = o.keyEvent === true;
-
-    let choices = [];
-    if (useChoices) {
-      choices = (Array.isArray(o.choices) ? o.choices : [])
-        .filter(c => c && typeof c.text === 'string' && c.text.trim()
-          && ['good', 'neutral', 'bad'].includes(c.type))
-        .map(c => ({ text: c.text.trim(), type: c.type }));
-      if (!choices.length) throw fail('선택지가 없습니다.');
-      shuffle(choices);   // 매번 good / neutral / bad 순서를 섞는다
-    }
-    return { text, emotion, choices, delta, keyEvent };
-  }
-
   // ----- 플레이어 턴 -----
+  // 진행 한 번의 플레이어 몫. 빈 입력이면 침묵(silent)으로 기록하고 AI가 말하게 한다.
   // type: 고른 선택지의 내부 타입(good/neutral/bad). 자유 입력이면 null.
   function send(text, type) {
     const t = String(text || '').trim();
-    if (busy || !t || turns() >= maxTurns()) return;
+    if (busy || turns() >= maxTurns()) return;
+    const silent = !t;
 
     S.update(d => {
       G.State.pushMessage(d, partner.id, {
         role: 'player',
-        turn: d.turnsToday + 1,
+        turn: d.turnsToday,   // 직전 AI 발언의 턴 번호에 묶는다
         text: t,
-        choiceType: type || null
+        choiceType: silent ? null : (type || null),
+        silent
       });
-      d.turnsToday += 1;
     });
 
     $('chatInput').value = '';
@@ -301,7 +268,9 @@ window.Game = window.Game || {};
   function openHistory() {
     const box = $('historyList');
     box.innerHTML = '';
-    G.State.dayLog(S.get(), S.get().day, partner.id).forEach(m => box.appendChild(makeMsg(m)));
+    G.State.dayLog(S.get(), S.get().day, partner.id)
+      .filter(m => !m.silent)   // 침묵 진행은 화면에 보이지 않는다
+      .forEach(m => box.appendChild(makeMsg(m)));
     $('historyModal').hidden = false;
     box.scrollTop = box.scrollHeight;
   }
@@ -327,6 +296,7 @@ window.Game = window.Game || {};
     $('chatInput').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
+        if (!$('chatInput').value.trim()) return;   // 빈 상태의 Enter로 침묵이 되지 않게 한다
         $('chatForm').requestSubmit();
       }
     });

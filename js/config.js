@@ -3,7 +3,7 @@ window.Game = window.Game || {};
 
 (function (G) {
   G.CONFIG = {
-    version: 2,
+    version: 3,
     title: '두근두근 헬벤트 미연시',
     saveKey: 'mi-game-save-v1',
     themeKey: 'mi-game-theme',
@@ -39,6 +39,17 @@ window.Game = window.Game || {};
       wrapUpFromTurn: 24   // 이 턴부터 캐릭터가 헤어질 분위기를 잡기 시작 (조정 가능)
     },
 
+    // 난입 (3단계). enabled가 false인 동안에는 캐릭터가 등장하지 않는다 (3-3 단계에서 true로 바꾼다)
+    intruder: {
+      enabled: false,
+      maxPerDay: 2,       // 하루 등장 난입 인원 (중복 제외, 상대 제외)
+      maxStayTurns: 15,   // 한 번 등장 후 최대 체류 턴 (도달하면 강제 퇴장, 4단계 구현)
+      leaveHintFrom: 12   // 이 체류 턴부터 퇴장 준비 지시 (4단계 구현)
+    },
+    stage: {
+      maxPresent: 3      // 무대 동시 인원 (상대 포함)
+    },
+
     // 최근 원문 / 오늘 요약 임계치
     dialogue: {
       recentTurnLimit: 8,  // 최근 원문 유지 턴 수
@@ -61,7 +72,7 @@ window.Game = window.Game || {};
       endingAt: 100,       // 엔딩 기준
       maxDeltaPerTurn: 3,  // 한 턴 최대 변동폭 (일상 대화는 ±1~2, ±3은 큰 사건일 때만)
       dailyMaxChange: 10,  // 하루 변화 한도: 하루 시작 값 기준 위아래 각각 10
-      keyFactThreshold: 10 // 핵심 사실 갱신을 트리거하는 변동폭
+      keyFactThreshold: 6  // 하루 누적 호감도 변화가 이 값 이상이면 핵심 사실 갱신
     },
 
     // AI 호출 설정 (모델 이름은 Claude 직접 호출에만 쓴다)

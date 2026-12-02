@@ -26,8 +26,8 @@ window.Game = window.Game || {};
 
   function outputRule(useChoices) {
     const example = useChoices
-      ? '{"emotion":"<emotion>","text":"<대사>","choices":[{"text":"<선택지>","type":"good"},{"text":"<선택지>","type":"neutral"},{"text":"<선택지>","type":"bad"}],"affectionDelta":0,"keyEvent":false}'
-      : '{"emotion":"<emotion>","text":"<대사>","choices":[],"affectionDelta":0,"keyEvent":false}';
+      ? '{"speaker":"<id>","enter":null,"leave":null,"emotion":"<emotion>","text":"<대사>","choices":[{"text":"<선택지>","type":"good"},{"text":"<선택지>","type":"neutral"},{"text":"<선택지>","type":"bad"}],"affectionDelta":0,"keyEvent":false}'
+      : '{"speaker":"<id>","enter":null,"leave":null,"emotion":"<emotion>","text":"<대사>","choices":[],"affectionDelta":0,"keyEvent":false}';
 
     const choiceRule = useChoices
       ? '선택지는 플레이어가 다음에 할 수 있는 말이다. 정확히 3개를 쓴다. 각 type의 역할은 다음과 같다.\n' +
@@ -41,6 +41,10 @@ window.Game = window.Game || {};
       '반드시 JSON 객체 하나만 출력한다. 설명이나 마크다운을 붙이지 않는다. 플레이어의 대사는 쓰지 않는다.\n' +
       example + '\n' +
       'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n\n' +
+      '[발언자와 등장 speaker, enter, leave]\n' +
+      'speaker: 이번 대사를 하는 캐릭터 id. [무대]에 있는 id 중 하나만 쓴다.\n' +
+      'enter: 이번 턴에 새로 등장시킬 캐릭터 id, 없으면 null. [무대]의 등장 가능 목록에 있는 id만 쓴다. 등장한 캐릭터가 바로 speaker가 된다.\n' +
+      'leave: 이번 대사 뒤 퇴장할 난입 캐릭터 id, 없으면 null. 대화 상대는 퇴장하지 않는다.\n\n' +
       '[호감도 변화 affectionDelta]\n' +
       '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -3~3이다.\n' +
       '- 대부분의 일상 대화: 0 또는 ±1\n' +
@@ -90,16 +94,30 @@ window.Game = window.Game || {};
     ].join('\n\n');
   }
 
+  // 무대: 대화 상대, 현재 등장 중인 난입 캐릭터(체류 턴), 이번 턴 등장 가능 캐릭터
+  function stageBlock(partner) {
+    const s = S.get();
+    const nameOf = id => { const c = G.State.getCharacter(id); return c ? c.name : id; };
+    const cast = Object.keys(s.stage.cast);
+    const castLine = cast.length
+      ? cast.map(id => `${nameOf(id)} (id: ${id}, 체류 ${s.stage.cast[id].stayTurns}턴)`).join(', ')
+      : '없음';
+    const enter = G.Stage.enterableIds(s);
+    const enterLine = enter.length
+      ? enter.map(id => `${nameOf(id)} (id: ${id})`).join(', ')
+      : '없음';
+    return `[무대]\n상대: ${partner.name} (id: ${partner.id})\n등장 중인 난입 캐릭터: ${castLine}\n이번 턴 등장 가능: ${enterLine}`;
+  }
+
   // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문(최대 8턴), 이번 턴 지시
   function buildDynamic(partner, turnNo) {
     const s = S.get();
     const max = C.day.maxTurns;
     const recent = S.recentTurns(s.memory[partner.id].raw, C.dialogue.recentTurnLimit);
     const lines = recent.length
-      ? recent.map(m => m.role === 'player'
-          ? `플레이어: ${m.text}`
-          : `${partner.name}(${m.emotion}): ${m.text}`).join('\n')
+      ? recent.map(m => S.lineFor(m, partner.name)).join('\n')
       : '(아직 대화 없음)';
+    const lastMsg = recent.length ? recent[recent.length - 1] : null;
 
     const mem = s.memory[partner.id];
     const digestBlock = mem.todayDigest
@@ -112,7 +130,11 @@ window.Game = window.Game || {};
         '플레이어 프로필의 자기소개/배경에 이 캐릭터와의 관계가 적혀 있을 때만 그 관계를 따른다.');
     }
     if (!recent.length) notes.push('대화를 먼저 시작한다. 상황에 맞는 첫 말을 건다.');
-    else notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다. affectionDelta는 그 말에 대한 반응이다.');
+    else if (lastMsg.role === 'player' && lastMsg.silent) {
+      notes.push('플레이어는 이번에 말없이 듣고 있었다. 플레이어에게 억지로 질문하거나 떠넘기지 말고, 대화를 자연스럽게 이어 간다. affectionDelta는 0으로 쓴다.');
+    } else {
+      notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다. affectionDelta는 그 말에 대한 반응이다.');
+    }
     if (turnNo >= max) {
       notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
     } else if (turnNo >= C.day.wrapUpFromTurn) {
@@ -120,6 +142,7 @@ window.Game = window.Game || {};
     }
 
     return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} (오늘 가능한 범위 ${r.lo} ~ ${r.hi})\n\n` +
+      stageBlock(partner) + '\n\n' +
       digestBlock +
       `[최근 대화]\n${lines}\n\n` +
       `[지시]\n${notes.join('\n')}\n\n` +
