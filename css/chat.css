@@ -362,7 +362,7 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 /* 난입 3-4: 우측 상단 난입 캐릭터 SD (초상화 위에 얹힌다) */
 .chat-intruders {
   position: absolute;
-  top: calc(var(--chat-top-h) + 8px);
+  top: calc(var(--chat-top-h) + 30px);   /* 위쪽 여백은 호감도 변화 텍스트가 뜰 자리 */
   right: 8px;
   display: flex;
   flex-direction: column;
@@ -370,7 +370,7 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   z-index: 2;
   pointer-events: none;
 }
-.chat-intruder { display: flex; flex-direction: column; align-items: center; width: 72px; transition: opacity .3s; }
+.chat-intruder { position: relative; width: 88px; transition: opacity .3s; }
 .chat-intruder.dim { opacity: .45; }
 .chat-intruder img { width: 72px; height: 92px; object-fit: contain; }
 .chat-intruder span {
@@ -381,3 +381,24 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   padding: 2px 8px;
   border-radius: 999px;
 }
+
+/* 난입 3-5: SD 옆 호감도 바 (SD 높이와 같다), 변화 텍스트는 SD 왼쪽 상단 */
+.chat-int-row { display: flex; align-items: flex-start; gap: 6px; }
+.chat-int-col { display: flex; flex-direction: column; align-items: center; width: 72px; }
+.chat-int-bar {
+  position: relative;
+  width: 10px;
+  height: 92px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+.chat-int-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 999px;
+  transition: height .4s;
+}
+.chat-int-float { top: -22px; left: 0; font-size: 12px; }
