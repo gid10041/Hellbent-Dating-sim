@@ -354,3 +354,7 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   background: var(--ink);
   color: var(--canvas);
 }
+
+/* 난입 3-2: 등장/퇴장 시스템 줄, 발언자 이름표 */
+.chat-system{font-size:13px;text-align:center;opacity:.7;padding:6px 0}
+.chat-name{font-size:12px;opacity:.7;margin:0 4px 2px}
