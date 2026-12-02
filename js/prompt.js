@@ -43,7 +43,7 @@ window.Game = window.Game || {};
       'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n\n' +
       '[발언자와 등장 speaker, enter, leave]\n' +
       'speaker: 이번 대사를 하는 캐릭터 id. [무대]에 있는 id 중 하나만 쓴다.\n' +
-      'enter: 이번 턴에 새로 등장시킬 캐릭터 id, 없으면 null. [무대]의 등장 가능 목록에 있는 id만 쓴다. 등장한 캐릭터가 바로 speaker가 된다.\n' +
+      'enter: [무대]의 "이번 턴 등장"에 캐릭터가 있을 때만 그 id를 쓰고, 그 캐릭터가 바로 speaker가 된다. 없으면 null. 등장 여부를 스스로 정하지 않는다.\n' +
       'leave: 이번 대사 뒤 퇴장할 난입 캐릭터 id, 없으면 null. 대화 상대는 퇴장하지 않는다.\n\n' +
       '[호감도 변화 affectionDelta]\n' +
       '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -3~3이다.\n' +
@@ -102,11 +102,9 @@ window.Game = window.Game || {};
     const castLine = cast.length
       ? cast.map(id => `${nameOf(id)} (id: ${id}, 체류 ${s.stage.cast[id].stayTurns}턴)`).join(', ')
       : '없음';
-    const enter = G.Stage.enterableIds(s);
-    const enterLine = enter.length
-      ? enter.map(id => `${nameOf(id)} (id: ${id})`).join(', ')
-      : '없음';
-    return `[무대]\n상대: ${partner.name} (id: ${partner.id})\n등장 중인 난입 캐릭터: ${castLine}\n이번 턴 등장 가능: ${enterLine}`;
+    const due = G.Stage.dueId(s);
+    const enterLine = due ? `${nameOf(due)} (id: ${due})` : '없음';
+    return `[무대]\n상대: ${partner.name} (id: ${partner.id})\n등장 중인 난입 캐릭터: ${castLine}\n이번 턴 등장: ${enterLine}`;
   }
 
   // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문(최대 8턴), 이번 턴 지시
@@ -144,8 +142,9 @@ window.Game = window.Game || {};
     } else if (hints.length) {
       notes.push(`${hints.map(who).join(', ')}은 곧 자리를 뜬다. 대화 흐름에 맞는 계기로 자리를 뜰 분위기를 잡고, 준비가 되면 leave에 그 id를 쓴다.`);
     }
-    if (!forced && G.Stage.enterableIds(s).length) {
-      notes.push('대화 흐름상 자연스러울 때만 enter에 [무대]의 등장 가능 id를 쓴다. 등장하면 그 캐릭터가 바로 발언한다. 억지로 부르지 않는다.');
+    const due = G.Stage.dueId(s);
+    if (due && !forced) {
+      notes.push(`${who(due)}(id: ${due})은 이번 턴에 자리에 들어온다. enter와 speaker를 이 id로 쓰고, 들어오면서 하는 자연스러운 말로 시작한다.`);
     }
     if (turnNo >= max) {
       notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');

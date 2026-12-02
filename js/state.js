@@ -54,7 +54,7 @@ window.Game = window.Game || {};
       affectionDayStart: dayStart,
       memory,
       history: {},
-      stage: { cast: {}, appearedToday: [] },
+      stage: { cast: {}, appearedToday: [], pending: null },
       endings
     };
   }
@@ -151,6 +151,7 @@ window.Game = window.Game || {};
   // 난입 캐릭터 등장: 체류 1턴으로 시작, 오늘 등장 목록에 올리고, 시스템 줄을 남긴다.
   // 다시 등장하면 체류 턴은 다시 1부터 센다. 등장 목록은 중복으로 넣지 않는다.
   function enterStage(draft, id, turn) {
+    if (draft.stage.pending && draft.stage.pending.id === id) draft.stage.pending = null;
     draft.stage.cast[id] = { arrivedTurn: turn, stayTurns: 1 };
     if (!draft.stage.appearedToday.includes(id)) draft.stage.appearedToday.push(id);
     pushSystem(draft, id, 'enter', turn);

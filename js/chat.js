@@ -27,6 +27,8 @@ window.Game = window.Game || {};
   const lastOf = role => [...rawLog()].reverse().find(m => m.role === role);
   // 무대에 있는 캐릭터 각자의 원문이 압축 기준을 넘었는지 본다 (한 번에 하나만 돈다)
   const triggerCompress = () => G.State.stageIdsOf(S.get()).forEach(id => G.Compress.trigger(id));
+  // 플레이어가 직전에 한 말 (침묵이면 빈 문자열). 등장 예약의 이름 언급 판정에 쓴다.
+  const lastSpokenText = () => { const p = lastOf('player'); return p && !p.silent ? p.text : ''; };
   const lastAiSpeaker = () => { const ai = lastOf('ai'); return ai && ai.speaker ? ai.speaker : partner.id; };
 
   // ----- 진입 -----
@@ -181,6 +183,10 @@ window.Game = window.Game || {};
     $('chatStatus').textContent = '';
     renderLine();
 
+    // 난입 등장 예약: 플레이어 직전 말에 캐릭터 이름이 나오면 확률이 올라간다. 도착 시점은 텀을 두고 정해진다.
+    const mention = lastSpokenText();
+    S.update(d => G.Stage.rollEntrance(d, turnNo, mention, Math.random));
+
     let reply;
     try {
       reply = await askWithRetry(turnNo, closing);
@@ -255,7 +261,8 @@ window.Game = window.Game || {};
       silent: !!(prev && prev.role === 'player' && prev.silent),
       lastSpeaker: lastAiSpeaker(),
       emotions: G.Prompt.EMOTIONS,
-      mustLeave: G.Stage.mustLeaveId(S.get())
+      mustLeave: G.Stage.mustLeaveId(S.get()),
+      mustEnter: G.Stage.dueId(S.get())
     };
     let err = null;
     for (let i = 0; i < 2; i++) {

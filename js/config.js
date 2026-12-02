@@ -3,7 +3,7 @@ window.Game = window.Game || {};
 
 (function (G) {
   G.CONFIG = {
-    version: 3,
+    version: 4,
     title: '두근두근 헬벤트 미연시',
     saveKey: 'mi-game-save-v1',
     themeKey: 'mi-game-theme',
@@ -44,7 +44,11 @@ window.Game = window.Game || {};
       enabled: true,
       maxPerDay: 2,       // 하루 등장 난입 인원 (중복 제외, 상대 제외)
       maxStayTurns: 15,   // 한 번 등장 후 최대 체류 턴 (도달하면 강제 퇴장, 4단계 구현)
-      leaveHintFrom: 12   // 이 체류 턴부터 퇴장 준비 지시 (4단계 구현)
+      leaveHintFrom: 12,   // 이 체류 턴부터 퇴장 준비 지시 (4단계 구현)
+      mentionChance: 0.35, // 플레이어 직전 말에 이름이 나오면 턴마다 등장 확률
+      baseChance: 0.08,    // 이름이 나오지 않아도 턴마다 등장 확률
+      delayMin: 0,         // 등장이 정해진 뒤 도착까지 기다리는 턴 (최소)
+      delayMax: 3          // (최대)
     },
     stage: {
       maxPresent: 3      // 무대 동시 인원 (상대 포함)

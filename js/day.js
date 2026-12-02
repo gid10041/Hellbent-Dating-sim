@@ -89,7 +89,7 @@ window.Game = window.Game || {};
       d.day += 1;
       d.turnsToday = 0;
       d.partnerId = null;
-      d.stage = { cast: {}, appearedToday: [] };
+      d.stage = { cast: {}, appearedToday: [], pending: null };
       d.phase = 'playing';
       d.affectionDayStart = {};
       C.characters.forEach(c => { d.affectionDayStart[c.id] = d.affection[c.id]; });

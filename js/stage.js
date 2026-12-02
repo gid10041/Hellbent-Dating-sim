@@ -55,6 +55,45 @@ window.Game = window.Game || {};
     return Object.keys(s.stage.cast).filter(id => stayAfter(s, id) >= from);
   }
 
+  // 이번 턴에 도착하도록 예약된 캐릭터 id. 없으면 null.
+  //  - 도착 턴이 되기 전이면 null
+  //  - 이번 턴에 퇴장해야 하는 캐릭터가 있으면 도착을 다음 턴으로 미룬다 (null)
+  //  - 그 사이 들어올 수 없게 되었으면 null (예약 취소는 rollEntrance에서 한다)
+  function dueId(s) {
+    const p = s.stage.pending || null;
+    if (!p) return null;
+    if (p.arriveTurn > s.turnsToday + 1) return null;
+    if (mustLeaveId(s) !== null) return null;
+    if (!enterableIds(s).includes(p.id)) return null;
+    return p.id;
+  }
+
+  // 턴마다 한 번 호출한다. 등장 예약을 굴린다 (mutates d.stage).
+  //  - 예약이 있으면: 도착 턴이 지났는데 들어올 수 없게 되었으면 예약을 취소한다.
+  //  - 예약이 없으면: 등장 가능한 캐릭터마다 확률로 등장을 예약한다.
+  //    플레이어 직전 말(mentionText)에 이름이 나오면 mentionChance, 아니면 baseChance.
+  //    도착 턴은 turnNo + (delayMin~delayMax) 무작위. 한 번에 하나만 예약한다.
+  //  rand: 0 이상 1 미만 난수 함수 (테스트에서 고정할 수 있게 주입한다)
+  function rollEntrance(d, turnNo, mentionText, rand) {
+    const pend = d.stage.pending || null;
+    const ok = enterableIds(d);
+    if (pend) {
+      if (pend.arriveTurn <= turnNo && !ok.includes(pend.id)) d.stage.pending = null;
+      return;
+    }
+    for (const id of ok) {
+      const name = G.State.getCharacter(id).name;
+      const mentioned = !!mentionText && mentionText.includes(name);
+      const p = mentioned ? C.intruder.mentionChance : C.intruder.baseChance;
+      if (rand() < p) {
+        const span = C.intruder.delayMax - C.intruder.delayMin + 1;
+        const delay = C.intruder.delayMin + Math.floor(rand() * span);
+        d.stage.pending = { id, arriveTurn: turnNo + delay };
+        return;
+      }
+    }
+  }
+
   const isNone = v => v === null || v === undefined || v === '' || v === 'null';
 
   // 턴 응답 한 개를 해석하고 검사한다. 실패하면 kind 'parse' 오류를 던진다 (호출하는 쪽에서 재시도).
@@ -75,9 +114,11 @@ window.Game = window.Game || {};
     const text = String(o.text || '').trim();
     if (!text) throw fail('빈 대사입니다.');
 
-    // 등장: 등장 가능 목록 안에서만. 등장한 캐릭터는 이번 턴의 무대에 들어온다.
+    // 등장은 시스템이 정한다. 예약된 캐릭터가 도착하는 턴에만 그 id를 쓸 수 있고, 그 외에는 등장이 없다.
+    const due = ctx.mustEnter || null;
     const enter = isNone(o.enter) ? null : String(o.enter);
-    if (enter !== null && !enterableIds(s).includes(enter)) throw fail('등장할 수 없는 캐릭터입니다.');
+    if (enter !== null && enter !== due) throw fail('이번 턴에는 등장시킬 수 없습니다.');
+    if (due !== null && forced === null && enter !== due) throw fail('이번 턴에 도착하는 캐릭터를 등장시켜야 합니다.');
 
     // 발언자: 이번 턴 무대(기존 무대 + 등장 캐릭터)에 있어야 한다. 등장했다면 바로 그 캐릭터가 발언한다.
     const before = stageIds(s);
@@ -129,5 +170,5 @@ window.Game = window.Game || {};
     };
   }
 
-  G.Stage = { stageIds, enterableIds, parseTurn, shuffle, mustLeaveId, leaveHintIds };
+  G.Stage = { stageIds, enterableIds, parseTurn, shuffle, mustLeaveId, leaveHintIds, dueId, rollEntrance };
 })(window.Game);
