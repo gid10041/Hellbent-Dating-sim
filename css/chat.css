@@ -357,4 +357,27 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 
 /* 난입 3-2: 등장/퇴장 시스템 줄, 발언자 이름표 */
 .chat-system{font-size:13px;text-align:center;opacity:.7;padding:6px 0}
-.chat-name{font-size:12px;opacity:.7;margin:0 4px 2px}
+.chat-who{font-size:12px;opacity:.7;margin:0 4px 2px}
+
+/* 난입 3-4: 우측 상단 난입 캐릭터 SD (초상화 위에 얹힌다) */
+.chat-intruders {
+  position: absolute;
+  top: calc(var(--chat-top-h) + 8px);
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+.chat-intruder { display: flex; flex-direction: column; align-items: center; width: 72px; transition: opacity .3s; }
+.chat-intruder.dim { opacity: .45; }
+.chat-intruder img { width: 72px; height: 92px; object-fit: contain; }
+.chat-intruder span {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
