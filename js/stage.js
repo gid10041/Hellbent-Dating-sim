@@ -87,22 +87,22 @@ window.Game = window.Game || {};
         return;
       }
       for (const id of mentioned.filter(x => x !== pend.id)) {
-        if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand); return; }
+        if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand, C.intruder.mentionDelayMax); return; }
       }
       return;   // 이름이 안 나왔으면 기존 예약 유지
     }
 
     for (const id of mentioned) {
-      if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand); return; }
+      if (rand() < C.intruder.mentionChance) { schedule(d, id, turnNo, rand, C.intruder.mentionDelayMax); return; }
     }
     for (const id of others) {
-      if (rand() < C.intruder.baseChance) { schedule(d, id, turnNo, rand); return; }
+      if (rand() < C.intruder.baseChance) { schedule(d, id, turnNo, rand, C.intruder.delayMax); return; }
     }
   }
 
   // 도착 턴을 정해 예약한다 (delayMin~delayMax 턴 뒤, 무작위)
-  function schedule(d, id, turnNo, rand) {
-    const span = C.intruder.delayMax - C.intruder.delayMin + 1;
+  function schedule(d, id, turnNo, rand, maxDelay) {
+    const span = maxDelay - C.intruder.delayMin + 1;
     const delay = C.intruder.delayMin + Math.floor(rand() * span);
     d.stage.pending = { id, arriveTurn: turnNo + delay };
   }

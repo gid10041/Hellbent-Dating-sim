@@ -49,7 +49,8 @@ window.Game = window.Game || {};
       mentionChance: 0.7, // 플레이어 직전 말에 이름이 나오면 턴마다 등장 확률
       baseChance: 0.15,    // 이름이 나오지 않아도 턴마다 등장 확률
       delayMin: 0,         // 등장이 정해진 뒤 도착까지 기다리는 턴 (최소)
-      delayMax: 3          // (최대)
+      delayMax: 0,         // 이름이 없는 기본 확률 등장의 도착 텀 최대 (0 = 그 턴에 바로)
+      mentionDelayMax: 1,  // 이름을 불러서 생긴 등장의 도착 텀 최대 (최소는 delayMin)
     },
     stage: {
       maxPresent: 3      // 무대 동시 인원 (상대 포함)

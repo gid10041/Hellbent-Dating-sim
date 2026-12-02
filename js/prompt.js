@@ -81,15 +81,61 @@ window.Game = window.Game || {};
   }
 
   // 고정 부분: 공통 지침, 말투 규칙, 대화 상대 프로필, 플레이어 프로필, 기억, 출력 형식
+  // 프로필을 넣을 캐릭터: 대화 상대, 등장이 예약된 캐릭터, 무대에 있는 캐릭터 (그 밖은 넣지 않는다)
+  function profileIds(partner) {
+    const s = S.get();
+    const ids = [partner.id];
+    if (s.stage.pending) ids.push(s.stage.pending.id);
+    Object.keys(s.stage.cast).forEach(id => { if (!ids.includes(id)) ids.push(id); });
+    return ids;
+  }
+
+  function rosterBlock(partner) {
+    const body = profileIds(partner).map(id => {
+      const c = G.State.getCharacter(id);
+      return `## ${c.name} (id: ${id})\n${G.Persona.profiles[id]}`;
+    }).join('\n\n');
+    return `[등장인물]\n대화 상대: ${partner.name} (id: ${partner.id}). 플레이어는 이 캐릭터와 대화하고 있다. 아래 캐릭터는 지금 무대에 있거나 곧 들어온다.\n\n${body}`;
+  }
+
+  // 발언 안내: 이름을 부른 캐릭터가 대답하고, 없으면 무대에서 최근 발언이 가장 적은 캐릭터를 안내한다.
+  // 도착 예정이나 강제 퇴장이 있는 턴에는 그 지시가 우선하므로 안내하지 않는다 (null).
+  function speakerHint(s, partner) {
+    if (G.Stage.mustLeaveId(s) !== null || G.Stage.dueId(s) !== null) return null;
+    const stage = G.Stage.stageIds(s);
+    if (stage.length < 2) return null;
+    const nameOf = id => G.State.getCharacter(id).name;
+
+    const pl = [...s.memory[partner.id].raw].reverse().find(m => m.role === 'player');
+    const said = pl && !pl.silent ? pl.text : '';
+    // 무대 캐릭터 이름이 여러 개 나오면 말에서 먼저 나온 이름의 캐릭터가 우선한다
+    const named = stage.filter(id => said && said.includes(nameOf(id)))
+      .sort((x, y) => said.indexOf(nameOf(x)) - said.indexOf(nameOf(y)));
+    if (named.length) {
+      const id = named[0];
+      return `플레이어가 이름을 부른 캐릭터는 ${nameOf(id)}(id: ${id})이다. 이번 발언은 이 캐릭터가 한다.`;
+    }
+
+    // 오늘 가장 오래 말하지 않은 캐릭터 (한 번도 말하지 않았으면 0, 같으면 무대 순서)
+    const lastSpoke = id => {
+      const ai = S.dayLog(s, s.day, id).filter(m => m.role === 'ai');
+      return ai.length ? ai[ai.length - 1].turn : 0;
+    };
+    const pick = stage.slice().sort((x, y) => lastSpoke(x) - lastSpoke(y))[0];
+    return `이름이 불리지 않았다. 오늘 가장 오래 말하지 않은 ${nameOf(pick)}(id: ${pick})이 이번 발언을 하는 것이 자연스럽다.`;
+  }
+
   function buildSystem(partner) {
     const useChoices = !!G.Prefs.get('useChoices');
     return [
       G.Persona.commonGuide,
       '[말투]\n상대 캐릭터는 플레이어에게 항상 반말을 쓴다. 존댓말은 쓰지 않는다. 플레이어의 말투 설정은 선택지의 말투에만 반영한다.',
       '[언어]\n대사는 모두 한국어로 작성한다.',
-      `[대화 상대]\n## ${partner.name} (id: ${partner.id})\n${G.Persona.profiles[partner.id]}`,
+      rosterBlock(partner),
+      '[발언권]\n플레이어가 등장인물의 이름을 부르면 그 캐릭터가 대답한다. 이름을 부르지 않았으면 [발언 안내]에 적힌 캐릭터가 발언한다. 등장인물 모두가 고르게 말할 수 있도록 한 캐릭터만 계속 말하지 않는다.',
       `[플레이어]\n${playerInfo()}`,
       memoryBlock(partner.id),
+      ...profileIds(partner).filter(id => id !== partner.id).map(id => memoryBlock(id)),
       outputRule(useChoices)
     ].join('\n\n');
   }
@@ -148,6 +194,8 @@ window.Game = window.Game || {};
     if (due && !forced) {
       notes.push(`${who(due)}(id: ${due})은 이번 턴에 자리에 들어온다. enter와 speaker를 이 id로 쓰고, 들어오면서 하는 자연스러운 말로 시작한다.`);
     }
+    const hint = speakerHint(s, partner);
+    if (hint) notes.push(hint);
     if (turnNo >= max) {
       notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
     } else if (turnNo >= C.day.wrapUpFromTurn) {
@@ -162,5 +210,5 @@ window.Game = window.Game || {};
       '위 지시에 따라 JSON 객체 하나를 출력하라.';
   }
 
-  G.Prompt = { buildSystem, buildDynamic, EMOTIONS };
+  G.Prompt = { buildSystem, buildDynamic, speakerHint, EMOTIONS };
 })(window.Game);
