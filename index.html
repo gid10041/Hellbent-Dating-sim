@@ -86,6 +86,8 @@
     <button class="btn ghost" id="btnHomeTitle">타이틀</button>
     <div class="head-actions">
       <button class="btn ghost" id="btnHomeLog">대화 기록</button>
+      <button class="btn ghost" id="btnHomeSave">저장</button>
+      <button class="btn ghost" id="btnHomeLoad">불러오기</button>
       <button class="icon-btn" id="btnHomeProfile" aria-label="프로필">
         <!-- 반신 사람 인포그래픽 아이콘: 머리 + 어깨/상체 -->
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -122,6 +124,12 @@
     <div class="chat-top">
       <button class="icon-btn" id="btnChatHistory" aria-label="대화 내역" title="대화 내역">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+      </button>
+      <button class="icon-btn" id="btnChatSave" aria-label="저장" title="저장">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"></path><path d="M8 3v5h7V3"></path><path d="M8 14h8v7H8z"></path></svg>
+      </button>
+      <button class="icon-btn" id="btnChatLoad" aria-label="불러오기" title="불러오기">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"></path><path d="M12 11v6M9 14l3 3 3-3"></path></svg>
       </button>
       <span class="chat-turn" id="chatTurn"></span>
       <div class="chat-top-right">
@@ -295,6 +303,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<div id="slotModal" class="slot-modal" hidden>
+  <div class="slot-panel" role="dialog" aria-modal="true" aria-labelledby="slotTitle">
+    <div class="slot-head"><span id="slotTitle"></span><button class="btn ghost" id="slotClose">닫기</button></div>
+    <div id="slotList" class="slot-list"></div>
+  </div>
+</div>
 <script src="js/config.js"></script>
 <script src="js/state.js"></script>
 <script src="js/storage.js"></script>
@@ -312,6 +326,7 @@
 <script src="js/memory.js"></script>
 <script src="js/day.js"></script>
 <script src="js/log.js"></script>
+<script src="js/slots.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
