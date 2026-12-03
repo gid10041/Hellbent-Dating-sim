@@ -389,6 +389,12 @@ window.Game = window.Game || {};
 
   function init() {
     $('btnChatHistory').addEventListener('click', openHistory);
+    $('btnChatSave').addEventListener('click', () => G.Slots.open({ mode: 'save' }));
+    $('btnChatLoad').addEventListener('click', () => G.Slots.open({
+      mode: 'load',
+      fromChat: true,
+      onLoaded: () => { if (!reloadChat()) G.Main.goHome(); }
+    }));
     $('btnHistoryClose').addEventListener('click', closeHistory);
     $('historyModal').addEventListener('click', e => {
       if (e.target.id === 'historyModal') closeHistory();
@@ -409,5 +415,15 @@ window.Game = window.Game || {};
     });
   }
 
-  G.Chat = { init, start };
+  // 세이브를 불러온 뒤 같은 대화 화면에서 그 시점부터 이어 간다. 이어 갈 수 없으면 false (홈으로 보낸다).
+  function reloadChat() {
+    const s = S.get();
+    if (!s.partnerId || s.phase !== 'playing') return false;
+    start(s.partnerId, callbacks);
+    return true;
+  }
+
+  function isBusy() { return busy; }
+
+  G.Chat = { init, start, reloadChat, isBusy };
 })(window.Game);

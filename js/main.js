@@ -24,7 +24,7 @@
 
   // ----- 타이틀 -----
   function renderTitle() {
-    $('btnContinue').hidden = !pendingSave;
+    $('btnContinue').hidden = !(pendingSave || St.anySlot());
     $('btnTheme').textContent = UI.isDark() ? '라이트 모드' : '다크 모드';
   }
 
@@ -45,10 +45,9 @@
     });
   }
 
+  // 타이틀의 이어하기: 자동저장과 수동 칸 목록에서 고른다
   function continueGame() {
-    if (!pendingSave) return;
-    S.set(pendingSave);
-    goHome();
+    G.Slots.open({ mode: 'load', allowAuto: true, onLoaded: goHome });
   }
 
   function importSave(file) {
@@ -233,6 +232,8 @@
 
     $('btnHomeTitle').addEventListener('click', goTitle);
     $('btnHomeLog').addEventListener('click', () => G.Log.open());
+    $('btnHomeSave').addEventListener('click', () => G.Slots.open({ mode: 'save' }));
+    $('btnHomeLoad').addEventListener('click', () => G.Slots.open({ mode: 'load', onLoaded: goHome }));
     $('btnHomeProfile').addEventListener('click', () => {
       G.Profile.open('edit', { onDone: goHome, onCancel: goHome });
     });
@@ -268,4 +269,5 @@
     bind();
     goTitle();
   });
+  G.Main = { goHome, goTitle };
 })(window.Game);

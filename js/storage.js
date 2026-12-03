@@ -70,8 +70,42 @@ window.Game = window.Game || {};
     });
   }
 
+  // ----- 수동 세이브 칸 (C.slotCount 칸). 자동저장과 따로 보관한다. -----
+  function slotKey(i) { return `${C.slotKeyPrefix}${i}`; }
+
+  // 칸을 읽는다. 비어 있거나 구조가 맞지 않으면 null
+  function readSlot(i) {
+    try {
+      const raw = localStorage.getItem(slotKey(i));
+      if (!raw) return null;
+      const rec = JSON.parse(raw);
+      return rec && S.isValid(rec.state) ? rec : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 상태를 칸에 쓴다 (덮어쓰기 확인은 호출하는 쪽에서 한다)
+  function writeSlot(i, state) {
+    try {
+      localStorage.setItem(slotKey(i), JSON.stringify({ savedAt: Date.now(), state }));
+      return true;
+    } catch (e) {
+      console.error('저장 실패', e);
+      return false;
+    }
+  }
+
+  // 저장된 칸이 하나라도 있는지 (타이틀의 이어하기 표시에 쓴다)
+  function anySlot() {
+    for (let i = 1; i <= C.slotCount; i++) {
+      if (readSlot(i)) return true;
+    }
+    return false;
+  }
+
   // 상태가 바뀔 때마다 자동 저장
   S.subscribe(() => save());
 
-  G.Storage = { save, load, clear, exportFile, importFile };
+  G.Storage = { save, load, clear, exportFile, importFile, readSlot, writeSlot, anySlot };
 })(window.Game);

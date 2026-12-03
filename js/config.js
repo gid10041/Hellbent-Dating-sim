@@ -6,6 +6,8 @@ window.Game = window.Game || {};
     version: 4,
     title: '두근두근 헬벤트 미연시',
     saveKey: 'mi-game-save-v1',
+    slotCount: 10,          // 수동 세이브 칸 수
+    slotKeyPrefix: 'mi-game-slot-',
     themeKey: 'mi-game-theme',
 
     // 캐릭터 (id는 관찰 페이지와 동일, 이미지 파일명 규칙에 사용)
