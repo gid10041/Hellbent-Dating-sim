@@ -45,6 +45,7 @@
 .chat-top .icon-btn { width: 40px; height: 40px; }
 .chat-turn { font-size: 14px; color: var(--muted); }
 .chat-top-right { display: flex; align-items: center; gap: 8px; }
+.chat-top-left { display: flex; align-items: center; gap: 8px; }   /* 대화 내역, 저장, 불러오기: 설정과 다음 날 사이와 같은 간격 */
 .chat-nextday { height: 36px; padding: 0 14px; font-size: 14px; }
 
 /* 초상화 영역: 상단 바 아래부터 화면 맨 아래까지 */
