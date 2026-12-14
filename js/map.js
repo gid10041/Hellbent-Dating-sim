@@ -103,6 +103,24 @@ window.Game = window.Game || {};
     renderInfo(region, s);
   }
 
+  // 데스크탑 말풍선 위치 (맵 칸 안에 머물도록).
+  //  bw, bh: 맵 칸 크기, w, h: 말풍선 크기, gap: 점과 말풍선 사이 간격
+  //  위쪽 공간이 모자라면 점 아래에 놓고, 좌우는 칸 밖으로 나가지 않게 민다.
+  function bubbleLayout(pos, bw, bh, w, h, gap = 24) {
+    const pad = 8;
+    const px = pos.x / 100 * bw;
+    const py = pos.y / 100 * bh;
+    const left = Math.min(Math.max(px - w / 2, pad), Math.max(pad, bw - w - pad));
+    let top = py - gap - h;
+    let below = false;
+    if (top < pad) {
+      top = py + gap;
+      below = true;
+    }
+    if (top + h > bh - pad) top = Math.max(pad, bh - h - pad);
+    return { left, top, below };
+  }
+
   // 정보 칸. 모바일: 항상 아래쪽에 보이고, 장소를 누르기 전에는 안내 문구를 띄운다.
   //         데스크탑: 점 위의 말풍선이라 장소를 골랐을 때만 보인다.
   function renderInfo(region, s) {
@@ -147,13 +165,17 @@ window.Game = window.Game || {};
     UI.$('btnPlaceGo').disabled = !g.ok;
     UI.$('mapInfoNote').textContent = g.reason;
 
-    // 데스크탑: 말풍선을 점 위에 놓는다 (지도 칸 기준 %). 모바일: 위치를 비우고 아래 칸에 둔다.
+    // 데스크탑: 점 위(공간이 모자라면 아래)에 맵 칸 안으로 맞춰 놓는다. 모바일: 위치를 비우고 아래 칸에 둔다.
     if (isDesktop()) {
-      box.style.left = shown.pos.x + '%';
-      box.style.top = shown.pos.y + '%';
+      const board = UI.$('mapBoard');
+      const at = bubbleLayout(shown.pos, board.clientWidth, board.clientHeight, box.offsetWidth, box.offsetHeight);
+      box.style.left = at.left + 'px';
+      box.style.top = at.top + 'px';
+      box.classList.toggle('below', at.below);
     } else {
       box.style.left = '';
       box.style.top = '';
+      box.classList.remove('below');
     }
   }
 
@@ -173,18 +195,20 @@ window.Game = window.Game || {};
       render();
     });
     UI.$('mapBoard').addEventListener('click', e => {
-      // 빈 지도를 누르면 선택을 푼다 (점은 제외)
-      if (e.target.closest('.map-pin')) return;
+      // 빈 지도를 누르면 선택을 푼다 (점과 화살표는 제외)
+      if (e.target.closest('.map-pin') || e.target.closest('.map-arrow')) return;
       selectedId = null;
       render();
     });
+    // 화면 크기가 바뀌면 말풍선 위치를 다시 계산한다
+    window.addEventListener('resize', () => { if (selectedId) render(); });
     UI.$('btnPlaceGo').addEventListener('click', () => {
       if (selectedId && onChoose) onChoose(selectedId);
     });
   }
 
   G.WorldMap = {
-    views, moveView, placesIn, membersOf, canGo, choose, talkersOf,
+    views, moveView, placesIn, membersOf, canGo, choose, talkersOf, bubbleLayout,
     render, bind
   };
 })(window.Game);
