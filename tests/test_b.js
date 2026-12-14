@@ -35,7 +35,7 @@ let ok = 0; const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); 
 const tick = () => new Promise(r => setTimeout(r, 5));
 const seed = () => S.update(d => {
   d.partnerId = 'a'; d.turnsToday = 4; d.day = 3;
-  d.stage.cast.b = { arrivedTurn: 1, stayTurns: 2 };
+  d.participants = ['a'];
   S.pushMessage(d, 'a', { role: 'ai', turn: 1, text: 'hi', emotion: 'neutral', choices: [] });
   S.pushMessage(d, 'a', { role: 'player', turn: 1, text: 'yo', choiceType: null });
   d.memory.a.marks.push({ turn: 1, delta: 1, keyEvent: false });
@@ -52,7 +52,7 @@ check('overlay shows loading', !el('dayOverlay').hidden && !el('dayOverlayLoadin
 await tick(); await tick();
 check('success: day advanced', S.get().day === 4);
 check('success: turns reset', S.get().turnsToday === 0);
-check('success: stage cleared', Object.keys(S.get().stage.cast).length === 0 && S.get().stage.appearedToday.length === 0);
+check('success: participants cleared', S.get().participants.length === 0);
 check('success: partner unlocked', S.get().partnerId === null);
 check('success: phase playing', S.get().phase === 'playing');
 check('success: raw cleared', S.get().memory.a.raw.length === 0);
