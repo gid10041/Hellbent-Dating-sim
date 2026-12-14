@@ -221,18 +221,30 @@
 .map-board {
   position: relative; width: 100%; aspect-ratio: 16 / 10;
   border: 1px solid var(--hairline); border-radius: var(--radius-lg);
-  background: var(--surface-soft); overflow: hidden;
+  background-color: var(--surface-soft); background-size: cover; background-position: center;
+  overflow: hidden;
 }
 .map-region { position: absolute; left: 16px; top: 12px; font-size: 13px; color: var(--muted); z-index: 1; }
+
+/* 장소 점: 이름 없이 점만 찍는다. 누르면 활성화되고 정보 칸이 열린다. */
 .map-pin {
   position: absolute; transform: translate(-50%, -50%); z-index: 2;
-  padding: 6px 12px; border-radius: var(--radius-pill);
-  border: 1px solid var(--ink); background: var(--canvas); color: var(--ink);
-  font-size: 13px; white-space: nowrap; cursor: pointer;
+  width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer;
 }
-.map-pin.closed { opacity: .45; border-style: dashed; }
-.map-pin.selected { background: var(--ink); color: var(--canvas); }
-.map-pin.chosen { box-shadow: 0 0 0 3px var(--surface-card); }
+.map-pin::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: var(--ink); border: 2px solid var(--canvas); box-sizing: border-box;
+  transition: transform .15s ease;
+}
+.map-pin:hover::after { transform: scale(1.2); }
+.map-pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
+.map-pin.closed::after { background: transparent; border: 2px dashed var(--ink); }
+.map-pin.chosen::after { background: var(--canvas); border: 3px solid var(--ink); }
+.map-pin.selected::after {
+  transform: scale(1.5);
+  box-shadow: 0 0 0 4px var(--canvas), 0 0 0 6px var(--ink);
+}
 
 /* 화살표: 맵 위에 겹쳐서 뜬다 */
 .map-arrow {
