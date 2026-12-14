@@ -1,0 +1,178 @@
+/* 홈 지도 (4단계). 지도 순서, 장소 정보, 여기로 가기 가능 여부, 방문 판정은 화면 없이 테스트할 수 있다.
+   화면 그리기(render, bind)는 아래쪽에 따로 둔다.
+   데스크탑: 정보창이 점 위에 말풍선으로 뜬다. 모바일: 아래쪽 패널로 바뀐다. */
+window.Game = window.Game || {};
+
+(function (G) {
+  const C = G.CONFIG;
+  const S = G.State;
+  const P = G.Places;
+  const UI = G.UI;
+
+  let viewIndex = 0;      // 지금 보고 있는 지도 (C.map.views의 번호)
+  let selectedId = null;  // 정보창이 열린 장소
+  let onChoose = null;    // 여기로 가기를 눌렀을 때 호출하는 함수 (main.js가 넘긴다)
+
+  const views = () => C.map.views;
+
+  function nameOf(id) {
+    if (id === 'tertius') return '테르티우스';
+    const c = C.characters.find(x => x.id === id);
+    return c ? c.name : id;
+  }
+
+  // 지도 번호를 한 칸 옮긴다 (dir: +1 다음, -1 이전). 끝에서는 멈춘다.
+  function moveView(i, dir) {
+    return Math.min(views().length - 1, Math.max(0, i + dir));
+  }
+
+  function placesIn(region) {
+    return P.all().filter(p => p.region === region);
+  }
+
+  function gateText(place) {
+    return `${nameOf(place.gate.id)} 호감도 ${place.gate.min} 이상이어야 들어갈 수 있습니다.`;
+  }
+
+  // 이 장소, 이 시간대에 만날 수 있는 사람. 아직 만나지 못한 사람은 이름을 감춘다 ('?').
+  // 해금되지 않은 테르티우스는 목록에 나오지 않는다.
+  function membersOf(place, state) {
+    return P.candidatesOf(place, state.slot, state.day)
+      .filter(e => !e.requires || (state.unlocks && state.unlocks[e.requires]))
+      .map(e => {
+        const known = !!(state.met && state.met[e.id]);
+        return { id: e.id, known, label: known ? nameOf(e.id) : '?' };
+      });
+  }
+
+  // 여기로 가기를 누를 수 있는지. 이번 시간대에 이미 장소를 정했다면 못 간다.
+  function canGo(placeId, state) {
+    const place = P.byId(placeId);
+    if (!place) return { ok: false, reason: '알 수 없는 장소입니다.' };
+    if (state.visit) return { ok: false, reason: '이번 시간대에는 이미 장소를 정했습니다. 바꿀 수 없습니다.' };
+    if (!P.isOpen(place, state)) return { ok: false, reason: gateText(place) };
+    return { ok: true, reason: '' };
+  }
+
+  // 여기로 가기: 출현 판정을 한 번 해서 이번 시간대의 방문 기록을 만든다. 상태는 바꾸지 않는다 (호출하는 쪽이 저장).
+  //  rng: 0 이상 1 미만 난수 함수 (테스트에서 고정)
+  function choose(placeId, state, rng) {
+    const g = canGo(placeId, state);
+    if (!g.ok) return { ok: false, reason: g.reason, visit: null };
+    const r = P.roll(placeId, state.slot, state, rng);
+    return {
+      ok: true,
+      reason: '',
+      visit: { placeId, day: state.day, slot: state.slot, members: r.members }
+    };
+  }
+
+  // 방문 기록에서 지금 대화에 들어갈 캐릭터 id (순서 유지). 아직 대화에 나오지 않는 캐릭터는 뺀다.
+  function talkersOf(visit) {
+    if (!visit) return [];
+    return visit.members.map(m => m.id).filter(id => C.characters.some(c => c.id === id));
+  }
+
+  // ----- 화면 -----
+  function isDesktop() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 700px)').matches);
+  }
+
+  function render() {
+    const s = S.get();
+    const region = views()[viewIndex];
+    UI.$('mapRegion').textContent = region;
+    UI.$('btnMapPrev').disabled = viewIndex === 0;
+    UI.$('btnMapNext').disabled = viewIndex === views().length - 1;
+
+    const pins = UI.$('mapPins');
+    pins.innerHTML = '';
+    placesIn(region).forEach(place => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'map-pin';
+      b.dataset.id = place.id;
+      b.textContent = place.name;
+      b.style.left = place.pos.x + '%';
+      b.style.top = place.pos.y + '%';
+      if (!P.isOpen(place, s)) b.classList.add('closed');
+      if (place.id === selectedId) b.classList.add('selected');
+      if (s.visit && s.visit.placeId === place.id) b.classList.add('chosen');
+      pins.appendChild(b);
+    });
+    renderInfo(region, s);
+  }
+
+  function renderInfo(region, s) {
+    const box = UI.$('mapInfo');
+    const place = selectedId ? P.byId(selectedId) : null;
+    if (!place || place.region !== region) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    UI.$('mapInfoName').textContent = place.name;
+    UI.$('mapInfoDesc').textContent = place.desc;
+
+    const list = UI.$('mapInfoMembers');
+    list.innerHTML = '';
+    const ms = membersOf(place, s);
+    if (!ms.length) {
+      const none = document.createElement('span');
+      none.className = 'map-info-empty';
+      none.textContent = '이 시간대에는 아무도 없습니다.';
+      list.appendChild(none);
+    } else {
+      ms.forEach(m => {
+        const c = document.createElement('span');
+        c.className = 'map-member' + (m.known ? '' : ' unknown');
+        c.textContent = m.label;
+        list.appendChild(c);
+      });
+    }
+
+    const g = canGo(place.id, s);
+    UI.$('btnPlaceGo').disabled = !g.ok;
+    UI.$('mapInfoNote').textContent = g.reason;
+
+    // 데스크탑: 말풍선을 점 위에 놓는다. 모바일: 아래쪽 패널이므로 위치를 비운다.
+    if (isDesktop()) {
+      box.style.left = place.pos.x + '%';
+      box.style.top = place.pos.y + '%';
+    } else {
+      box.style.left = '';
+      box.style.top = '';
+    }
+  }
+
+  function move(dir) {
+    viewIndex = moveView(viewIndex, dir);
+    selectedId = null;
+    render();
+  }
+
+  function bind(chooseCb) {
+    onChoose = chooseCb;
+    UI.$('btnMapPrev').addEventListener('click', () => move(-1));
+    UI.$('btnMapNext').addEventListener('click', () => move(1));
+    UI.$('mapPins').addEventListener('click', e => {
+      const b = e.target.closest('.map-pin');
+      selectedId = b ? b.dataset.id : null;
+      render();
+    });
+    UI.$('mapBoard').addEventListener('click', e => {
+      // 빈 지도를 누르면 정보창을 닫는다 (점과 정보창은 제외)
+      if (e.target.closest('.map-pin') || e.target.closest('.map-info')) return;
+      selectedId = null;
+      render();
+    });
+    UI.$('btnPlaceGo').addEventListener('click', () => {
+      if (selectedId && onChoose) onChoose(selectedId);
+    });
+  }
+
+  G.WorldMap = {
+    views, moveView, placesIn, membersOf, canGo, choose, talkersOf,
+    render, bind
+  };
+})(window.Game);

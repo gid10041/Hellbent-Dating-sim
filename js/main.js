@@ -8,19 +8,6 @@
   const $ = UI.$;
 
   let pendingSave = null; // 부팅 시 읽어 둔 세이브 (이어하기 전까지 상태에 올리지 않음)
-  const sdTimers = {};    // 캐릭터별 SD 클릭 복귀 타이머
-
-  function sdSrc(id, emotion) {
-    const file = C.images.sdFile.replace('{id}', id).replace('{emotion}', emotion);
-    return `${C.images.sdDir}/${file}`;
-  }
-
-  // 호감도에 따른 SD 기본 표정
-  function moodOf(v) {
-    if (v <= C.mood.angryMax) return 'angry';
-    if (v >= C.mood.happyMin) return 'happy';
-    return 'neutral';
-  }
 
   // ----- 타이틀 -----
   function renderTitle() {
@@ -59,79 +46,14 @@
       .catch(err => UI.toast(err.message, 3000));
   }
 
-  // ----- 홈: SD 가로 일렬 + 옆 세로 호감도 -----
-  function renderLineup() {
-    const s = S.get();
-    const wrap = $('sdLineup');
-    wrap.innerHTML = '';
-
-    const row = document.createElement('div');
-    row.className = 'sd-row';
-
-    C.characters.forEach(ch => {
-      const v = s.affection[ch.id];
-      const base = moodOf(v);   // 이 캐릭터의 기본 표정
-
-      const card = document.createElement('div');
-      card.className = 'sd-card';
-
-      const stage = document.createElement('div');
-      stage.className = 'sd-stage';
-
-      // 그림 옆 세로 게이지 열 (숫자 + 바)
-      const col = document.createElement('div');
-      col.className = 'aff-col';
-      const num = document.createElement('span');
-      num.className = 'aff-num';
-      num.textContent = v;
-      const gauge = document.createElement('div');
-      gauge.className = 'aff-gauge';
-      gauge.innerHTML = `<div class="aff-fill" style="height:${v}%;background:${ch.color}"></div>`;
-      col.append(num, gauge);
-
-      // SD 그림 (기본 표정, 클릭 시 click 이미지로 잠깐 전환)
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sd-btn';
-      btn.setAttribute('aria-label', ch.name);
-
-      const img = document.createElement('img');
-      img.alt = ch.name;
-      img.src = sdSrc(ch.id, base);
-      img.onerror = () => { img.style.visibility = 'hidden'; btn.classList.add('missing'); };
-      btn.appendChild(img);
-
-      stage.append(col, btn);
-
-      const name = document.createElement('div');
-      name.className = 'sd-name';
-      name.dataset.id = ch.id;
-      name.style.setProperty('--c', ch.color);
-      name.textContent = ch.name;
-
-      card.append(stage, name);
-      row.appendChild(card);
-
-      btn.addEventListener('click', () => {
-        if (!lockedId()) selectHome(ch.id);
-        img.src = sdSrc(ch.id, 'click');
-        clearTimeout(sdTimers[ch.id]);
-        sdTimers[ch.id] = setTimeout(() => {
-          img.src = sdSrc(ch.id, base);
-        }, C.images.sdClickMs);
-      });
-    });
-
-    wrap.appendChild(row);
-  }
-
+  // ----- 홈: 지도 -----
   function renderHome() {
     const s = S.get();
-    $('homeDay').textContent = `Day ${s.day} · ${s.slot}`;
+    $('homeDay').textContent = `Day ${s.day} · ${s.slot} ${s.slot === '낮' ? '☀' : '☾'}`;
     $('homeSub').textContent =
       `${s.profile ? s.profile.name + '님' : ''} · 이번 대화 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
-    renderLineup();
-    renderDayButton();
+    $('btnChatResume').hidden = !s.partnerId;   // 대화 도중에 나왔다면 이어서 한다
+    G.WorldMap.render();
   }
 
   function goHome() {
@@ -141,53 +63,31 @@
     if (S.get().phase !== 'playing') G.Day.resume(goHome);
   }
 
-  // ----- 대화 상대 고르기 (홈에서 SD를 눌러 고르고, 버튼으로 시작) -----
-  let selectedId = null;  // 홈에서 고른 캐릭터 (아직 대화를 시작하지 않은 상태)
-
-  // 이번 시간대 대화 상대가 정해져 있으면(시간대가 끝날 때까지) 그 캐릭터로 고정된다
-  function lockedId() {
-    return S.get().partnerId || null;
+  // 여기로 가기: 출현 판정 → 이번 시간대의 방문 기록 저장 → 아무도 없으면 시간 보내기, 있으면 대화
+  function goPlace(placeId) {
+    const res = G.WorldMap.choose(placeId, S.get());
+    if (!res.ok) { UI.toast(res.reason, 2600); return; }
+    S.update(d => { d.visit = res.visit; });
+    const ids = G.WorldMap.talkersOf(res.visit);
+    if (!ids.length) { skipSlot(); return; }
+    startTalk(ids[0], ids.slice(1));
   }
 
-  function selectHome(id) {
-    selectedId = id;
-    renderDayButton();
+  // 대화 없이 이번 시간대를 넘긴다 (5단계에서 장소 화면의 '시간 보내기' 버튼으로 옮긴다)
+  function skipSlot() {
+    G.Day.commit(null);
+    UI.toast('아무도 없어서 시간을 보냈습니다.');
+    goHome();
   }
 
-  function markSelected() {
-    const current = lockedId() || selectedId;
-    document.querySelectorAll('.sd-name').forEach(el => {
-      el.classList.toggle('selected', el.dataset.id === current);
-    });
+  function startTalk(id, others) {
+    G.Chat.start(id, { participants: others, onNextDay: goHome, onSettings: openSettings });
   }
 
-  function renderDayButton() {
-    const locked = lockedId();
-    const btn = $('btnDayStart');
-    const note = $('homeNote');
-    if (locked) {
-      const ch = C.characters.find(c => c.id === locked);
-      btn.textContent = '대화 이어하기';
-      btn.disabled = false;
-      note.textContent = `이번 대화 상대는 ${ch.name}입니다. 이 시간대의 대화가 끝나면 다시 고를 수 있습니다.`;
-    } else {
-      const ch = C.characters.find(c => c.id === selectedId);
-      btn.textContent = '대화 상대 고르기';
-      btn.disabled = !ch;
-      note.textContent = ch
-        ? `${ch.name}을(를) 골랐습니다. 버튼을 누르면 대화를 시작합니다.`
-        : 'SD를 눌러 대화 상대를 고르세요.';
-    }
-    markSelected();
-  }
-
-  function startChat() {
-    const id = lockedId() || selectedId;
-    if (!id) return;
-    G.Chat.start(id, {
-      onNextDay: () => { selectedId = null; goHome(); },
-      onSettings: openSettings
-    });
+  function resumeTalk() {
+    const s = S.get();
+    if (!s.partnerId) return;
+    startTalk(s.partnerId, s.participants.filter(x => x !== s.partnerId));
   }
 
   // ----- 설정 창 (홈) -----
@@ -254,7 +154,8 @@
     });
     $('btnOpenApi').addEventListener('click', openApiSettings);
     $('btnExport').addEventListener('click', () => St.exportFile());
-    $('btnDayStart').addEventListener('click', startChat);
+    G.WorldMap.bind(goPlace);
+    $('btnChatResume').addEventListener('click', resumeTalk);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

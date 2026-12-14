@@ -37,6 +37,9 @@ window.Game = window.Game || {};
       // 이번 대화의 호감도 변화 한도는 시작 시점 값을 기준으로 잡는다
       d.affectionTalkStart = {};
       d.participants.forEach(x => { d.affectionTalkStart[x] = d.affection[x]; });
+      // 대화를 나눈 캐릭터는 만난 것으로 기록한다 (지도에서 이름이 드러난다)
+      d.met = d.met || {};
+      d.participants.forEach(x => { d.met[x] = true; });
       d.closeRequested = false;
       d.endedBy = null;
     });

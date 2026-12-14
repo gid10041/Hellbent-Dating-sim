@@ -56,6 +56,9 @@ window.Game = window.Game || {};
       slot: C.slots[0],
       closeRequested: false,
       endedBy: null,         // 캐릭터가 먼저 대화를 끝냈다면 그 캐릭터 id
+      unlocks: {},           // 해금 상태 (예: { tertius: true }). 없으면 모두 잠김
+      met: {},               // 대화를 나눠 본 캐릭터 (만난 적 없으면 정보창에서 '?'로 보인다)
+      visit: null,           // 이번 시간대에 정한 장소 { placeId, day, slot, members }. 시간대가 끝나면 비운다
       affectionTalkStart: {},
       phase: 'playing',
       profileChanged: false, // 플레이어 정보 변경 여부 (핵심 사실 갱신 트리거)

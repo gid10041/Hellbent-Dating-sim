@@ -101,6 +101,7 @@ window.Game = window.Game || {};
       d.participants = [];
       d.closeRequested = false;
       d.endedBy = null;
+      d.visit = null;
       d.affectionTalkStart = {};
       d.phase = 'playing';
       d.affectionDayStart = {};
