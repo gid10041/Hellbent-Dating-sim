@@ -21,6 +21,17 @@ window.Game = window.Game || {};
     return c ? c.name : id;
   }
 
+  // 지역과 게임 시간대(낮/밤)에 맞는 그림 파일. 그림이 한 장뿐이면 그 파일, 없으면 null.
+  //  낮이면 그림의 day, 밤이면 night. flipSlots 지역은 반대로 쓴다 (천악계: 게임 낮에 night 그림).
+  function imageFor(region, slot) {
+    const entry = C.map.images[region];
+    if (!entry) return null;
+    if (typeof entry === 'string') return entry;
+    const flip = (C.map.flipSlots || []).includes(region);
+    const pic = (slot === '낮') !== flip ? 'day' : 'night';
+    return entry[pic] || null;
+  }
+
   // 지도 번호를 한 칸 옮긴다 (dir: +1 다음, -1 이전). 끝에서는 멈춘다.
   function moveView(i, dir) {
     return Math.min(views().length - 1, Math.max(0, i + dir));
@@ -85,6 +96,12 @@ window.Game = window.Game || {};
     UI.$('btnMapPrev').disabled = viewIndex === 0;
     UI.$('btnMapNext').disabled = viewIndex === views().length - 1;
 
+    // 지도 그림: 지역마다 한 장. 그림이 없으면 배경색만 보인다.
+    const board = UI.$('mapBoard');
+    const src = imageFor(region, s.slot);
+    board.style.backgroundImage = src ? `url('${src}')` : '';
+
+    // 점만 찍는다 (장소 이름은 맵에 쓰지 않는다. 이름은 점을 누르면 나오는 정보 칸에 있다)
     const pins = UI.$('mapPins');
     pins.innerHTML = '';
     placesIn(region).forEach(place => {
@@ -92,7 +109,8 @@ window.Game = window.Game || {};
       b.type = 'button';
       b.className = 'map-pin';
       b.dataset.id = place.id;
-      b.textContent = place.name;
+      b.title = place.name;
+      b.setAttribute('aria-label', place.name);
       b.style.left = place.pos.x + '%';
       b.style.top = place.pos.y + '%';
       if (!P.isOpen(place, s)) b.classList.add('closed');
@@ -106,7 +124,7 @@ window.Game = window.Game || {};
   // 데스크탑 말풍선 위치 (맵 칸 안에 머물도록).
   //  bw, bh: 맵 칸 크기, w, h: 말풍선 크기, gap: 점과 말풍선 사이 간격
   //  위쪽 공간이 모자라면 점 아래에 놓고, 좌우는 칸 밖으로 나가지 않게 민다.
-  function bubbleLayout(pos, bw, bh, w, h, gap = 24) {
+  function bubbleLayout(pos, bw, bh, w, h, gap = 18) {
     const pad = 8;
     const px = pos.x / 100 * bw;
     const py = pos.y / 100 * bh;
@@ -211,7 +229,7 @@ window.Game = window.Game || {};
   }
 
   G.WorldMap = {
-    views, moveView, placesIn, membersOf, canGo, choose, talkersOf, bubbleLayout,
+    views, moveView, placesIn, membersOf, canGo, choose, talkersOf, bubbleLayout, imageFor,
     render, bind
   };
 })(window.Game);

@@ -112,7 +112,18 @@ window.Game = window.Game || {};
       allowedUpTo: { b: 19, c: 19 }
     },
     // 홈 지도: 지도 순서 (화살표로 한 칸씩 옮긴다. 끝에서는 멈춘다)
-    map: { views: ['천상계', '림보', '천악계'] },
+    // 지도 그림 (1600x1000 = 16:10). 파일 이름 규칙: map/{지역 영문}_{day|night}.png
+    //   day: 밝은 모양, night: 어두운 모양 (그림 자체의 모양 기준). 림보는 낮/밤 구분 없이 한 장.
+    map: {
+      views: ['천상계', '림보', '천악계'],
+      images: {
+        '천상계': { day: 'map/heaven_day.png', night: 'map/heaven_night.png' },
+        '림보': 'map/limbo.png',
+        '천악계': { day: 'map/hell_day.png', night: 'map/hell_night.png' }
+      },
+      // 게임 낮에 그림의 밤 모양을 쓰는 지역 (천악계는 천상계와 낮/밤이 반대)
+      flipSlots: ['천악계']
+    },
 
     // 장소 출현 (3단계). 후보 수에 따른 인원 확률 [0명, 1명, 2명, ...].
     // 후보보다 많은 인원 구간은 후보 수 구간에 합친다. 한 장소에는 최대 maxPresent명까지 나온다.
