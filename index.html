@@ -82,13 +82,18 @@
 
 <!-- 홈: SD 가로 일렬 + 옆 세로 호감도 -->
 <section id="screen-home" class="screen">
-  <header class="screen-head narrow">
-    <button class="btn ghost" id="btnHomeTitle">타이틀</button>
+  <header class="screen-head narrow home-head">
     <div class="head-actions">
-      <button class="btn ghost" id="btnHomeLog">대화 기록</button>
-      <button class="btn ghost" id="btnHomeSave">저장</button>
-      <button class="btn ghost" id="btnHomeLoad">불러오기</button>
-      <button class="icon-btn" id="btnHomeProfile" aria-label="프로필">
+        <button class="icon-btn" id="btnHomeLog" type="button" aria-label="대화 기록" title="대화 기록">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnHomeSave" type="button" aria-label="저장" title="저장">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"></path><path d="M8 3v5h7V3"></path><path d="M8 14h8v7H8z"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnHomeLoad" type="button" aria-label="불러오기" title="불러오기">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"></path><path d="M12 11v6M9 14l3 3 3-3"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnHomeProfile" type="button" aria-label="프로필">
         <!-- 반신 사람 인포그래픽 아이콘: 머리 + 어깨/상체 -->
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="7.5" r="3.5"></circle>
@@ -96,7 +101,7 @@
           <path d="M9.5 15.4l2.5 2.6 2.5-2.6"></path>
         </svg>
       </button>
-      <button class="icon-btn" id="btnSettings" aria-label="설정">
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="설정">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -111,9 +116,11 @@
 
     <div class="map-frame">
       <button class="map-arrow" id="btnMapPrev" type="button" aria-label="이전 지도">&#8249;</button>
-      <div class="map-board" id="mapBoard">
-        <div class="map-region" id="mapRegion"></div>
-        <div id="mapPins"></div>
+      <div class="map-wrap">
+        <div class="map-board" id="mapBoard">
+          <div class="map-region" id="mapRegion"></div>
+          <div id="mapPins"></div>
+        </div>
         <div class="map-info" id="mapInfo" hidden>
           <div class="map-info-name" id="mapInfoName"></div>
           <div class="map-info-desc" id="mapInfoDesc"></div>
@@ -125,12 +132,19 @@
       <button class="map-arrow" id="btnMapNext" type="button" aria-label="다음 지도">&#8250;</button>
     </div>
     <p class="map-hint">천상계 · 림보 · 천악계 순서로 이동할 수 있어요. 반대로도 갈 수 있어요.</p>
-
-    <div class="home-actions">
-      <button class="btn primary" id="btnChatResume" type="button" hidden>대화 이어하기</button>
-    </div>
   </div>
 </section>
+
+<!-- 대화 이어하기 확인 창 (홈에 들어왔을 때 끝내지 않은 대화가 있으면 뜬다) -->
+<div class="modal" id="resumeModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="resumeTitle">
+    <div class="modal-head">
+      <h3 id="resumeTitle">대화 이어하기</h3>
+    </div>
+    <p class="resume-text" id="resumeText"></p>
+    <button class="btn primary block" id="btnResumeGo" type="button">이어하기</button>
+  </div>
+</div>
 
 <!-- 1:1 대화 (세로형 고정 프레임. 모바일 비율에 맞춰 반응형) -->
 <section id="screen-chat" class="screen chat-screen">
@@ -253,6 +267,8 @@
       <h3 id="settingsTitle">설정</h3>
       <button class="btn ghost" id="btnSettingsClose">닫기</button>
     </div>
+
+    <button class="btn ghost block" id="btnSettingsTitle" type="button" hidden>타이틀 화면으로</button>
 
     <div class="setting-row">
       <span>다크 모드</span>
