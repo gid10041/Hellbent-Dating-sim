@@ -34,7 +34,7 @@ Day.setMinOverlayMs(0);
 let ok = 0; const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (c) ok++; };
 const tick = () => new Promise(r => setTimeout(r, 5));
 const seed = () => S.update(d => {
-  d.partnerId = 'a'; d.turnsToday = 4; d.day = 3;
+  d.partnerId = 'a'; d.turnsToday = 4; d.day = 3; d.slot = '밤';
   d.participants = ['a'];
   S.pushMessage(d, 'a', { role: 'ai', turn: 1, text: 'hi', emotion: 'neutral', choices: [] });
   S.pushMessage(d, 'a', { role: 'player', turn: 1, text: 'yo', choiceType: null });
@@ -125,29 +125,27 @@ check('resume: overlay fail mode', !el('dayOverlay').hidden && !el('dayOverlayFa
 check('resume: day unchanged', S.get().day === 3);
 
 Day.setSummarizer(() => Promise.resolve({ summaries: null }));
-// 요청 (수동 '다음 날로'): 취소
+// 확인 창 (대화 마치기 버튼이 쓴다): 취소하면 false, 상태는 그대로
 seed();
-Day.resume(null);   // 정리 상태 해제 전 테스트용 초기화
 S.update(d => { d.phase = 'playing'; });
 el('dayOverlay').hidden = true;
-const reqP = Day.request(() => {});
-check('request shows confirm', !el('confirmModal').hidden);
+const cP = Day.confirm('대화를 마칠까요?', '본문', '마치기');
+check('confirm shows modal', !el('confirmModal').hidden);
 el('btnConfirmCancel').click();
-await reqP;
-check('request cancel: no change', S.get().day === 3 && S.get().phase === 'playing');
+const cv = await cP;
+check('confirm cancel resolves false, no change', cv === false && S.get().day === 3 && S.get().slot === '밤' && S.get().phase === 'playing');
 
-// 요청: 확인
-const reqP2 = Day.request(() => {});
+// 확인 창: 확인하면 true
+const okP = Day.confirm('대화를 마칠까요?', '본문', '마치기');
 el('btnConfirmOk').click();
-await reqP2; await tick(); await tick();
-check('request confirm: day advanced', S.get().day === 4);
+check('confirm ok resolves true', (await okP) === true);
 
 // 중복 실행 방지
 seed();
 Day.run(() => {});
 Day.run(() => {});
 await tick(); await tick();
-check('double run: advanced only once', S.get().day === 4);
+check('double run: advanced only once', S.get().day === 4 && S.get().slot === '낮');
 
 console.log(`\n${ok} passed`);
 })();

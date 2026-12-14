@@ -32,7 +32,7 @@ G.Api = { call: async (system, user, maxTokens) => {
 
 // ---- 1) 타이밍과 원문 줄이기: AI 대사를 하나씩 쌓으며 압축 판정 ----
 let st = S.createState();
-st.day = 2; st.partnerId = 'b';
+st.day = 2; st.slot = '밤'; st.partnerId = 'b';
 S.set(st);
 
 async function aiLine(t) {
@@ -67,7 +67,7 @@ check('compression maxTokens is 800', compressCalls[0].maxTokens === 800);
 check('compression user input contains json word', /json/i.test(compressCalls[0].user));
 
 // ---- 2) 압축 중 들어온 새 대사는 사라지지 않는다 ----
-let st2 = S.createState(); st2.day = 3; st2.partnerId = 'b';
+let st2 = S.createState(); st2.day = 3; st2.slot = '밤'; st2.partnerId = 'b';
 for (let t = 1; t <= 8; t++) {
   st2.memory.b.raw.push({ role: 'ai', turn: t, text: 'a' + t, emotion: 'neutral', choices: [] });
   st2.memory.b.raw.push({ role: 'player', turn: t, text: 'p' + t, choiceType: null });
@@ -88,7 +88,7 @@ check('race: compressed turns 1-4 removed', !S.get().memory.b.raw.some(x => x.tu
 check('race: one compression call only', compressCalls.length === before2 + 1);
 
 // ---- 3) 실패: 원문 유지, 다음 대사에서 다시 시도 ----
-let st3 = S.createState(); st3.day = 4; st3.partnerId = 'b';
+let st3 = S.createState(); st3.day = 4; st3.slot = '밤'; st3.partnerId = 'b';
 for (let t = 1; t <= 8; t++) {
   st3.memory.b.raw.push({ role: 'ai', turn: t, text: 'a' + t, emotion: 'neutral', choices: [] });
   st3.memory.b.raw.push({ role: 'player', turn: t, text: 'p' + t, choiceType: null });
@@ -108,7 +108,7 @@ console.log('raw len after recovery:', S.get().memory.b.raw.length, 'turns:', [.
 check('recovery: compression succeeds on next trigger', S.get().memory.b.raw.length === 8 && S.get().memory.b.todayDigest.startsWith('요약#'));
 
 // ---- 4) 하루 마감은 진행 중인 압축을 기다린다 ----
-let st4 = S.createState(); st4.day = 5; st4.partnerId = 'b';
+let st4 = S.createState(); st4.day = 5; st4.slot = '밤'; st4.partnerId = 'b';
 for (let t = 1; t <= 8; t++) {
   st4.memory.b.raw.push({ role: 'ai', turn: t, text: 'a' + t, emotion: 'neutral', choices: [] });
   st4.memory.b.raw.push({ role: 'player', turn: t, text: 'p' + t, choiceType: null });

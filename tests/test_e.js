@@ -20,19 +20,19 @@ check('empty: dynamic has no digest block', !P.buildDynamic(partnerB, 1).include
 let st = S.createState();
 st.memory.b.keyFacts = ['플레이어가 레이시에게 비밀을 털어놓았다'];
 st.memory.b.weekly = [{ fromDay: 1, toDay: 7, text: 'WEEK_TEXT' }];
-st.memory.b.detailed = [{ day: 8, text: 'DETAIL_TEXT', line: 'l8' }, { day: 9, text: 'DETAIL_9', line: 'l9' }];
-st.memory.b.waiting = [{ day: 1, line: 'WAIT_LINE' }];
+st.memory.b.detailed = [{ day: 8, slot: '낮', text: 'DETAIL_TEXT', line: 'l8' }, { day: 9, slot: '밤', text: 'DETAIL_9', line: 'l9' }];
+st.memory.b.waiting = [{ day: 1, slot: '밤', line: 'WAIT_LINE' }];
 st.memory.b.todayDigest = 'DIGEST_TEXT';
 st.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy', choices: [] }];
-st.memory.a.detailed = [{ day: 8, text: 'SECRET_A', line: 'sa' }];
+st.memory.a.detailed = [{ day: 8, slot: '낮', text: 'SECRET_A', line: 'sa' }];
 st.memory.a.keyFacts = ['SECRET_A_FACT'];
 S.set(st);
 sys = P.buildSystem(partnerB);
 const dyn = P.buildDynamic(partnerB, 2);
 check('filled: key fact included', sys.includes('플레이어가 레이시에게 비밀을 털어놓았다'));
 check('filled: weekly included with range', sys.includes('Day 1~7: WEEK_TEXT'));
-check('filled: detailed included', sys.includes('Day 8: DETAIL_TEXT') && sys.includes('Day 9: DETAIL_9'));
-check('filled: waiting line included', sys.includes('Day 1: WAIT_LINE'));
+check('filled: detailed included with slot', sys.includes('Day 8 낮: DETAIL_TEXT') && sys.includes('Day 9 밤: DETAIL_9'));
+check('filled: waiting line included with slot', sys.includes('Day 1 밤: WAIT_LINE'));
 check('filled: digest in user input, not system', dyn.includes('DIGEST_TEXT') && !sys.includes('DIGEST_TEXT'));
 check('isolation: other character memory absent', !sys.includes('SECRET_A') && !dyn.includes('SECRET_A'));
 

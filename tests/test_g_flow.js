@@ -3,7 +3,7 @@ const fs = require('fs'), vm = require('vm');
 // 난수를 0.5로 고정: 이 흐름 테스트는 등장이 없는 상황(일반 대화)을 본다
 const els = {};
 const el = id => (els[id] ||= { appendChild(){}, id, value: '', hidden: false, disabled: false, textContent: '', innerHTML: '', style: {}, classList: { toggle(){}, add(){}, remove(){} }, addEventListener(){}, setAttribute(){}, getAttribute(){ return null; } });
-const ctx = { document: { createElement: () => ({ className: '', textContent: '', remove(){}, style: {} }) }, window: {}, console: { log(){}, error(e){ const m = String((e && e.message) || e); if (!m.includes('저장')) console.log('ERR', m); } }, setTimeout, Promise, Date, Math: Object.assign(Object.create(Math), { random: () => 0.5 }), JSON, Number, String, Object, Array, Set, Map, TypeError, Error, Symbol };
+const ctx = { document: { createElement: () => ({ className: '', textContent: '', remove(){}, style: {} }) }, window: {}, console: { log(){}, error(e){ const m = String((e && e.message) || e); if (!m.includes('저장')) console.log('ERR', m); } }, setTimeout, Promise, Date, Math: Object.assign(Object.create(Math), { random: () => 0.1 }), JSON, Number, String, Object, Array, Set, Map, TypeError, Error, Symbol };
 ctx.window.Game = {};
 const G = ctx.window.Game;
 G.UI = { $: el, showScreen(){}, toast(){} };

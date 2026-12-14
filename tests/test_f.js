@@ -84,7 +84,7 @@ G.Api = { call: async (system, user) => {
 let f = base();
 f.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy' }, { role: 'player', turn: 1, text: '좋아해', choiceType: null }];
 f.memory.b.marks = [{ turn: 1, delta: 3, keyEvent: true }];
-f.affection.b = 33; f.affectionDayStart.b = 30;
+f.affection.b = 33; f.affectionDayStart.b = 30; f.slot = '밤';
 S.set(f);
 Day.run(() => {});
 await sleep(20);

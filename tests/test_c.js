@@ -9,6 +9,7 @@ vm.createContext(ctx);
 for (const f of ['config.js', 'state.js', 'memory.js', 'compress.js', 'day.js'])
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 const G = ctx.window.Game, S = G.State, M = G.Memory, Day = G.Day;
+G.CONFIG.memory.detailedDays = 4;   // 이 파일은 보관 4칸 기준의 승급 규칙을 본다 (config.js 값은 8)
 Day.init(); Day.setMinOverlayMs(0);
 let ok = 0; const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (c) ok++; };
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -39,7 +40,7 @@ check('untouched char has no entries', st.memory.b.detailed.length === 0 && st.m
 // 6일째까지는 대기가 생기지 않는다, 대기 한 줄은 내려간 날 것
 let s2 = S.createState();
 for (let day = 1; day <= 5; day++) {
-  s2 = JSON.parse(JSON.stringify(s2)); s2.day = day;
+  s2 = JSON.parse(JSON.stringify(s2)); s2.day = day; s2.slot = '밤';
   s2.memory.a.raw = [{ role: 'ai', turn: 1, text: 'x', emotion: 'neutral' }];
   const res = M.parseSummary(JSON.stringify({ a: { detail: 'd', line: 'l' + day } }), M.buildRequest(s2).targets);
   M.applySummaries(s2, res);
@@ -68,7 +69,7 @@ const long = M.parseSummary('{"a": {"detail": "' + 'ㄱ'.repeat(900) + '", "line
 check('parse: long detail truncated to 600', long.a.detail.length === 600);
 
 // ---- 4) buildRequest 내용 ----
-let s3 = S.createState(); s3.day = 2; s3.partnerId = 'b';
+let s3 = S.createState(); s3.day = 2; s3.slot = '밤'; s3.partnerId = 'b';
 s3.affection.b = 44; s3.affectionDayStart.b = 40;
 s3.memory.b.raw = [
   { role: 'ai', turn: 1, text: '안녕', emotion: 'happy' },
@@ -92,7 +93,7 @@ G.Api = { call: async (system, user, maxTokens) => {
   return JSON.stringify({ b: { detail: '상세', line: '한줄' } });
 } };
 let st2 = S.createState();
-st2.day = 2; st2.partnerId = 'b';
+st2.day = 2; st2.slot = '밤'; st2.partnerId = 'b';
 st2.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy' }];
 S.set(st2);
 let done = 0;
@@ -111,7 +112,7 @@ G.Api.call = async (s, u, t) => {
   calls.push(1);
   return calls.length === 1 ? 'not json' : JSON.stringify({ b: { detail: '상세', line: '한줄' } });
 };
-let st3 = S.createState(); st3.day = 3; st3.partnerId = 'b';
+let st3 = S.createState(); st3.day = 3; st3.slot = '밤'; st3.partnerId = 'b';
 st3.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy' }];
 S.set(st3);
 Day.run(() => {});
@@ -122,7 +123,7 @@ check('retry: success after retry', S.get().day === 4);
 // 연결 끊김(TypeError) → 한 번 재시도 (800ms 대기 포함)
 calls = [];
 G.Api.call = async () => { calls.push(1); if (calls.length === 1) throw new TypeError('Failed to fetch'); return JSON.stringify({ b: { detail: 'd', line: 'l' } }); };
-let st4 = S.createState(); st4.day = 4; st4.partnerId = 'b';
+let st4 = S.createState(); st4.day = 4; st4.slot = '밤'; st4.partnerId = 'b';
 st4.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy' }];
 S.set(st4);
 Day.run(() => {});
@@ -132,7 +133,7 @@ check('network: retried after TypeError', calls.length === 2 && S.get().day === 
 // 두 번 다 형식 오류 → 실패 화면, 날짜 유지, 기억 유지
 calls = [];
 G.Api.call = async () => { calls.push(1); return 'broken'; };
-let st5 = S.createState(); st5.day = 5; st5.partnerId = 'b';
+let st5 = S.createState(); st5.day = 5; st5.slot = '밤'; st5.partnerId = 'b';
 st5.memory.b.raw = [{ role: 'ai', turn: 1, text: '안녕', emotion: 'happy' }];
 S.set(st5);
 Day.run(() => {});
@@ -158,7 +159,7 @@ check('retry button: advances after success', S.get().day === 6);
 // 대화 없음: 호출 없이 넘어감
 let called = false;
 G.Api.call = async () => { called = true; return ''; };
-S.set(S.createState());
+const emptyNight = S.createState(); emptyNight.slot = '밤'; S.set(emptyNight);
 Day.run(() => {});
 await new Promise(r => setTimeout(r, 30));
 check('no content: no API call', called === false);
