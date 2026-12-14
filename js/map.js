@@ -118,7 +118,9 @@ window.Game = window.Game || {};
       below = true;
     }
     if (top + h > bh - pad) top = Math.max(pad, bh - h - pad);
-    return { left, top, below };
+    // 꼬리: 창 가운데에서 점 쪽으로 나온다. 창이 화면 끝에 밀렸다면 점의 가로 위치를 따라간다.
+    const tailX = Math.min(Math.max(px - left, 18), Math.max(18, w - 18));
+    return { left, top, below, tailX };
   }
 
   // 정보 칸. 모바일: 항상 아래쪽에 보이고, 장소를 누르기 전에는 안내 문구를 띄운다.
@@ -172,6 +174,7 @@ window.Game = window.Game || {};
       box.style.left = at.left + 'px';
       box.style.top = at.top + 'px';
       box.classList.toggle('below', at.below);
+      box.style.setProperty('--tail-x', at.tailX + 'px');
     } else {
       box.style.left = '';
       box.style.top = '';
