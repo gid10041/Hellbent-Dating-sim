@@ -276,6 +276,17 @@
     margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
   }
   .map-info.below { box-shadow: 0 -8px 24px rgba(0, 0, 0, .12); }
+
+  /* 말풍선 꼬리: 창 가운데(또는 점의 가로 위치)에서 점 쪽으로 나온다.
+     바깥쪽 테두리색 삼각형(::before)을 깔고, 그 위에 배경색 삼각형(::after)을 올려 창 테두리와 자연스럽게 이어 준다. */
+  .map-info::before, .map-info::after {
+    content: ''; position: absolute; left: var(--tail-x, 50%); transform: translateX(-50%);
+    border-left: 10px solid transparent; border-right: 10px solid transparent;
+  }
+  .map-info::before { bottom: -11px; border-top: 11px solid var(--ink); }
+  .map-info::after { bottom: -10px; border-top: 10px solid var(--canvas); }
+  .map-info.below::before { bottom: auto; top: -11px; border-top: 0; border-bottom: 11px solid var(--ink); }
+  .map-info.below::after { bottom: auto; top: -10px; border-top: 0; border-bottom: 10px solid var(--canvas); }
 }
 
 /* ----- 모바일 (699px 이하): 가로 전체, 정보 칸은 맵 아래 ----- */
