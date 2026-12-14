@@ -54,9 +54,10 @@ window.Game = window.Game || {};
       '캐릭터가 이 대사로 먼저 대화를 끝낼 때만 true, 아니면 false로 쓴다. 끝낼 수 있는 상황은 [현재 상태]의 지시에 따른다. true이면 choices는 빈 배열로 쓴다.\n\n' +
       '[호감도 변화 affectionDelta]\n' +
       '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -3~3이다.\n' +
-      '- 대부분의 일상 대화: 0 또는 ±1\n' +
-      '- 공감, 칭찬, 배려, 무시, 짜증처럼 감정이 실린 말: ±1 또는 ±2 (±2는 드물게)\n' +
-      '- 고백, 사과, 큰 상처, 중요한 약속처럼 큰 사건이 있을 때만 ±3\n' +
+      '- 대부분의 일상 대화: 0\n' +
+      '- 호감을 주는 말 (공감, 칭찬, 배려): +1 (드물게 +2)\n' +
+      '- 내림은 말의 상처 정도로 정한다. 작은 짜증이나 무시: -1 (실제로 3 깎인다). 상처가 되는 말: -2 (4 깎인다). 심한 상처를 주는 말: -3 (5 깎인다). -1이 가장 흔하고, -3은 정말 상처가 될 때만 쓴다.\n' +
+      '- 고백, 사과, 중요한 약속처럼 큰 사건이 있을 때만 +3\n' +
       '같은 말이라도 캐릭터의 성격과 관계에 따라 다르게 받아들인다. 플레이어의 말이 없는 첫 대사는 0으로 쓴다.\n\n' +
       '[중요 사건 keyEvent]\n' +
       '이 대사가 플레이어와의 관계에서 전환점이면 true, 아니면 false로 쓴다.\n' +
@@ -189,7 +190,7 @@ window.Game = window.Game || {};
     }
     const hint = speakerHint(s, partner);
     if (hint) notes.push(hint);
-    const canEndHere = G.Stage.canEndTalk(partner.id, s.affection[partner.id]);
+    const canEndHere = G.Stage.canEndTalkNow(s, partner.id);
     const canEverEnd = C.talkEnd.allowedUpTo[partner.id] !== undefined;
     if (!closing && canEndHere) {
       notes.push(`${partner.name}(id: ${partner.id})은 지금 태도상 먼저 대화를 끝낼 수 있다. 그럴 필요가 있다고 판단하면 이 대사에서 endTalk를 true로 쓰고 작별하는 말로 끝낸다. 그렇지 않으면 false로 쓴다.`);

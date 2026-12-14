@@ -52,7 +52,6 @@
     $('homeDay').textContent = `Day ${s.day} · ${s.slot} ${s.slot === '낮' ? '☀' : '☾'}`;
     $('homeSub').textContent =
       `${s.profile ? s.profile.name + '님' : ''} · 이번 대화 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
-    $('btnChatResume').hidden = !s.partnerId;   // 대화 도중에 나왔다면 이어서 한다
     G.WorldMap.render();
   }
 
@@ -60,7 +59,27 @@
     renderHome();
     UI.showScreen('home');
     // 하루 마감이 끝나지 않은 채 멈췄다면(새로고침 등) 홈에서 이어받는다
-    if (S.get().phase !== 'playing') G.Day.resume(goHome);
+    if (S.get().phase !== 'playing') { G.Day.resume(goHome); return; }
+    // 끝내지 않은 대화가 있으면 이어하기 창을 띄운다
+    if (S.get().partnerId) showResume();
+  }
+
+  // 한국어 받침에 따라 '와/과'
+  function waWith(name) {
+    const code = name.charCodeAt(name.length - 1);
+    return ((code - 0xac00) % 28) !== 0 ? '과' : '와';
+  }
+
+  function showResume() {
+    const s = S.get();
+    const ch = C.characters.find(c => c.id === s.partnerId);
+    if (!ch) return;
+    $('resumeText').textContent = `아직 ${ch.name}${waWith(ch.name)} 끝내지 않은 대화가 있습니다.`;
+    $('resumeModal').hidden = false;
+  }
+
+  function hideResume() {
+    $('resumeModal').hidden = true;
   }
 
   // 여기로 가기: 출현 판정 → 이번 시간대의 방문 기록 저장 → 아무도 없으면 시간 보내기, 있으면 대화
@@ -87,6 +106,7 @@
   function resumeTalk() {
     const s = S.get();
     if (!s.partnerId) return;
+    hideResume();
     startTalk(s.partnerId, s.participants.filter(x => x !== s.partnerId));
   }
 
@@ -101,8 +121,10 @@
     syncSwitch($('btnChoiceSwitch'), P.get('useChoices'));
   }
 
-  function openSettings() {
+  // opts.fromHome: 홈에서 열었을 때만 '타이틀 화면으로' 버튼을 보인다 (대화 중에는 숨긴다)
+  function openSettings(opts) {
     renderSettings();
+    $('btnSettingsTitle').hidden = !(opts && opts.fromHome);
     $('settingsModal').hidden = false;
   }
 
@@ -130,7 +152,6 @@
       renderTitle();
     });
 
-    $('btnHomeTitle').addEventListener('click', goTitle);
     $('btnHomeLog').addEventListener('click', () => G.Log.open());
     $('btnHomeSave').addEventListener('click', () => G.Slots.open({ mode: 'save' }));
     $('btnHomeLoad').addEventListener('click', () => G.Slots.open({ mode: 'load', onLoaded: goHome }));
@@ -138,7 +159,9 @@
       G.Profile.open('edit', { onDone: goHome, onCancel: goHome });
     });
 
-    $('btnSettings').addEventListener('click', openSettings);
+    $('btnSettings').addEventListener('click', () => openSettings({ fromHome: true }));
+    $('btnSettingsTitle').addEventListener('click', () => { closeSettings(); goTitle(); });
+    $('btnResumeGo').addEventListener('click', resumeTalk);
     $('btnSettingsClose').addEventListener('click', closeSettings);
     $('settingsModal').addEventListener('click', e => {
       if (e.target.id === 'settingsModal') closeSettings();
@@ -155,7 +178,6 @@
     $('btnOpenApi').addEventListener('click', openApiSettings);
     $('btnExport').addEventListener('click', () => St.exportFile());
     G.WorldMap.bind(goPlace);
-    $('btnChatResume').addEventListener('click', resumeTalk);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

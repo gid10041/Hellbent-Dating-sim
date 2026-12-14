@@ -17,16 +17,15 @@ window.Game = window.Game || {};
 
   // AI가 제안한 호감도 변화를 실제 변화로 바꾼다 (2단계).
   //  올림(d > 0): 확률 C.affection.upChance[d]로 d만큼 반영하고, 아니면 0
-  //  내림(d < 0): 확률 그대로 반영하고, 크기는 downMin~downMax 사이에서 무작위로 정한다
-  //  rand: 0 이상 1 미만의 난수 함수 (테스트에서 고정할 수 있게 주입한다)
+  //  내림(d < 0): 강도(1~3)에 따라 downByIntensity 값만큼 깎는다 (무작위 없음)
+  //  rand: 0 이상 1 미만의 난수 함수 (올림 확률에만 쓴다. 테스트에서 고정할 수 있게 주입한다)
   function resolveDelta(d, rand) {
     if (!d) return 0;
     if (d > 0) {
       const p = C.affection.upChance[d] || 0;
       return rand() < p ? d : 0;
     }
-    const span = C.affection.downMax - C.affection.downMin + 1;
-    return -(C.affection.downMin + Math.floor(rand() * span));
+    return -(C.affection.downByIntensity[-d] || C.affection.downByIntensity[1]);
   }
 
   const isNone = v => v === null || v === undefined || v === '' || v === 'null';
@@ -81,11 +80,16 @@ window.Game = window.Game || {};
     };
   }
 
-  // 이 캐릭터가 이 호감도에서 먼저 대화를 끝낼 수 있는지
+  // 이 캐릭터가 이 호감도에서 먼저 대화를 끝낼 수 있는지 (호감도 상한만 본다)
   function canEndTalk(id, value) {
     const lim = C.talkEnd.allowedUpTo[id];
     return lim !== undefined && value <= lim;
   }
 
-  G.Stage = { parseTurn, shuffle, resolveDelta, canEndTalk };
+  // 지금 이 캐릭터가 대화를 끝낼 수 있는지: 호감도 조건 + 플레이어가 이번 대화에서 한마디라도 했을 것
+  function canEndTalkNow(s, id) {
+    return !!s.talkSpoke && canEndTalk(id, s.affection[id]);
+  }
+
+  G.Stage = { parseTurn, shuffle, resolveDelta, canEndTalk, canEndTalkNow };
 })(window.Game);

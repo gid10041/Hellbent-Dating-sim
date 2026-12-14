@@ -42,6 +42,7 @@ window.Game = window.Game || {};
       d.participants.forEach(x => { d.met[x] = true; });
       d.closeRequested = false;
       d.endedBy = null;
+      d.talkSpoke = false;
     });
     partner = C.characters.find(c => c.id === S.get().partnerId);
     callbacks = opts;
@@ -266,7 +267,7 @@ window.Game = window.Game || {};
     const range = S.talkRange(who);
     const change = G.Stage.resolveDelta(reply.delta, Math.random);
     // 캐릭터가 먼저 대화를 끝낸다 (마무리 턴이 아니고, 이 캐릭터가 이 호감도에서 끝낼 수 있을 때만)
-    const endsTalk = !closing && reply.endTalk && G.Stage.canEndTalk(who, S.get().affection[who]);
+    const endsTalk = !closing && reply.endTalk && G.Stage.canEndTalkNow(S.get(), who);
     let applied = 0;
     S.update(d => {
       const before = d.affection[who];
@@ -356,6 +357,7 @@ window.Game = window.Game || {};
     const silent = !t;
 
     S.update(d => {
+      if (!silent) d.talkSpoke = true;   // 플레이어가 한마디 했다 (이제 캐릭터가 먼저 끝낼 수 있다)
       G.State.pushLine(d, partner.id, {
         role: 'player',
         turn: d.turnsToday,   // 직전 AI 발언의 턴 번호에 묶는다

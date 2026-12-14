@@ -102,6 +102,7 @@ window.Game = window.Game || {};
       d.closeRequested = false;
       d.endedBy = null;
       d.visit = null;
+      d.talkSpoke = false;
       d.affectionTalkStart = {};
       d.phase = 'playing';
       d.affectionDayStart = {};

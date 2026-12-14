@@ -103,20 +103,32 @@ window.Game = window.Game || {};
     renderInfo(region, s);
   }
 
+  // 정보 칸. 모바일: 항상 아래쪽에 보이고, 장소를 누르기 전에는 안내 문구를 띄운다.
+  //         데스크탑: 점 위의 말풍선이라 장소를 골랐을 때만 보인다.
   function renderInfo(region, s) {
     const box = UI.$('mapInfo');
     const place = selectedId ? P.byId(selectedId) : null;
-    if (!place || place.region !== region) {
-      box.hidden = true;
+    const shown = place && place.region === region ? place : null;
+    box.hidden = isDesktop() && !shown;
+    box.classList.toggle('empty', !shown);
+
+    if (!shown) {
+      UI.$('mapInfoName').textContent = '장소를 눌러 보세요';
+      UI.$('mapInfoDesc').textContent = '점을 누르면 장소 정보와 만날 수 있는 사람이 여기에 나타나요.';
+      UI.$('mapInfoMembers').innerHTML = '';
+      UI.$('mapInfoNote').textContent = '';
+      UI.$('btnPlaceGo').disabled = true;
+      box.style.left = '';
+      box.style.top = '';
       return;
     }
-    box.hidden = false;
-    UI.$('mapInfoName').textContent = place.name;
-    UI.$('mapInfoDesc').textContent = place.desc;
+
+    UI.$('mapInfoName').textContent = shown.name;
+    UI.$('mapInfoDesc').textContent = shown.desc;
 
     const list = UI.$('mapInfoMembers');
     list.innerHTML = '';
-    const ms = membersOf(place, s);
+    const ms = membersOf(shown, s);
     if (!ms.length) {
       const none = document.createElement('span');
       none.className = 'map-info-empty';
@@ -131,14 +143,14 @@ window.Game = window.Game || {};
       });
     }
 
-    const g = canGo(place.id, s);
+    const g = canGo(shown.id, s);
     UI.$('btnPlaceGo').disabled = !g.ok;
     UI.$('mapInfoNote').textContent = g.reason;
 
-    // 데스크탑: 말풍선을 점 위에 놓는다. 모바일: 아래쪽 패널이므로 위치를 비운다.
+    // 데스크탑: 말풍선을 점 위에 놓는다 (지도 칸 기준 %). 모바일: 위치를 비우고 아래 칸에 둔다.
     if (isDesktop()) {
-      box.style.left = place.pos.x + '%';
-      box.style.top = place.pos.y + '%';
+      box.style.left = shown.pos.x + '%';
+      box.style.top = shown.pos.y + '%';
     } else {
       box.style.left = '';
       box.style.top = '';
@@ -161,8 +173,8 @@ window.Game = window.Game || {};
       render();
     });
     UI.$('mapBoard').addEventListener('click', e => {
-      // 빈 지도를 누르면 정보창을 닫는다 (점과 정보창은 제외)
-      if (e.target.closest('.map-pin') || e.target.closest('.map-info')) return;
+      // 빈 지도를 누르면 선택을 푼다 (점은 제외)
+      if (e.target.closest('.map-pin')) return;
       selectedId = null;
       render();
     });
