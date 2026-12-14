@@ -114,22 +114,20 @@
     <h1 class="home-day" id="homeDay">Day 1</h1>
     <p class="home-sub" id="homeSub"></p>
 
-    <div class="map-frame">
-      <button class="map-arrow" id="btnMapPrev" type="button" aria-label="이전 지도">&#8249;</button>
-      <div class="map-wrap">
-        <div class="map-board" id="mapBoard">
-          <div class="map-region" id="mapRegion"></div>
-          <div id="mapPins"></div>
-        </div>
-        <div class="map-info" id="mapInfo" hidden>
-          <div class="map-info-name" id="mapInfoName"></div>
-          <div class="map-info-desc" id="mapInfoDesc"></div>
-          <div class="map-info-members" id="mapInfoMembers"></div>
-          <p class="map-info-note" id="mapInfoNote"></p>
-          <button class="btn primary" id="btnPlaceGo" type="button">여기로 가기</button>
-        </div>
+    <div class="map-wrap">
+      <div class="map-board" id="mapBoard">
+        <div class="map-region" id="mapRegion"></div>
+        <div id="mapPins"></div>
+        <button class="map-arrow map-arrow-prev" id="btnMapPrev" type="button" aria-label="이전 지도">&#8249;</button>
+        <button class="map-arrow map-arrow-next" id="btnMapNext" type="button" aria-label="다음 지도">&#8250;</button>
       </div>
-      <button class="map-arrow" id="btnMapNext" type="button" aria-label="다음 지도">&#8250;</button>
+      <div class="map-info" id="mapInfo" hidden>
+        <div class="map-info-name" id="mapInfoName"></div>
+        <div class="map-info-desc" id="mapInfoDesc"></div>
+        <div class="map-info-members" id="mapInfoMembers"></div>
+        <p class="map-info-note" id="mapInfoNote"></p>
+        <button class="btn primary" id="btnPlaceGo" type="button">여기로 가기</button>
+      </div>
     </div>
     <p class="map-hint">천상계 · 림보 · 천악계 순서로 이동할 수 있어요. 반대로도 갈 수 있어요.</p>
   </div>
