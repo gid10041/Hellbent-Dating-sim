@@ -356,12 +356,11 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   color: var(--canvas);
 }
 
-/* 난입 3-2: 등장/퇴장 시스템 줄, 발언자 이름표 */
-.chat-system{font-size:13px;text-align:center;opacity:.7;padding:6px 0}
+/* 발언자 이름표 */
 .chat-who{font-size:12px;opacity:.7;margin:0 4px 2px}
 
-/* 난입 3-4: 우측 상단 난입 캐릭터 SD (초상화 위에 얹힌다) */
-.chat-intruders {
+/* 우측 상단 다른 참여자 SD (초상화 위에 얹힌다) */
+.chat-members {
   position: absolute;
   top: calc(var(--chat-top-h) + 30px);   /* 위쪽 여백은 호감도 변화 텍스트가 뜰 자리 */
   right: 8px;
@@ -371,10 +370,10 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   z-index: 2;
   pointer-events: none;
 }
-.chat-intruder { position: relative; width: 88px; transition: opacity .3s; }
-.chat-intruder.dim { opacity: .45; }
-.chat-intruder img { width: 72px; height: 92px; object-fit: contain; }
-.chat-intruder span {
+.chat-member { position: relative; width: 88px; transition: opacity .3s; }
+.chat-member.dim { opacity: .45; }
+.chat-member img { width: 72px; height: 92px; object-fit: contain; }
+.chat-member span {
   margin-top: 2px;
   font-size: 12px;
   font-weight: 600;
@@ -383,10 +382,10 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   border-radius: 999px;
 }
 
-/* 난입 3-5: SD 옆 호감도 바 (SD 높이와 같다), 변화 텍스트는 SD 왼쪽 상단 */
-.chat-int-row { display: flex; align-items: flex-start; gap: 6px; }
-.chat-int-col { display: flex; flex-direction: column; align-items: center; width: 72px; }
-.chat-int-bar {
+/* SD 옆 호감도 바 (SD 높이와 같다), 변화 텍스트는 SD 왼쪽 상단 */
+.chat-member-row { display: flex; align-items: flex-start; gap: 6px; }
+.chat-member-col { display: flex; flex-direction: column; align-items: center; width: 72px; }
+.chat-member-bar {
   position: relative;
   width: 10px;
   height: 92px;
@@ -394,7 +393,7 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   background: var(--hairline);
   overflow: hidden;
 }
-.chat-int-fill {
+.chat-member-fill {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -402,7 +401,7 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
   border-radius: 999px;
   transition: height .4s;
 }
-.chat-int-float { top: -22px; left: 0; font-size: 12px; }
+.chat-member-float { top: -22px; left: 0; font-size: 12px; }
 
 /* 세이브 칸 화면 (타이틀, 홈, 대화 공용) */
 .slot-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
