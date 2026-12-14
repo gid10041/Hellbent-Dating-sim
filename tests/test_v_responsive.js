@@ -25,6 +25,9 @@ check('bubble: clamped at the left edge', L({ x: 2, y: 50 }, 400, 250, 200, 80).
 check('bubble: clamped at the right edge', L({ x: 98, y: 50 }, 400, 250, 200, 80).left === 400 - 200 - 8);
 // 칸보다 큰 말풍선이라도 위쪽 끝을 넘지 않는다
 check('bubble: never above the top edge', L({ x: 50, y: 5 }, 400, 60, 200, 80).top >= 8);
+check('tail: centered on the bubble when the bubble is not clamped', L({ x: 50, y: 50 }, 400, 250, 200, 80).tailX === 100);
+check('tail: follows the point when the bubble is pushed to the left edge', L({ x: 2, y: 50 }, 400, 250, 200, 80).tailX === 18);
+check('tail: stays inside the bubble side edges', (() => { const r = L({ x: 98, y: 50 }, 400, 250, 200, 80); return r.tailX >= 18 && r.tailX <= 200 - 18; })());
 // 모든 장소에서 말풍선이 칸 안에 들어간다 (1000x625 기준, 300x140 말풍선)
 {
   const places = ctx.window.Game.Places.all();
@@ -51,4 +54,4 @@ check('bubble: never above the top edge', L({ x: 50, y: 5 }, 400, 60, 200, 80).t
 }
 
 console.log(`\n${ok} passed`);
-if (ok < 14) process.exitCode = 1;
+if (ok < 17) process.exitCode = 1;
