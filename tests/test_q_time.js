@@ -15,7 +15,7 @@ check('config: slots are 낮 then 밤', C.slots.join() === '낮,밤');
 check('config: talk limits +5 / -10', C.affection.talkMaxUp === 5 && C.affection.talkMaxDown === 10);
 check('config: no daily cap left', C.affection.dailyMaxChange === undefined);
 check('config: up chances 50% / 25% / 25%', C.affection.upChance[1] === 0.5 && C.affection.upChance[2] === 0.25 && C.affection.upChance[3] === 0.25);
-check('config: down range 3~5', C.affection.downMin === 3 && C.affection.downMax === 5);
+check('config: down by intensity 1→3, 2→4, 3→5', C.affection.downByIntensity[1] === 3 && C.affection.downByIntensity[2] === 4 && C.affection.downByIntensity[3] === 5);
 check('config: 5 attitude tiers per character, ending at 100', ['a','b','c','d'].every(id => C.attitudes[id].length === 5 && C.attitudes[id][4].upTo === 100));
 check('config: 파시아 대리인 note exists', typeof C.attitudeFormNotes.d.agent === 'string');
 check('config: 8 detailed summaries (4 days x 2)', C.memory.detailedDays === 8);
@@ -38,9 +38,9 @@ check('resolve: +1 dropped when roll >= 50%', ST.resolveDelta(1, at(0.6)) === 0)
 check('resolve: +2 applied when roll < 25%', ST.resolveDelta(2, at(0.2)) === 2);
 check('resolve: +2 dropped when roll >= 25%', ST.resolveDelta(2, at(0.3)) === 0);
 check('resolve: +3 applied when roll < 25%', ST.resolveDelta(3, at(0.1)) === 3);
-check('resolve: down is never gated (roll 0.99 still falls)', ST.resolveDelta(-1, at(0.99)) === -5);
-check('resolve: down minimum is -3 (roll 0)', ST.resolveDelta(-2, at(0)) === -3);
-check('resolve: down maximum is -5', ST.resolveDelta(-3, at(0.999)) === -5);
+check('resolve: slight hurt (-1) always takes 3 (any roll)', ST.resolveDelta(-1, at(0.99)) === -3 && ST.resolveDelta(-1, at(0)) === -3);
+check('resolve: hurt (-2) takes 4', ST.resolveDelta(-2, at(0.5)) === -4);
+check('resolve: severe (-3) takes 5', ST.resolveDelta(-3, at(0.999)) === -5);
 
 // 대화 한 번의 한도: 대화 시작 값 기준 +5 / -10, 0~100
 {
@@ -200,7 +200,12 @@ GG.Chat.start('a', {});
   GG.Chat.init();
   GG.Chat.start('b', {});
   await tick(); await tick(); await tick();
-  check('ended by character: endedBy set to 레이시', S3.get().endedBy === 'b');
+  check('grace: no 먼저 종료 before the player says anything', S3.get().endedBy === null && el('chatInput').disabled === false);
+  // 플레이어가 한마디 한다 (폼 제출 = 전송)
+  el('chatInput').value = '안녕';
+  el('chatForm').listeners.submit({ preventDefault(){} });
+  await tick(); await tick(); await tick();
+  check('ended by character: after one line from the player, 레이시 can end', S3.get().endedBy === 'b');
   check('ended by character: input disabled', el('chatInput').disabled === true && el('chatSend').disabled === true);
   check('ended by character: input shows 레이시가 대화를 종료했습니다.', el('chatInput').placeholder === '레이시가 대화를 종료했습니다.');
   check('ended by character: no choices shown', choiceShows === 0);
