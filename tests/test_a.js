@@ -8,7 +8,7 @@ const G = ctx.window.Game, S = G.State, C = G.CONFIG;
 let ok = 0;
 const check = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (cond) ok++; };
 
-check('version is 3', C.version === 3);
+check('version is 4', C.version === 4);
 const s0 = S.createState();
 check('new state valid', S.isValid(JSON.parse(JSON.stringify(s0))));
 check('v2 save rejected', !S.isValid({ ...JSON.parse(JSON.stringify(s0)), version: 2 }));
