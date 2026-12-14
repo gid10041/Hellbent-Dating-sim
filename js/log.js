@@ -21,6 +21,13 @@ window.Game = window.Game || {};
   }
 
   // 대화 한 줄. AI 대사는 발언자 이름과 색을 쓴다.
+  function slotDivider(slot) {
+    const line = document.createElement('div');
+    line.className = 'chat-slot-div';
+    line.textContent = `— ${slot || '낮'} —`;
+    return line;
+  }
+
   function makeMsg(m) {
     const isPlayer = m.role === 'player';
     const ch = isPlayer ? null : nameOf(m.charId);
@@ -93,9 +100,16 @@ window.Game = window.Game || {};
     const box = $('logList');
     box.innerHTML = '';
 
+    let lastSlot = null;
     G.State.dayTimeline(s, day)
       .filter(m => !m.silent)   // 침묵 진행은 화면에 보이지 않는다
-      .forEach(m => box.appendChild(makeMsg(m)));
+      .forEach(m => {
+        if (m.slot !== lastSlot) {   // 시간대가 바뀌면 구분선
+          lastSlot = m.slot;
+          box.appendChild(slotDivider(m.slot));
+        }
+        box.appendChild(makeMsg(m));
+      });
     box.scrollTop = 0;
   }
 

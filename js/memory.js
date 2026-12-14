@@ -26,7 +26,7 @@ window.Game = window.Game || {};
     const keep = C.memory.detailedDays;
     const size = C.memory.weeklyGroupSize;
     const over = Math.max(0, m.detailed.length + 1 - keep);
-    const moved = m.detailed.slice(0, over).map(x => ({ day: x.day, line: x.line }));
+    const moved = m.detailed.slice(0, over).map(x => ({ day: x.day, slot: x.slot, line: x.line }));
     const waitingAfter = m.waiting.concat(moved);
     const due = waitingAfter.length >= size;
     return {
@@ -71,7 +71,7 @@ window.Game = window.Game || {};
 
   function buildUser(s, targets) {
     const parts = [
-      `[날짜] Day ${s.day}`,
+      `[날짜] Day ${s.day} ${s.slot}`,
       `[플레이어] ${(s.profile && s.profile.name) || '플레이어'}`
     ];
     targets.forEach(t => {
@@ -94,7 +94,7 @@ window.Game = window.Game || {};
       }
       if (t.plan.weeklyGroup) {
         lines.push('주간 묶음 대상 (대기 일별 요약, 오래된 순):');
-        t.plan.weeklyGroup.forEach(w => lines.push(`- Day ${w.day}: ${w.line}`));
+        t.plan.weeklyGroup.forEach(w => lines.push(`- Day ${w.day} ${w.slot}: ${w.line}`));
       }
       parts.push(lines.join('\n'));
     });
@@ -176,7 +176,7 @@ window.Game = window.Game || {};
       const m = d.memory[id];
       const r = results[id];
       const plan = planPromotion(m);
-      m.detailed = plan.newDetailed.concat([{ day: d.day, text: r.detail, line: r.line }]);
+      m.detailed = plan.newDetailed.concat([{ day: d.day, slot: d.slot, text: r.detail, line: r.line }]);
       m.waiting = plan.newWaiting;
       if (Array.isArray(r.keyFacts)) m.keyFacts = r.keyFacts;
       if (plan.weeklyGroup) {
@@ -204,6 +204,9 @@ window.Game = window.Game || {};
     return [...new Set(raw.filter(m => m.role === 'player').map(m => m.turn))].sort((a, b) => a - b);
   }
 
+  // 시간대를 구분하는 키 (압축 결과는 같은 시간대에만 반영한다)
+  function periodKey(s) { return `${s.day}-${s.slot}`; }
+
   // 완료된 턴이 compressTrigger 이상이면 앞 compressChunk턴을 합칠 요청을 만든다. 아니면 null.
   function buildCompressRequest(s, id) {
     const m = s.memory[id];
@@ -218,7 +221,7 @@ window.Game = window.Game || {};
       .join('\n');
     return {
       id,
-      day: s.day,
+      period: periodKey(s),
       cutoff,
       system: COMPRESS_SYSTEM,
       user: `[대화 상대] ${ch.name} (id: ${id})\n[지금까지의 오늘 요약]\n${m.todayDigest || '(없음)'}\n` +
@@ -257,6 +260,6 @@ window.Game = window.Game || {};
 
   G.Memory = {
     planPromotion, buildRequest, parseSummary, applySummaries, hasContent, keyFactDue,
-    buildCompressRequest, parseDigest, applyCompress
+    buildCompressRequest, parseDigest, applyCompress, periodKey
   };
 })(window.Game);

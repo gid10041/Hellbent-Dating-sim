@@ -25,8 +25,11 @@ window.Game = window.Game || {};
   }
 
   // 새 게임 상태
-  //   partnerId:    오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
+  //   partnerId:    이번 시간대 대화 상대 (정하면 그 시간대가 끝날 때까지 바꿀 수 없음)
   //   participants: 지금 대화에 참여하는 캐릭터 id (상대가 먼저). 대화 시작 때 정하고 대화 중에는 바꾸지 않는다.
+  //   slot:         현재 시간대 ('낮' | '밤'). 하루는 낮 → 밤 → 다음 날 낮 순서다.
+  //   closeRequested: 플레이어가 '대화 마치기'를 눌렀는지 (다음 AI 대사가 마무리 대사가 된다)
+  //   affectionTalkStart: 이번 대화를 시작할 때 캐릭터별 호감도 (대화 한 번의 변화 한도 기준)
   //   history: 날짜별 대화 기록 { "1": { "a": [메시지...], ... }, ... }
   //            기억(memory)과 달리 요약에 쓰이지 않고, 보기 위해서만 쓰인다.
   //   phase:   하루 진행 상태 ('playing' | 'summarizing' | 'summaryFailed')
@@ -50,6 +53,10 @@ window.Game = window.Game || {};
       turnsToday: 0,
       partnerId: null,
       participants: [],
+      slot: C.slots[0],
+      closeRequested: false,
+      endedBy: null,         // 캐릭터가 먼저 대화를 끝냈다면 그 캐릭터 id
+      affectionTalkStart: {},
       phase: 'playing',
       profileChanged: false, // 플레이어 정보 변경 여부 (핵심 사실 갱신 트리거)
       profile: null,
@@ -67,6 +74,7 @@ window.Game = window.Game || {};
     if (typeof s.day !== 'number' || typeof s.turnsToday !== 'number') return false;
     if (!s.affection || !s.memory || !s.endings || !s.history) return false;
     if (!Array.isArray(s.participants)) return false;
+    if (!C.slots.includes(s.slot)) return false;
     if (typeof s.history !== 'object') return false;
     return C.characters.every(ch =>
       typeof s.affection[ch.id] === 'number' &&
@@ -83,25 +91,27 @@ window.Game = window.Game || {};
     return C.characters.find(ch => ch.id === id);
   }
 
-  // 오늘 가능한 호감도 범위: 하루 시작 값 기준 위아래 dailyMaxChange, 그리고 0~100
-  function dayRange(id) {
+  // 이번 대화에서 가능한 호감도 범위: 대화 시작 값 기준 위로 talkMaxUp, 아래로 talkMaxDown, 그리고 0~100
+  function talkRange(id) {
     const s = current;
-    const start = (s.affectionDayStart && s.affectionDayStart[id] != null)
-      ? s.affectionDayStart[id] : s.affection[id];
+    const start = (s.affectionTalkStart && s.affectionTalkStart[id] != null)
+      ? s.affectionTalkStart[id] : s.affection[id];
     return {
-      lo: Math.max(C.affection.min, start - C.affection.dailyMaxChange),
-      hi: Math.min(C.affection.max, start + C.affection.dailyMaxChange)
+      lo: Math.max(C.affection.min, start - C.affection.talkMaxDown),
+      hi: Math.min(C.affection.max, start + C.affection.talkMaxUp)
     };
   }
 
   // 대화 한 줄을 원문(raw)과 날짜별 기록(history)에 함께 넣는다.
   // draft(복사본) 안에서만 호출한다.
+  // 메시지에는 시간대(slot)를 함께 적는다 (기록 화면에서 낮/밤 순서를 나누는 데 쓴다).
   function pushMessage(draft, id, msg) {
-    draft.memory[id].raw.push(msg);
+    const m = Object.assign({ slot: draft.slot }, msg);
+    draft.memory[id].raw.push(m);
     const key = String(draft.day);
     if (!draft.history[key]) draft.history[key] = {};
     if (!draft.history[key][id]) draft.history[key][id] = [];
-    draft.history[key][id].push(Object.assign({}, msg));
+    draft.history[key][id].push(Object.assign({}, m));
   }
 
   // 특정 날짜, 특정 캐릭터의 대화 기록 (없으면 빈 배열)
@@ -139,16 +149,18 @@ window.Game = window.Game || {};
   // 대화 한 줄. 참여자 전원의 원문(raw)에 같은 줄을 넣는다 (6.1 기억 원칙: 같은 자리의 모두가 같은 원문을 본다).
   // 기록(history)은 발언자 버킷에만 넣는다. 플레이어 줄은 상대 버킷에 넣는다 (speakerId = 상대).
   function pushLine(draft, speakerId, msg) {
+    const m = Object.assign({ slot: draft.slot }, msg);
     const ids = participantsOf(draft);
-    (ids.length ? ids : [speakerId]).forEach(id => draft.memory[id].raw.push(Object.assign({}, msg)));
+    (ids.length ? ids : [speakerId]).forEach(id => draft.memory[id].raw.push(Object.assign({}, m)));
     const key = String(draft.day);
     if (!draft.history[key]) draft.history[key] = {};
     if (!draft.history[key][speakerId]) draft.history[key][speakerId] = [];
-    draft.history[key][speakerId].push(Object.assign({}, msg));
+    draft.history[key][speakerId].push(Object.assign({}, m));
   }
 
-  // 하루 대화 기록을 턴 순서로 합친다 (캐릭터별 기록 → 하나의 흐름).
+  // 하루 대화 기록을 시간대 → 턴 순서로 합친다 (캐릭터별 기록 → 하나의 흐름).
   // 같은 턴 안의 순서: AI 발언 → 플레이어 응답. 각 항목에 charId를 붙인다.
+  function slotIndex(m) { return Math.max(0, C.slots.indexOf(m.slot)); }
   // 침묵 진행(silent)은 그대로 포함하므로, 화면에 보일 때 호출하는 쪽에서 거른다.
   function dayTimeline(s, day) {
     const d = s.history && s.history[String(day)];
@@ -156,7 +168,7 @@ window.Game = window.Game || {};
     const rank = m => (m.role === 'ai' ? 1 : 3);
     const items = [];
     Object.keys(d).forEach(id => d[id].forEach((m, i) => items.push({ m, id, i })));
-    items.sort((a, b) => (a.m.turn - b.m.turn) || (rank(a.m) - rank(b.m)) || (a.i - b.i));
+    items.sort((a, b) => (slotIndex(a.m) - slotIndex(b.m)) || (a.m.turn - b.m.turn) || (rank(a.m) - rank(b.m)) || (a.i - b.i));
     return items.map(x => Object.assign({}, x.m, { charId: x.id }));
   }
 
@@ -187,7 +199,7 @@ window.Game = window.Game || {};
     isValid,
     clamp,
     getCharacter,
-    dayRange,
+    talkRange,
     pushMessage,
     dayLog,
     recentTurns,

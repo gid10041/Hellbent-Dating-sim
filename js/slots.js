@@ -19,9 +19,9 @@
     $('slotModal').hidden = true;
   }
 
-  // 칸 설명 한 줄: Day, 턴, 대화 상대
+  // 칸 설명 한 줄: Day와 시간대, 턴, 대화 상대
   function infoOf(st) {
-    const parts = [`Day ${st.day}`];
+    const parts = [`Day ${st.day} ${st.slot || ''}`.trim()];
     if (st.partnerId) {
       const ch = G.State.getCharacter(st.partnerId);
       parts.push(`턴 ${st.turnsToday}/${C.day.maxTurns}`);

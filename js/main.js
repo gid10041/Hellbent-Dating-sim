@@ -127,9 +127,9 @@
 
   function renderHome() {
     const s = S.get();
-    $('homeDay').textContent = `Day ${s.day}`;
+    $('homeDay').textContent = `Day ${s.day} · ${s.slot}`;
     $('homeSub').textContent =
-      `${s.profile ? s.profile.name + '님' : ''} · 오늘 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
+      `${s.profile ? s.profile.name + '님' : ''} · 이번 대화 턴 ${s.turnsToday} / ${C.day.maxTurns}`;
     renderLineup();
     renderDayButton();
   }
@@ -144,7 +144,7 @@
   // ----- 대화 상대 고르기 (홈에서 SD를 눌러 고르고, 버튼으로 시작) -----
   let selectedId = null;  // 홈에서 고른 캐릭터 (아직 대화를 시작하지 않은 상태)
 
-  // 오늘 대화 상대가 정해져 있으면(다음 날 전까지) 그 캐릭터로 고정된다
+  // 이번 시간대 대화 상대가 정해져 있으면(시간대가 끝날 때까지) 그 캐릭터로 고정된다
   function lockedId() {
     return S.get().partnerId || null;
   }
@@ -169,7 +169,7 @@
       const ch = C.characters.find(c => c.id === locked);
       btn.textContent = '대화 이어하기';
       btn.disabled = false;
-      note.textContent = `오늘의 대화 상대는 ${ch.name}입니다. 다음 날이 되면 다시 고를 수 있습니다.`;
+      note.textContent = `이번 대화 상대는 ${ch.name}입니다. 이 시간대의 대화가 끝나면 다시 고를 수 있습니다.`;
     } else {
       const ch = C.characters.find(c => c.id === selectedId);
       btn.textContent = '대화 상대 고르기';

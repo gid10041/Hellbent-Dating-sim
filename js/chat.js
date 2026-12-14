@@ -1,8 +1,8 @@
 /* 1:1 대화 진행. 대사는 한 화면에서 턴마다 바뀌고, 전체 대화는 대화 내역 모달에서 본다.
    턴 = AI 발언 하나 (플레이어 발언 유무와 무관). AI 첫 대사가 턴 1이다.
    진행 한 번 = 플레이어 입력(선택지, 자유 입력, 또는 빈 입력 = 침묵) + AI 발언 한 번.
-   마지막 턴(maxTurns)의 AI 대사는 마무리 대사이며 플레이어 응답 없이 하루가 끝난다.
-   대화 상대는 하루 동안 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다.
+   마지막 턴(maxTurns)의 AI 대사, 또는 '대화 마치기' 뒤의 AI 대사는 마무리 대사이며 플레이어 응답 없이 대화가 끝난다.
+   대화 상대는 시간대가 끝날 때까지 바꿀 수 없고(state.partnerId), 대화 중에는 홈으로 나갈 수 없다.
    대화는 두 곳에 저장된다: memory.raw (프롬프트용, 압축 대상) / history (날짜별 기록, 보기용). */
 window.Game = window.Game || {};
 
@@ -18,8 +18,9 @@ window.Game = window.Game || {};
 
   let partner = null;   // 오늘 대화 상대
   let busy = false;     // AI 응답 대기 중
-  let session = 0;      // 다시 시작/다음 날로 가면 올라감 → 이전 응답은 무시
+  let session = 0;      // 대화를 새로 시작하거나 시간대가 끝나면 올라감 → 이전 응답은 무시
   let callbacks = {};
+  let defaultPlaceholder = '';   // 입력 창의 기본 안내 문구 (캐릭터가 대화를 끝내면 바뀌었다가 돌아온다)
 
   const rawLog = () => S.get().memory[partner.id].raw;
   const turns = () => S.get().turnsToday;
@@ -33,6 +34,11 @@ window.Game = window.Game || {};
     if (!S.get().partnerId) S.update(d => {
       d.partnerId = id;
       d.participants = [id].concat((opts.participants || []).filter(x => x !== id));
+      // 이번 대화의 호감도 변화 한도는 시작 시점 값을 기준으로 잡는다
+      d.affectionTalkStart = {};
+      d.participants.forEach(x => { d.affectionTalkStart[x] = d.affection[x]; });
+      d.closeRequested = false;
+      d.endedBy = null;
     });
     partner = C.characters.find(c => c.id === S.get().partnerId);
     callbacks = opts;
@@ -47,9 +53,13 @@ window.Game = window.Game || {};
     setPortrait(pAi ? pAi.emotion : 'neutral');
     renderMembers();
 
-    if (turns() >= maxTurns()) return showDayEnd();
     const list = rawLog();
     const last = list[list.length - 1];
+    // 이미 마무리 대사가 나간 대화라면 입력을 열지 않고 시간대를 마감한다
+    const ended = turns() >= maxTurns() || (last && last.role === 'ai' && last.closing);
+    if (ended) return showDayEnd();
+    // 캐릭터가 먼저 대화를 끝냈다면 입력을 막고, 대화 마치기만 남긴다
+    if (S.get().endedBy) return showTalkEnded(S.get().endedBy);
     if (!last || last.role === 'player') return requestAi();
     showInputState(last);
     triggerCompress();
@@ -86,9 +96,9 @@ window.Game = window.Game || {};
     else $('chatLine').textContent = '';
   }
 
-  // '다음 날로' 버튼: 항상 보이고, AI 응답 대기 중이거나 하루 마감 중에는 누를 수 없다
+  // '대화 마치기' 버튼: AI 응답 대기 중, 마감 중, 이미 마치기를 누른 뒤에는 누를 수 없다
   function syncNextDay() {
-    $('btnChatNextDay').disabled = busy || G.Day.isRunning();
+    $('btnChatEnd').disabled = busy || G.Day.isRunning() || S.get().closeRequested;
   }
 
   // 캐릭터가 오늘 마지막으로 보인 표정 (없으면 neutral)
@@ -174,6 +184,7 @@ window.Game = window.Game || {};
   // 마지막 AI 대사 이후 상태: 선택지가 있으면 표시하고, 자유 입력은 항상 열려 있다
   function showInputState(last) {
     $('chatStatus').textContent = '';
+    $('chatInput').placeholder = defaultPlaceholder;
     if (last && last.role === 'ai' && last.choices && last.choices.length) {
       G.Choices.showChoices(last.choices, c => send(c.text, c.type));
     } else {
@@ -182,11 +193,28 @@ window.Game = window.Game || {};
     setInput(true);
   }
 
+  // 이름 뒤에 붙는 조사 (받침이 있으면 이, 없으면 가)
+  function josaOf(name) {
+    const code = name.charCodeAt(name.length - 1);
+    return ((code - 0xac00) % 28) !== 0 ? '이' : '가';
+  }
+
+  // 캐릭터가 먼저 대화를 끝냈다: 입력 창에 알리고 막는다. 선택지는 없다. 대화 마치기로 시간대를 마감한다.
+  function showTalkEnded(id) {
+    G.Choices.clear();
+    const name = nameOf(id).name;
+    $('chatInput').value = '';
+    $('chatInput').placeholder = `${name}${josaOf(name)} 대화를 종료했습니다.`;
+    setInput(false);
+    $('chatStatus').textContent = '';
+    syncNextDay();
+  }
+
   // 마지막 턴: 마무리 대사가 보인 뒤 잠깐 두었다가 하루 마감을 자동으로 시작한다
   function showDayEnd() {
     G.Choices.clear();
     setInput(false);
-    $('chatStatus').textContent = '오늘의 대화가 끝났습니다. 기억을 정리합니다.';
+    $('chatStatus').textContent = '이번 대화가 끝났습니다. 기억을 정리합니다.';
     syncNextDay();
     setTimeout(() => G.Day.run(callbacks.onNextDay), AUTO_END_DELAY_MS);
   }
@@ -206,7 +234,7 @@ window.Game = window.Game || {};
   async function requestAi() {
     const my = session;
     const turnNo = turns() + 1;
-    const closing = turnNo >= maxTurns();
+    const closing = turnNo >= maxTurns() || !!S.get().closeRequested;
 
     busy = true;
     setInput(false);
@@ -231,11 +259,15 @@ window.Game = window.Game || {};
 
     busy = false;
     const who = reply.speaker;
-    const range = S.dayRange(who);
+    // 호감도: AI가 제안한 값을 확률과 무작위 규칙으로 실제 변화로 바꾼 뒤, 이번 대화의 한도 안으로 자른다
+    const range = S.talkRange(who);
+    const change = G.Stage.resolveDelta(reply.delta, Math.random);
+    // 캐릭터가 먼저 대화를 끝낸다 (마무리 턴이 아니고, 이 캐릭터가 이 호감도에서 끝낼 수 있을 때만)
+    const endsTalk = !closing && reply.endTalk && G.Stage.canEndTalk(who, S.get().affection[who]);
     let applied = 0;
     S.update(d => {
       const before = d.affection[who];
-      const next = Math.min(range.hi, Math.max(range.lo, before + reply.delta));
+      const next = Math.min(range.hi, Math.max(range.lo, before + change));
       d.affection[who] = next;
       applied = next - before;
 
@@ -245,9 +277,10 @@ window.Game = window.Game || {};
         speaker: who,
         text: reply.text,
         emotion: reply.emotion,
-        choices: closing ? [] : reply.choices,
+        choices: (closing || endsTalk) ? [] : reply.choices,
         affDelta: applied,
-        closing
+        closing,
+        talkEnd: !!endsTalk
       });
       // 하루 마감 요약과 핵심 사실 판정에 쓰도록 호감도 변화와 중요 사건 표시를 기록한다
       d.memory[who].marks.push({
@@ -256,6 +289,7 @@ window.Game = window.Game || {};
         keyEvent: reply.keyEvent
       });
       d.turnsToday = turnNo;   // 턴 = AI 발언 수
+      if (endsTalk) d.endedBy = who;
     });
 
     renderHeader();
@@ -270,6 +304,9 @@ window.Game = window.Game || {};
     }
     if (closing) {
       showDayEnd();
+    } else if (endsTalk) {
+      triggerCompress();
+      showTalkEnded(who);
     } else {
       showInputState(lastOf('ai'));
       triggerCompress();   // 압축은 백그라운드로 돌린다
@@ -283,7 +320,7 @@ window.Game = window.Game || {};
     await G.Compress.idle();   // 압축이 끝난 뒤 원문을 읽는다
     const useChoices = !closing && !!P.get('useChoices');
     const system = G.Prompt.buildSystem(partner);
-    const user = G.Prompt.buildDynamic(partner, turnNo);
+    const user = G.Prompt.buildDynamic(partner, turnNo, closing);
     const prev = rawLog()[rawLog().length - 1];
     const ctx = {
       state: S.get(),
@@ -311,7 +348,8 @@ window.Game = window.Game || {};
   // type: 고른 선택지의 내부 타입(good/neutral/bad). 자유 입력이면 null.
   function send(text, type) {
     const t = String(text || '').trim();
-    if (busy || turns() >= maxTurns()) return;
+    if (busy || turns() >= maxTurns() || S.get().endedBy) return;
+    if (G.Debug && G.Debug.handle(t)) { $('chatInput').value = ''; renderHeader(); renderMembers(); return; } // [임시 디버그]
     const silent = !t;
 
     S.update(d => {
@@ -329,7 +367,28 @@ window.Game = window.Game || {};
     requestAi();
   }
 
-  // ----- 대화 내역 모달 (오늘 대화, 턴 순서 흐름) -----
+  // ----- 대화 마치기: 확인 후, 다음 AI 대사를 마무리 대사로 만든다 (그 뒤 시간대가 마감된다) -----
+  async function endTalk() {
+    // 캐릭터가 먼저 끝낸 대화: 확인 없이 바로 시간대를 마감한다
+    if (S.get().endedBy) {
+      if (busy || G.Day.isRunning()) return;
+      G.Day.run(callbacks.onNextDay);
+      return;
+    }
+    if (busy || G.Day.isRunning() || S.get().closeRequested) return;
+    const my = session;
+    const ok = await G.Day.confirm(
+      '대화를 마칠까요?',
+      '마치면 상대가 작별 인사를 하고, 이번 대화가 기억으로 정리된 뒤 다음 시간대로 넘어갑니다.',
+      '마치기'
+    );
+    if (!ok || my !== session || busy) return;
+    S.update(d => { d.closeRequested = true; });
+    syncNextDay();
+    requestAi();
+  }
+
+  // ----- 대화 내역 모달 (이번 날짜의 대화, 턴 순서 흐름) -----
   function nameOf(id) {
     return C.characters.find(c => c.id === id) || partner;
   }
@@ -360,9 +419,19 @@ window.Game = window.Game || {};
   function openHistory() {
     const box = $('historyList');
     box.innerHTML = '';
+    let lastSlot = null;
     G.State.dayTimeline(S.get(), S.get().day)
       .filter(m => !m.silent)   // 침묵 진행은 화면에 보이지 않는다
-      .forEach(m => box.appendChild(makeMsg(m)));
+      .forEach(m => {
+        if (m.slot !== lastSlot) {
+          lastSlot = m.slot;
+          const line = document.createElement('div');
+          line.className = 'chat-slot-div';
+          line.textContent = `— ${m.slot || '낮'} —`;
+          box.appendChild(line);
+        }
+        box.appendChild(makeMsg(m));
+      });
     $('historyModal').hidden = false;
     box.scrollTop = box.scrollHeight;
   }
@@ -386,7 +455,8 @@ window.Game = window.Game || {};
     $('btnChatSettings').addEventListener('click', () => {
       if (callbacks.onSettings) callbacks.onSettings();
     });
-    $('btnChatNextDay').addEventListener('click', () => G.Day.request(callbacks.onNextDay));
+    defaultPlaceholder = $('chatInput').placeholder;
+    $('btnChatEnd').addEventListener('click', endTalk);
     $('chatForm').addEventListener('submit', e => {
       e.preventDefault();
       send($('chatInput').value, null);
@@ -409,5 +479,5 @@ window.Game = window.Game || {};
 
   function isBusy() { return busy; }
 
-  G.Chat = { init, start, reloadChat, isBusy };
+  G.Chat = { init, start, reloadChat, isBusy, josaOf };
 })(window.Game);

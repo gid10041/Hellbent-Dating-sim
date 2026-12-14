@@ -1,5 +1,6 @@
-/* 하루 마감. '다음 날로'(수동) 또는 마지막 턴 자동 마감으로 시작한다.
-   흐름: 확인 → phase 'summarizing' 저장 → 요약 → 성공 시 커밋(기억 정리, 날짜 +1, 대화 상대 잠금 해제) → 홈.
+/* 시간대 마감. 대화가 끝나면(마지막 턴 또는 대화 마치기) 자동으로 시작한다.
+   흐름: phase 'summarizing' 저장 → 요약 → 성공 시 커밋(기억 정리, 시간대 넘김, 대화 상대 잠금 해제) → 홈.
+   시간대 순서: 낮 → 밤 → 다음 날 낮 (날짜는 밤이 끝날 때 +1).
    요약이 실패하면 phase 'summaryFailed': 다시 시도 / 요약 없이 넘기기.
    날짜는 요약이 끝난 뒤에만 올린다. 요약 중 새로고침하면 같은 자리에서 이어받는다.
    C단계: 요약은 G.Memory로 요청을 만들고 응답을 검사한 뒤 커밋할 때 기억 계층에 반영한다. */
@@ -65,7 +66,7 @@ window.Game = window.Game || {};
     $('dayOverlayLoading').hidden = mode !== 'loading';
     $('dayOverlayFail').hidden = mode !== 'fail';
     $('dayOverlayTitle').textContent = mode === 'loading'
-      ? '오늘의 기억을 정리하고 있습니다'
+      ? '이번 대화를 기억으로 정리하고 있습니다'
       : '기억을 정리하지 못했습니다';
     $('dayOverlayMsg').textContent = msg || '';
   }
@@ -74,7 +75,7 @@ window.Game = window.Game || {};
     $('dayOverlay').hidden = true;
   }
 
-  // ----- 커밋: 기억 정리 + 날짜 넘김 (한 번의 상태 변경으로 처리) -----
+  // ----- 커밋: 기억 정리 + 시간대 넘김 (한 번의 상태 변경으로 처리) -----
   // result.summaries: C단계에서 계층 승급에 쓸 요약 결과. null이면 요약 없이 넘긴다.
   function commit(result) {
     S.update(d => {
@@ -86,10 +87,21 @@ window.Game = window.Game || {};
         m.marks = [];
         m.todayDigest = '';
       });
-      d.day += 1;
+      // 낮 → 밤, 밤 → 다음 날 낮
+      const slots = C.slots;
+      const next = slots.indexOf(d.slot) + 1;
+      if (next < slots.length) {
+        d.slot = slots[next];
+      } else {
+        d.day += 1;
+        d.slot = slots[0];
+      }
       d.turnsToday = 0;
       d.partnerId = null;
       d.participants = [];
+      d.closeRequested = false;
+      d.endedBy = null;
+      d.affectionTalkStart = {};
       d.phase = 'playing';
       d.affectionDayStart = {};
       C.characters.forEach(c => { d.affectionDayStart[c.id] = d.affection[c.id]; });
@@ -104,7 +116,7 @@ window.Game = window.Game || {};
     setTimeout(() => {
       busy = false;
       hideOverlay();
-      UI.toast(`Day ${S.get().day}이 시작되었습니다.`);
+      UI.toast(`Day ${S.get().day} ${S.get().slot}이 시작되었습니다.`);
       const done = onDoneFn;
       onDoneFn = null;
       if (done) done();
@@ -139,18 +151,7 @@ window.Game = window.Game || {};
 
   // ----- 외부에서 쓰는 진입점 -----
 
-  // '다음 날로' 버튼: 확인을 받은 뒤 마감한다
-  async function request(onDone) {
-    if (busy || isRunning()) return;
-    const ok = await ask(
-      '오늘 대화를 끝낼까요?',
-      '끝내면 오늘의 대화가 기억으로 정리된 뒤 다음 날로 넘어갑니다.',
-      '끝내기'
-    );
-    if (ok) run(onDone);
-  }
-
-  // 자동 마감(마지막 턴)이나 확인을 받은 뒤 바로 마감할 때
+  // 대화가 끝나면 마감한다 (마지막 턴의 마무리 대사, 또는 대화 마치기 뒤)
   function run(onDone) {
     if (busy) return;
     onDoneFn = onDone || null;
@@ -168,7 +169,7 @@ window.Game = window.Game || {};
     if (busy) return;
     const ok = await ask(
       '요약 없이 넘길까요?',
-      '오늘의 기억이 정리되지 않고 버려집니다. 대화 기록은 그대로 남습니다.',
+      '이번 대화의 기억이 정리되지 않고 버려집니다. 대화 기록은 그대로 남습니다.',
       '넘기기'
     );
     if (!ok) return;
@@ -184,7 +185,7 @@ window.Game = window.Game || {};
     showOverlay('fail', '오늘의 기억 정리가 끝나지 않았습니다. 다시 시도하거나 요약 없이 넘길 수 있습니다.');
   }
 
-  // 마감 중인지 (대화 화면의 '다음 날로' 버튼 상태에 쓴다)
+  // 마감 중인지 (대화 화면의 '대화 마치기' 버튼 상태에 쓴다)
   function isRunning() {
     return busy || S.get().phase !== 'playing';
   }
@@ -209,5 +210,5 @@ window.Game = window.Game || {};
     });
   }
 
-  G.Day = { init, request, run, resume, isRunning, commit, setSummarizer, setMinOverlayMs };
+  G.Day = { init, run, resume, isRunning, commit, setSummarizer, setMinOverlayMs, confirm: ask };
 })(window.Game);

@@ -25,10 +25,16 @@ window.Game = window.Game || {};
     ].filter(Boolean).join('\n');
   }
 
+  // 캐릭터별 호감도 수치에 맞는 구간 태도 (upTo 이하인 첫 구간). 없으면 null.
+  function attitudeOf(id, v) {
+    const tiers = C.attitudes[id] || [];
+    return tiers.find(t => v <= t.upTo) || tiers[tiers.length - 1] || null;
+  }
+
   function outputRule(useChoices) {
     const example = useChoices
-      ? '{"speaker":"<id>","emotion":"<emotion>","text":"<대사>","choices":[{"text":"<선택지>","type":"good"},{"text":"<선택지>","type":"neutral"},{"text":"<선택지>","type":"bad"}],"affectionDelta":0,"keyEvent":false}'
-      : '{"speaker":"<id>","emotion":"<emotion>","text":"<대사>","choices":[],"affectionDelta":0,"keyEvent":false}';
+      ? '{"speaker":"<id>","emotion":"<emotion>","text":"<대사>","choices":[{"text":"<선택지>","type":"good"},{"text":"<선택지>","type":"neutral"},{"text":"<선택지>","type":"bad"}],"affectionDelta":0,"keyEvent":false,"endTalk":false}'
+      : '{"speaker":"<id>","emotion":"<emotion>","text":"<대사>","choices":[],"affectionDelta":0,"keyEvent":false,"endTalk":false}';
 
     const choiceRule = useChoices
       ? '선택지는 플레이어가 다음에 할 수 있는 말이다. 정확히 3개를 쓴다. 각 type의 역할은 다음과 같다.\n' +
@@ -44,6 +50,8 @@ window.Game = window.Game || {};
       'emotion은 다음 중 하나: ' + EMOTIONS.join(', ') + '\n\n' +
       '[발언자 speaker]\n' +
       'speaker: 이번 대사를 하는 캐릭터 id. [등장인물]에 있는 대화 참여자 중 하나만 쓴다.\n\n' +
+      '[대화 종료 endTalk]\n' +
+      '캐릭터가 이 대사로 먼저 대화를 끝낼 때만 true, 아니면 false로 쓴다. 끝낼 수 있는 상황은 [현재 상태]의 지시에 따른다. true이면 choices는 빈 배열로 쓴다.\n\n' +
       '[호감도 변화 affectionDelta]\n' +
       '플레이어의 마지막 말에 대한 상대 캐릭터의 호감도 변화를 정수로 쓴다. 범위는 -3~3이다.\n' +
       '- 대부분의 일상 대화: 0 또는 ±1\n' +
@@ -72,10 +80,10 @@ window.Game = window.Game || {};
       list(m.weekly, w => `- Day ${w.fromDay}~${w.toDay}: ${w.text}`),
       '',
       '[최근 상세 일별 요약]',
-      list(m.detailed, d => `- Day ${d.day}: ${d.text}`),
+      list(m.detailed, d => `- Day ${d.day} ${d.slot}: ${d.text}`),
       '',
       '[대기 중인 일별 한 줄 요약]',
-      list(m.waiting, w => `- Day ${w.day}: ${w.line}`)
+      list(m.waiting, w => `- Day ${w.day} ${w.slot}: ${w.line}`)
     ].join('\n');
   }
 
@@ -150,7 +158,8 @@ window.Game = window.Game || {};
   }
 
   // 변동 부분: 하루 정보, 턴 정보, 호감도, 최근 원문(최대 8턴), 이번 턴 지시
-  function buildDynamic(partner, turnNo) {
+  // closing: 이번 대사가 대화의 마무리 대사인지 (최대 턴이거나 플레이어가 대화 마치기를 눌렀을 때)
+  function buildDynamic(partner, turnNo, closing) {
     const s = S.get();
     const max = C.day.maxTurns;
     const recent = S.recentTurns(s.memory[partner.id].raw, C.dialogue.recentTurnLimit);
@@ -163,27 +172,38 @@ window.Game = window.Game || {};
     const digestBlock = mem.todayDigest
       ? `[오늘 요약 (앞부분)]\n${mem.todayDigest}\n\n`
       : '';
-    const r = S.dayRange(partner.id);
+    const r = S.talkRange(partner.id);
+    const attitude = attitudeOf(partner.id, s.affection[partner.id]);
     const notes = [];
     if (s.day === 1) {
       notes.push('오늘은 1일차다. 플레이어와 처음 만나는 사이이므로 일면식이 없는 것처럼 말한다. ' +
         '플레이어 프로필의 자기소개/배경에 이 캐릭터와의 관계가 적혀 있을 때만 그 관계를 따른다.');
     }
     if (!recent.length) notes.push('대화를 먼저 시작한다. 상황에 맞는 첫 말을 건다.');
-    else if (lastMsg.role === 'player' && lastMsg.silent) {
+    else if (closing && lastMsg.role === 'ai') {
+      notes.push('플레이어가 이 대화를 마치려 한다. 자연스럽게 작별하는 말로 끝낸다.');
+    } else if (lastMsg.role === 'player' && lastMsg.silent) {
       notes.push('플레이어는 이번에 말없이 듣고 있었다. 플레이어에게 억지로 질문하거나 떠넘기지 말고, 대화를 자연스럽게 이어 간다. affectionDelta는 0으로 쓴다.');
     } else {
       notes.push('플레이어의 마지막 말에 바로 반응하는 다음 대사를 하나 만든다. affectionDelta는 그 말에 대한 반응이다.');
     }
     const hint = speakerHint(s, partner);
     if (hint) notes.push(hint);
-    if (turnNo >= max) {
-      notes.push('이번 대사는 오늘의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
+    const canEndHere = G.Stage.canEndTalk(partner.id, s.affection[partner.id]);
+    const canEverEnd = C.talkEnd.allowedUpTo[partner.id] !== undefined;
+    if (!closing && canEndHere) {
+      notes.push(`${partner.name}(id: ${partner.id})은 지금 태도상 먼저 대화를 끝낼 수 있다. 그럴 필요가 있다고 판단하면 이 대사에서 endTalk를 true로 쓰고 작별하는 말로 끝낸다. 그렇지 않으면 false로 쓴다.`);
+    } else if (!closing && canEverEnd) {
+      notes.push('endTalk는 false로 쓴다.');
+    }
+    if (closing) {
+      notes.push('이번 대사는 이 대화의 마지막 대사다. 자연스럽게 마무리하는 말로 끝내고, choices는 빈 배열로 쓴다.');
     } else if (turnNo >= C.day.wrapUpFromTurn) {
       notes.push('슬슬 헤어질 분위기를 잡는다. 억지로 끊지 말고 자연스럽게 자리를 정리하는 쪽으로 이끈다.');
     }
 
-    return `[현재 상태]\n하루: ${s.day}일차\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} (오늘 가능한 범위 ${r.lo} ~ ${r.hi})\n\n` +
+    return `[현재 상태]\n하루: ${s.day}일차 ${s.slot}\n턴: ${turnNo} / ${max}\n호감도: ${s.affection[partner.id]} (이번 대화에서 가능한 범위 ${r.lo} ~ ${r.hi})\n\n` +
+      (attitude ? `[호감도 태도]\n${attitude.text}\n\n` : '') +
       stageBlock(partner) + '\n\n' +
       digestBlock +
       `[최근 대화]\n${lines}\n\n` +

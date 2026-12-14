@@ -24,7 +24,7 @@ window.Game = window.Game || {};
         const text = await G.Api.call(req.system, req.user, C.api.compressMaxTokens);
         const digest = G.Memory.parseDigest(text);
         S.update(d => {
-          if (d.day !== req.day) return;   // 날짜가 바뀌었으면 적용하지 않는다
+          if (G.Memory.periodKey(d) !== req.period) return;   // 시간대가 바뀌었으면 적용하지 않는다
           G.Memory.applyCompress(d, req.id, digest, req.cutoff);
         });
         return;
