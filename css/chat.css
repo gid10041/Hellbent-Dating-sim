@@ -413,3 +413,6 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 .slot-title { font-weight: 600; }
 .slot-detail { font-size: 13px; opacity: .75; }
 .slot-row .btn:disabled { opacity: .35; }
+
+/* 시간대 구분선 (기록 화면) */
+.chat-slot-div{font-size:12px;color:var(--muted);text-align:center;margin:10px 0}
