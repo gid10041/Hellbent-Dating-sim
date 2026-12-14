@@ -193,29 +193,39 @@
   font-weight: 700;
 }
 
-/* ----- 홈 헤더 아이콘 (대화창과 같은 모양, 모바일에서는 조금 크게) ----- */
-.home-head .head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+/* ===== 홈 (반응형) =====
+   맵 비율은 16:10으로 고정한다 (그림 권장 크기 1600x1000). 화면 폭이 바뀌어도 비율은 그대로다.
+   700px 이상: 데스크탑 (헤더 오른쪽 정렬, 말풍선 정보창, 맵 둥근 모서리)
+   699px 이하: 모바일 (맵과 정보 칸이 화면 가로 끝까지, 화살표는 맵 위에 겹침) */
+
+#screen-home { padding: 16px 0 24px; align-items: stretch; }
+
+/* 헤더: 데스크탑은 오른쪽 끝 정렬 */
+.home-head {
+  width: 100%; max-width: none; margin-bottom: 8px; padding: 0 16px;
+  justify-content: flex-end;
+}
+.home-head .head-actions { display: flex; align-items: center; gap: 8px; }
 .home-head .icon-btn { width: 40px; height: 40px; }
 .home-head .icon-btn svg { width: 22px; height: 22px; }
 
-/* ----- 홈 지도 (4단계, 5차 수정) ----- */
-.map-stack { width: 100%; max-width: 980px; margin: 0 auto; padding: 0 12px; align-items: stretch; }
-.map-frame { display: flex; align-items: center; gap: 8px; width: 100%; }
-.map-arrow {
-  width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
-  border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
-  font-size: 26px; line-height: 1; cursor: pointer;
+.home-stack.map-stack {
+  width: min(980px, 100%); max-width: none; margin: 0 auto; padding: 0 16px;
+  align-items: stretch; gap: 0;
 }
-.map-arrow:disabled { opacity: .35; cursor: not-allowed; }
-.map-wrap { position: relative; flex: 1; min-width: 0; }
+.map-stack .home-day, .map-stack .home-sub { padding: 0; }
+.map-stack .home-sub { margin-bottom: 14px; }
+
+/* 맵 칸: 가로 전체, 16:10 */
+.map-wrap { position: relative; width: 100%; }
 .map-board {
   position: relative; width: 100%; aspect-ratio: 16 / 10;
   border: 1px solid var(--hairline); border-radius: var(--radius-lg);
-  background: var(--surface-soft);
+  background: var(--surface-soft); overflow: hidden;
 }
-.map-region { position: absolute; left: 18px; top: 14px; font-size: 13px; color: var(--muted); }
+.map-region { position: absolute; left: 16px; top: 12px; font-size: 13px; color: var(--muted); z-index: 1; }
 .map-pin {
-  position: absolute; transform: translate(-50%, -50%);
+  position: absolute; transform: translate(-50%, -50%); z-index: 2;
   padding: 6px 12px; border-radius: var(--radius-pill);
   border: 1px solid var(--ink); background: var(--canvas); color: var(--ink);
   font-size: 13px; white-space: nowrap; cursor: pointer;
@@ -224,10 +234,20 @@
 .map-pin.selected { background: var(--ink); color: var(--canvas); }
 .map-pin.chosen { box-shadow: 0 0 0 3px var(--surface-card); }
 
-/* 정보 칸: 데스크탑은 점 위 말풍선 */
+/* 화살표: 맵 위에 겹쳐서 뜬다 */
+.map-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+  font-size: 24px; line-height: 1; cursor: pointer; opacity: .92;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.map-arrow-prev { left: 10px; }
+.map-arrow-next { right: 10px; }
+.map-arrow:disabled { opacity: .3; cursor: not-allowed; }
+
+/* 정보 칸 */
 .map-info {
-  position: absolute; transform: translate(-50%, calc(-100% - 18px));
-  width: min(300px, 88%); z-index: 5;
   display: flex; flex-direction: column; gap: 8px; padding: 16px;
   border: 1px solid var(--ink); border-radius: var(--radius-lg); background: var(--canvas);
 }
@@ -249,19 +269,32 @@
 /* 이어하기 확인 창 */
 .resume-text { margin: 8px 0 18px; font-size: 15px; color: var(--body); line-height: 1.6; }
 
+/* ----- 데스크탑 (700px 이상): 말풍선 정보창 ----- */
+@media (min-width: 700px) {
+  .map-info {
+    position: absolute; left: 0; top: 0; width: 300px; z-index: 5;
+    margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+  }
+  .map-info.below { box-shadow: 0 -8px 24px rgba(0, 0, 0, .12); }
+}
+
+/* ----- 모바일 (699px 이하): 가로 전체, 정보 칸은 맵 아래 ----- */
 @media (max-width: 699px) {
+  .home-head { padding: 0 12px; }
   .home-head .head-actions { gap: 10px; }
   .home-head .icon-btn { width: 46px; height: 46px; }
   .home-head .icon-btn svg { width: 26px; height: 26px; }
-  .map-stack { padding: 0 8px; }
-  .map-frame { gap: 6px; }
-  .map-board { aspect-ratio: auto; height: 44vh; }
-  /* 모바일: 정보 칸은 지도 아래에 항상 고정된 자리를 차지한다 */
+  .home-stack.map-stack { width: 100%; padding: 0; }
+  .map-stack .home-day, .map-stack .home-sub { padding: 0 16px; }
+  .map-board { border-left: 0; border-right: 0; border-radius: 0; }
+  .map-arrow { width: 44px; height: 44px; font-size: 26px; }
   .map-info {
-    position: static; transform: none; width: 100%; min-height: 170px;
-    margin-top: 12px; align-items: center; text-align: center;
-    justify-content: center;
+    position: static; width: 100%; min-height: 170px; margin: 0;
+    border-left: 0; border-right: 0; border-radius: 0;
+    align-items: center; text-align: center; justify-content: center;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .map-info-members { justify-content: center; }
   .map-info .btn { align-self: center; }
+  .map-hint { padding: 0 16px; }
 }
