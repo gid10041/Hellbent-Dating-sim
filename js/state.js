@@ -25,6 +25,8 @@ window.Game = window.Game || {};
   }
 
   // 새 게임 상태
+  //   partnerId:    오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
+  //   participants: 지금 대화에 참여하는 캐릭터 id (상대가 먼저). 대화 시작 때 정하고 대화 중에는 바꾸지 않는다.
   //   history: 날짜별 대화 기록 { "1": { "a": [메시지...], ... }, ... }
   //            기억(memory)과 달리 요약에 쓰이지 않고, 보기 위해서만 쓰인다.
   //   phase:   하루 진행 상태 ('playing' | 'summarizing' | 'summaryFailed')
@@ -46,7 +48,8 @@ window.Game = window.Game || {};
       updatedAt: now,
       day: 1,
       turnsToday: 0,
-      partnerId: null,       // 오늘 대화 상대 (정하면 다음 날까지 바꿀 수 없음)
+      partnerId: null,
+      participants: [],
       phase: 'playing',
       profileChanged: false, // 플레이어 정보 변경 여부 (핵심 사실 갱신 트리거)
       profile: null,
@@ -54,7 +57,6 @@ window.Game = window.Game || {};
       affectionDayStart: dayStart,
       memory,
       history: {},
-      stage: { cast: {}, appearedToday: [], pending: null },
       endings
     };
   }
@@ -63,7 +65,8 @@ window.Game = window.Game || {};
   function isValid(s) {
     if (!s || s.version !== C.version) return false;
     if (typeof s.day !== 'number' || typeof s.turnsToday !== 'number') return false;
-    if (!s.affection || !s.memory || !s.endings || !s.history || !s.stage) return false;
+    if (!s.affection || !s.memory || !s.endings || !s.history) return false;
+    if (!Array.isArray(s.participants)) return false;
     if (typeof s.history !== 'object') return false;
     return C.characters.every(ch =>
       typeof s.affection[ch.id] === 'number' &&
@@ -122,71 +125,35 @@ window.Game = window.Game || {};
   // 원문 한 줄을 프롬프트용 문장으로 만든다. name은 AI 발언자의 이름.
   function lineFor(m, name) {
     if (m.role === 'player') return m.silent ? SILENT_TEXT : `플레이어: ${m.text}`;
-    // 발언자가 기록되어 있으면 그 캐릭터 이름을 쓴다 (무대 원문에는 여러 캐릭터의 발언이 섞인다)
+    // 발언자가 기록되어 있으면 그 캐릭터 이름을 쓴다 (원문에는 여러 캐릭터의 발언이 섞인다)
     const ch = m.speaker ? getCharacter(m.speaker) : null;
     return `${ch ? ch.name : name}(${m.emotion}): ${m.text}`;
   }
 
-  // 지금 무대에 있는 캐릭터 id (상대 + 난입 캐릭터)
-  function stageIdsOf(d) {
-    return [d.partnerId].concat(Object.keys(d.stage.cast));
+  // 지금 대화에 참여하는 캐릭터 id (상대가 먼저). 참여자가 아직 없으면 상대 한 명만 본다.
+  function participantsOf(d) {
+    if (d.participants && d.participants.length) return d.participants.slice();
+    return d.partnerId ? [d.partnerId] : [];
   }
 
-  // 무대 발언 한 줄. 지금 무대의 모든 캐릭터 원문(raw)에 같은 줄을 넣는다 (6.1 기억 원칙).
+  // 대화 한 줄. 참여자 전원의 원문(raw)에 같은 줄을 넣는다 (6.1 기억 원칙: 같은 자리의 모두가 같은 원문을 본다).
   // 기록(history)은 발언자 버킷에만 넣는다. 플레이어 줄은 상대 버킷에 넣는다 (speakerId = 상대).
-  function pushStage(draft, speakerId, msg) {
-    stageIdsOf(draft).forEach(id => draft.memory[id].raw.push(Object.assign({}, msg)));
+  function pushLine(draft, speakerId, msg) {
+    const ids = participantsOf(draft);
+    (ids.length ? ids : [speakerId]).forEach(id => draft.memory[id].raw.push(Object.assign({}, msg)));
     const key = String(draft.day);
     if (!draft.history[key]) draft.history[key] = {};
     if (!draft.history[key][speakerId]) draft.history[key][speakerId] = [];
     draft.history[key][speakerId].push(Object.assign({}, msg));
   }
 
-  // AI 발언 한 번이 끝날 때마다 이미 무대에 있던 캐릭터의 체류 턴을 +1 한다.
-  // 호출 순서: 체류 +1 → 등장 → 발언 기록 → 퇴장. 그래서 등장한 턴은 1턴으로 남는다.
-  function tickStage(draft) {
-    Object.keys(draft.stage.cast).forEach(id => { draft.stage.cast[id].stayTurns += 1; });
-  }
-
-  // 난입 캐릭터 등장: 체류 1턴으로 시작, 오늘 등장 목록에 올리고, 시스템 줄을 남긴다.
-  // 다시 등장하면 체류 턴은 다시 1부터 센다. 등장 목록은 중복으로 넣지 않는다.
-  function enterStage(draft, id, turn) {
-    if (draft.stage.pending && draft.stage.pending.id === id) draft.stage.pending = null;
-    draft.stage.cast[id] = { arrivedTurn: turn, stayTurns: 1 };
-    if (!draft.stage.appearedToday.includes(id)) draft.stage.appearedToday.push(id);
-    pushSystem(draft, id, 'enter', turn);
-  }
-
-  // 난입 캐릭터 퇴장: 무대에서 빼고 시스템 줄을 남긴다. 이후 무대 발언의 원문은 받지 않는다.
-  function leaveStage(draft, id, turn) {
-    delete draft.stage.cast[id];
-    pushSystem(draft, id, 'leave', turn);
-  }
-
-  // 등장/퇴장 시스템 줄. 대화 기록에만 남기고, 원문(raw)과 프롬프트에는 넣지 않는다.
-  //   kind: 'enter' | 'leave', turn: 이 줄이 생긴 AI 발언의 턴 번호
-  function pushSystem(draft, id, kind, turn) {
-    const key = String(draft.day);
-    if (!draft.history[key]) draft.history[key] = {};
-    if (!draft.history[key][id]) draft.history[key][id] = [];
-    draft.history[key][id].push({ role: 'system', kind, turn });
-  }
-
-  // 시스템 줄의 글자. name은 등장/퇴장하는 캐릭터 이름.
-  function systemText(m, name) {
-    return m.kind === 'leave' ? `— ${name} 퇴장 —` : `— ${name} 등장 —`;
-  }
-
   // 하루 대화 기록을 턴 순서로 합친다 (캐릭터별 기록 → 하나의 흐름).
-  // 같은 턴 안의 순서: 등장 → AI 발언 → 퇴장 → 플레이어 응답. 각 항목에 charId를 붙인다.
+  // 같은 턴 안의 순서: AI 발언 → 플레이어 응답. 각 항목에 charId를 붙인다.
   // 침묵 진행(silent)은 그대로 포함하므로, 화면에 보일 때 호출하는 쪽에서 거른다.
   function dayTimeline(s, day) {
     const d = s.history && s.history[String(day)];
     if (!d) return [];
-    const rank = m => {
-      if (m.role === 'system') return m.kind === 'leave' ? 2 : 0;
-      return m.role === 'ai' ? 1 : 3;
-    };
+    const rank = m => (m.role === 'ai' ? 1 : 3);
     const items = [];
     Object.keys(d).forEach(id => d[id].forEach((m, i) => items.push({ m, id, i })));
     items.sort((a, b) => (a.m.turn - b.m.turn) || (rank(a.m) - rank(b.m)) || (a.i - b.i));
@@ -226,13 +193,8 @@ window.Game = window.Game || {};
     recentTurns,
     lineFor,
     SILENT_TEXT,
-    pushSystem,
-    systemText,
     dayTimeline,
-    stageIdsOf,
-    pushStage,
-    tickStage,
-    enterStage,
-    leaveStage
+    participantsOf,
+    pushLine
   };
 })(window.Game);

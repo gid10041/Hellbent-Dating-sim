@@ -26,14 +26,14 @@ window.Game = window.Game || {};
   const maxTurns = () => C.day.maxTurns;
   const lastOf = role => [...rawLog()].reverse().find(m => m.role === role);
   // 무대에 있는 캐릭터 각자의 원문이 압축 기준을 넘었는지 본다 (한 번에 하나만 돈다)
-  const triggerCompress = () => G.State.stageIdsOf(S.get()).forEach(id => G.Compress.trigger(id));
-  // 플레이어가 직전에 한 말 (침묵이면 빈 문자열). 등장 예약의 이름 언급 판정에 쓴다.
-  const lastSpokenText = () => { const p = lastOf('player'); return p && !p.silent ? p.text : ''; };
-  const lastAiSpeaker = () => { const ai = lastOf('ai'); return ai && ai.speaker ? ai.speaker : partner.id; };
+  const triggerCompress = () => G.State.participantsOf(S.get()).forEach(id => G.Compress.trigger(id));
 
   // ----- 진입 -----
   function start(id, opts = {}) {
-    if (!S.get().partnerId) S.update(d => { d.partnerId = id; });
+    if (!S.get().partnerId) S.update(d => {
+      d.partnerId = id;
+      d.participants = [id].concat((opts.participants || []).filter(x => x !== id));
+    });
     partner = C.characters.find(c => c.id === S.get().partnerId);
     callbacks = opts;
     session++;
@@ -45,7 +45,7 @@ window.Game = window.Game || {};
     renderLine();
     const pAi = [...rawLog()].reverse().find(m => m.role === 'ai' && (!m.speaker || m.speaker === partner.id));
     setPortrait(pAi ? pAi.emotion : 'neutral');
-    renderIntruders();
+    renderMembers();
 
     if (turns() >= maxTurns()) return showDayEnd();
     const list = rawLog();
@@ -72,7 +72,7 @@ window.Game = window.Game || {};
     syncNextDay();
     const ai = lastOf('ai');
     $('chatPrev').textContent = '';   // 대답을 기다리는 동안 플레이어 말은 보이지 않는다
-    // 대사 상자의 이름은 마지막으로 말한 캐릭터 (상대 또는 난입 캐릭터)
+    // 대사 상자의 이름은 마지막으로 말한 캐릭터 (상대 또는 다른 참여자)
     const sp = busy ? nameOf(G.Prompt.predictSpeaker(S.get(), partner))
       : (ai && ai.speaker ? nameOf(ai.speaker) : partner);
     $('chatName').textContent = sp.name;
@@ -100,25 +100,25 @@ window.Game = window.Game || {};
     return 'neutral';
   }
 
-  // 난입 캐릭터의 작은 SD와 호감도 바 (화면 우측 상단). 무대에 있는 동안만 보인다.
+  // 상대 말고 다른 참여자의 작은 SD와 호감도 바 (화면 우측 상단).
   // 마지막으로 말한 캐릭터는 진하게, 나머지는 흐리게 보인다.
   // floatFor = { id, delta } 이면 그 캐릭터의 SD 왼쪽 상단에 호감도 변화 텍스트를 한 번 띄운다.
-  function renderIntruders(floatFor) {
-    const box = $('chatIntruders');
+  function renderMembers(floatFor) {
+    const box = $('chatMembers');
     box.innerHTML = '';
     const s = S.get();
     const last = lastOf('ai');
     const speakerId = last && last.speaker ? last.speaker : partner.id;
-    Object.keys(s.stage.cast).forEach(id => {
+    G.State.participantsOf(s).filter(id => id !== partner.id).forEach(id => {
       const ch = nameOf(id);
       const wrap = document.createElement('div');
-      wrap.className = 'chat-intruder' + (speakerId === id ? '' : ' dim');
+      wrap.className = 'chat-member' + (speakerId === id ? '' : ' dim');
       if (floatFor && floatFor.id === id) wrap.appendChild(makeFloat(floatFor.delta));
 
       const row = document.createElement('div');
-      row.className = 'chat-int-row';
+      row.className = 'chat-member-row';
       const col = document.createElement('div');
-      col.className = 'chat-int-col';
+      col.className = 'chat-member-col';
       const img = document.createElement('img');
       img.alt = ch.name;
       img.onerror = () => { img.hidden = true; };
@@ -131,10 +131,10 @@ window.Game = window.Game || {};
 
       const aff = s.affection[id];
       const bar = document.createElement('div');
-      bar.className = 'chat-int-bar';
+      bar.className = 'chat-member-bar';
       bar.title = `${ch.name} 호감도 ${aff}`;
       const fill = document.createElement('div');
-      fill.className = 'chat-int-fill';
+      fill.className = 'chat-member-fill';
       fill.style.height = aff + '%';
       fill.style.background = ch.color;
       bar.appendChild(fill);
@@ -149,7 +149,7 @@ window.Game = window.Game || {};
   function makeFloat(delta) {
     const up = delta > 0;
     const el = document.createElement('div');
-    el.className = 'chat-float chat-int-float ' + (up ? 'up' : 'down');
+    el.className = 'chat-float chat-member-float ' + (up ? 'up' : 'down');
     el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
     setTimeout(() => el.remove(), 1800);
     return el;
@@ -214,10 +214,6 @@ window.Game = window.Game || {};
     $('chatStatus').textContent = '';
     renderLine();
 
-    // 난입 등장 예약: 플레이어 직전 말에 캐릭터 이름이 나오면 확률이 올라간다. 도착 시점은 텀을 두고 정해진다.
-    const mention = lastSpokenText();
-    S.update(d => G.Stage.rollEntrance(d, turnNo, mention, Math.random));
-    renderLine();   // 등장 예약이 방금 정해졌을 수 있으니 예측한 다음 발언자를 다시 그린다
 
     let reply;
     try {
@@ -243,9 +239,7 @@ window.Game = window.Game || {};
       d.affection[who] = next;
       applied = next - before;
 
-      G.State.tickStage(d);
-      if (reply.enter) G.State.enterStage(d, reply.enter, turnNo);
-      G.State.pushStage(d, who, {
+      G.State.pushLine(d, who, {
         role: 'ai',
         turn: turnNo,
         speaker: who,
@@ -255,7 +249,6 @@ window.Game = window.Game || {};
         affDelta: applied,
         closing
       });
-      if (reply.leave) G.State.leaveStage(d, reply.leave, turnNo);
       // 하루 마감 요약과 핵심 사실 판정에 쓰도록 호감도 변화와 중요 사건 표시를 기록한다
       d.memory[who].marks.push({
         turn: turnNo,
@@ -267,13 +260,13 @@ window.Game = window.Game || {};
 
     renderHeader();
     renderLine();
-    // 초상화는 대화 상대의 표정만 바꾼다. 난입 캐릭터의 표정은 그 캐릭터의 SD가 보여 준다.
+    // 초상화는 대화 상대의 표정만 바꾼다. 다른 참여자의 표정은 그 캐릭터의 SD가 보여 준다.
     if (who === partner.id) {
       setPortrait(reply.emotion);
-      renderIntruders(null);
+      renderMembers(null);
       if (applied) showFloat(applied);
     } else {
-      renderIntruders(applied ? { id: who, delta: applied } : null);
+      renderMembers(applied ? { id: who, delta: applied } : null);
     }
     if (closing) {
       showDayEnd();
@@ -296,10 +289,7 @@ window.Game = window.Game || {};
       state: S.get(),
       useChoices,
       silent: !!(prev && prev.role === 'player' && prev.silent),
-      lastSpeaker: lastAiSpeaker(),
-      emotions: G.Prompt.EMOTIONS,
-      mustLeave: G.Stage.mustLeaveId(S.get()),
-      mustEnter: G.Stage.dueId(S.get())
+      emotions: G.Prompt.EMOTIONS
     };
     let err = null;
     for (let i = 0; i < 2; i++) {
@@ -325,7 +315,7 @@ window.Game = window.Game || {};
     const silent = !t;
 
     S.update(d => {
-      G.State.pushStage(d, partner.id, {
+      G.State.pushLine(d, partner.id, {
         role: 'player',
         turn: d.turnsToday,   // 직전 AI 발언의 턴 번호에 묶는다
         text: t,
@@ -344,14 +334,8 @@ window.Game = window.Game || {};
     return C.characters.find(c => c.id === id) || partner;
   }
 
-  // 대화 한 줄. 등장/퇴장은 가운데 시스템 줄, AI 대사는 발언자 색과 이름(상대가 아닐 때)을 쓴다.
+  // 대화 한 줄. AI 대사는 발언자 색과 이름(상대가 아닐 때)을 쓴다.
   function makeMsg(m) {
-    if (m.role === 'system') {
-      const line = document.createElement('div');
-      line.className = 'chat-system';
-      line.textContent = G.State.systemText(m, nameOf(m.charId).name);
-      return line;
-    }
     const isPlayer = m.role === 'player';
     const ch = isPlayer ? null : nameOf(m.charId);
     const wrap = document.createElement('div');

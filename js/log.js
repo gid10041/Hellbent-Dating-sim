@@ -20,14 +20,8 @@ window.Game = window.Game || {};
     return C.characters.find(c => c.id === id);
   }
 
-  // 대화 한 줄. 등장/퇴장은 시스템 줄, AI 대사는 발언자 이름과 색을 쓴다.
+  // 대화 한 줄. AI 대사는 발언자 이름과 색을 쓴다.
   function makeMsg(m) {
-    if (m.role === 'system') {
-      const line = document.createElement('div');
-      line.className = 'chat-system';
-      line.textContent = G.State.systemText(m, nameOf(m.charId).name);
-      return line;
-    }
     const isPlayer = m.role === 'player';
     const ch = isPlayer ? null : nameOf(m.charId);
     const wrap = document.createElement('div');
