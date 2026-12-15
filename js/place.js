@@ -62,7 +62,8 @@ window.Game = window.Game || {};
       steps: [], stepLeft: 0, pauseLeft: 0,
       frameOn: false, frameLeft: 0,  // 걷는 중 walk/neutral 교대 상태
       facing: 'left',                // 마지막 걸음 방향 (기본 왼쪽 = 원본 그림). 오른쪽이면 그림을 좌우반전
-      pressSeq: 0                    // 눌릴 때마다 올라가는 번호 (눌림 애니메이션을 다시 시작하는 데 쓴다)
+      pressSeq: 0,                   // 눌릴 때마다 올라가는 번호 (눌림 애니메이션을 다시 시작하는 데 쓴다)
+      popSeq: 0                      // 감정 그림으로 바뀔 때마다 올라가는 번호 (뿅 애니메이션용)
     };
   }
 
@@ -96,7 +97,10 @@ window.Game = window.Game || {};
       w.stepLeft -= dt;
       if (w.stepLeft <= 0) {
         w.steps.shift();
-        if (w.steps.length) w.stepLeft = w.steps[0].ms;
+        if (w.steps.length) {
+          w.stepLeft = w.steps[0].ms;
+          if (w.steps[0].img !== 'click') w.popSeq++;   // 감정 그림이 나타난다
+        }
         else { w.phase = 'pause'; w.pauseLeft = L.pauseMs; }
       }
       return w;
@@ -133,9 +137,8 @@ window.Game = window.Game || {};
     return w;
   }
 
-  // SD를 눌렀다. 반응 중에는 무시한다. 걷는 중이든 쉬는 중이든 멈추고 반응을 시작한다.
+  // SD를 눌렀다. 반응 중에 다시 눌러도 처음부터 다시 반응한다 (click 1초 카운트부터 새로 시작).
   function pressWalker(w) {
-    if (w.phase === 'react') return w;
     w.pressSeq++;
     w.steps = clickSteps(w.value);
     w.stepLeft = w.steps[0].ms;
@@ -241,12 +244,19 @@ window.Game = window.Game || {};
     // 누를 때마다 눌림 애니메이션을 처음부터 다시 돌린다
     if (el.dataset.press !== String(w.pressSeq)) {
       el.dataset.press = String(w.pressSeq);
-      img.classList.remove('squash');
+      img.classList.remove('squash', 'pop');
       void img.offsetWidth;
       if (logic.pressed(w)) img.classList.add('squash');
-    } else if (!logic.pressed(w)) {
-      img.classList.remove('squash');
     }
+    // 감정 그림으로 바뀔 때마다 위로 뿅 튀어나온다
+    if (el.dataset.pop !== String(w.popSeq)) {
+      el.dataset.pop = String(w.popSeq);
+      img.classList.remove('squash', 'pop');
+      void img.offsetWidth;
+      if (w.popSeq > 0) img.classList.add('pop');
+    }
+    // 반응이 끝나면 눌림과 뿅 애니메이션을 지운다 (걷기 뛰기가 가려지지 않도록)
+    if (!logic.pressed(w)) img.classList.remove('squash', 'pop');
     el.style.left = w.x + '%';
     el.querySelector('.place-sd-name').textContent =
       logic.nameLabel(s, s.visit.placeId, w.id);
@@ -340,6 +350,8 @@ window.Game = window.Game || {};
     UI.$('placeStage').style.setProperty('--hop-px', L.hopPx + 'px');
     UI.$('placeStage').style.setProperty('--hop-ms', L.hopMs + 'ms');
     UI.$('placeStage').style.setProperty('--squash-ms', L.squashMs + 'ms');
+    UI.$('placeStage').style.setProperty('--pop-ms', L.popMs + 'ms');
+    UI.$('placeStage').style.setProperty('--pop-px', L.popPx + 'px');
     paintAll();
 
     renderButtons(place, visit);
