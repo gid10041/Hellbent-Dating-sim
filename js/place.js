@@ -61,8 +61,7 @@ window.Game = window.Game || {};
       x: clampX(x), target: null, phase: 'rest', restLeft: 0,
       steps: [], stepLeft: 0, pauseLeft: 0,
       frameOn: false, frameLeft: 0,  // 걷는 중 walk/neutral 교대 상태
-      facing: 'left',                // 마지막 걸음 방향 (기본 왼쪽 = 원본 그림). 오른쪽이면 그림을 좌우반전
-      hopSeq: 0                      // 교대할 때마다 올라가는 번호 (뛰기 애니메이션을 다시 시작하는 데 쓴다)
+      facing: 'left'                 // 마지막 걸음 방향 (기본 왼쪽 = 원본 그림). 오른쪽이면 그림을 좌우반전
     };
   }
 
@@ -72,12 +71,21 @@ window.Game = window.Game || {};
     w.phase = 'walk';
     w.frameOn = true;
     w.frameLeft = L.walkFrameMs;
-    w.hopSeq++;
+  }
+
+  // 화면 폭에 따른 걷기 속도: 데스크탑(700px 이상)은 walkPerSecDesktop
+  function walkSpeed(isDesktop) {
+    return isDesktop ? L.walkPerSecDesktop : L.walkPerSec;
+  }
+
+  // 뛰는 중인지: 걷는 동안만 연속으로 뛴다
+  function hopping(w) {
+    return w.phase === 'walk';
   }
 
   // 시간 dt(ms)만큼 진행한다. 반환은 같은 객체.
   //  rng: 0 이상 1 미만 난수 함수 (테스트에서 고정)
-  function tick(w, dt, rng) {
+  function tick(w, dt, rng, speed) {
     if (w.phase === 'react') {
       w.stepLeft -= dt;
       if (w.stepLeft <= 0) {
@@ -104,9 +112,8 @@ window.Game = window.Game || {};
     if (w.frameLeft <= 0) {
       w.frameOn = !w.frameOn;
       w.frameLeft = L.walkFrameMs;
-      w.hopSeq++;
     }
-    const step = L.walkPerSec * dt / 1000;
+    const step = (speed || L.walkPerSec) * dt / 1000;
     const d = w.target - w.x;
     if (d !== 0) w.facing = d > 0 ? 'right' : 'left';
     if (Math.abs(d) <= step) {
@@ -181,7 +188,8 @@ window.Game = window.Game || {};
 
   const logic = {
     buttonsFor, clampX, reactionMood, clickSteps, newWalker, tick,
-    pressWalker, tapFloor, currentImg, nameLabel, bgFor, sdSrc, actionLabel
+    pressWalker, tapFloor, currentImg, nameLabel, bgFor, sdSrc, actionLabel,
+    walkSpeed, hopping
   };
 
   // ----- 화면 -----
@@ -192,9 +200,14 @@ window.Game = window.Game || {};
   function startTimer() {
     stopTimer();
     timer = setInterval(() => {
-      walkers.forEach(w => logic.tick(w, L.tickMs, Math.random));
+      const speed = logic.walkSpeed(isDesktop());
+      walkers.forEach(w => logic.tick(w, L.tickMs, Math.random, speed));
       paintAll();
     }, L.tickMs);
+  }
+
+  function isDesktop() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 700px)').matches);
   }
 
   function stopTimer() {
@@ -216,13 +229,8 @@ window.Game = window.Game || {};
     }
     // 오른쪽으로 걸을 때는 그림을 좌우반전 (모든 그림에 적용)
     img.style.transform = w.facing === 'right' ? 'scaleX(-1)' : '';
-    // 걸음 교대마다 한 번 뛴다 (번호가 바뀌면 애니메이션을 처음부터 다시 돌린다)
-    if (el.dataset.hop !== String(w.hopSeq)) {
-      el.dataset.hop = String(w.hopSeq);
-      img.classList.remove('hop');
-      void img.offsetWidth;
-      if (w.phase === 'walk') img.classList.add('hop');
-    }
+    // 걷는 동안만 연속으로 통통 뛴다
+    img.classList.toggle('hop', logic.hopping(w));
     el.style.left = w.x + '%';
     el.querySelector('.place-sd-name').textContent =
       logic.nameLabel(s, s.visit.placeId, w.id);

@@ -153,7 +153,8 @@ window.Game = window.Game || {};
     // 장소 화면 (5단계). 걷기와 반응 시간 (ms, 퍼센트 기준)
     place: {
       floorMin: 8, floorMax: 92,     // 바닥 범위 (가로 %)
-      walkPerSec: 8,                  // 걷는 속도 (% / 초)
+      walkPerSec: 8,                  // 걷는 속도 (% / 초), 모바일
+      walkPerSecDesktop: 5,           // 걷는 속도 (% / 초), 데스크탑 (700px 이상)
       restMin: 1500, restMax: 4000,   // 목표에 닿은 뒤 쉬는 시간 (ms)
       pauseMs: 1000,                  // 클릭 반응 뒤 neutral로 대기하는 시간 (ms)
       clickExtraMs: 1000,             // 호감도 추가 반응 표정을 보이는 시간 (ms)
