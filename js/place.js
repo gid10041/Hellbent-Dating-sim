@@ -181,6 +181,16 @@ window.Game = window.Game || {};
     return `bg/${place.id}_${day ? 'day' : 'night'}_${device || 'desktop'}_${layer || 'sky'}.png`;
   }
 
+  // 바닥선 위치: 칸 높이 기준, 칸 아래에서 발까지의 거리(px).
+  //  그림은 칸을 덮는다 (cover, 가운데 정렬). 확대·잘린 뒤의 바닥선 높이를 구한다.
+  function floorBottomPx(boxW, boxH, imgW, imgH, line) {
+    const scale = Math.max(boxW / imgW, boxH / imgH);
+    const renderedH = imgH * scale;
+    const offsetTop = (boxH - renderedH) / 2;
+    const floorY = offsetTop + line * renderedH;
+    return boxH - floorY;
+  }
+
   // SD 이미지 후보 목록 (앞에서부터 시도한다. 파일이 없으면 다음 후보로 넘어간다).
   //  파시아 형태 → 기본 파일 → (walk만) neutral 순서.
   function sdSrc(id, img, form) {
@@ -200,7 +210,7 @@ window.Game = window.Game || {};
   const logic = {
     buttonsFor, clampX, reactionMood, clickSteps, newWalker, tick,
     pressWalker, tapFloor, currentImg, nameLabel, bgFor, sdSrc, actionLabel,
-    walkSpeed, hopping, pressed
+    walkSpeed, hopping, pressed, floorBottomPx
   };
 
   // ----- 화면 -----
@@ -342,6 +352,7 @@ window.Game = window.Game || {};
     const box = UI.$('placeSds');
     box.innerHTML = '';
     walkers.forEach(w => box.appendChild(buildSd(w)));
+    layoutFloor();
     UI.$('placeStage').style.setProperty('--hop-px', L.hopPx + 'px');
     UI.$('placeStage').style.setProperty('--hop-ms', L.hopMs + 'ms');
     UI.$('placeStage').style.setProperty('--squash-ms', L.squashMs + 'ms');
@@ -355,6 +366,20 @@ window.Game = window.Game || {};
     return true;
   }
 
+  // 읽은 그림 크기 (하늘 그림에서 읽는다). 없으면 config 기본값.
+  let bgDims = {};
+
+  // SD 발이 바닥선에 닿도록 위치를 맞춘다 (칸 크기, 기기, 그림 크기에 따라)
+  function layoutFloor() {
+    const stage = UI.$('placeStage');
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (!W || !H) return;
+    const device = isDesktop() ? 'desktop' : 'mobile';
+    const dim = bgDims[device] || L.bgSizeFallback[device];
+    const bottom = logic.floorBottomPx(W, H, dim.w, dim.h, L.floorLine);
+    UI.$('placeSds').querySelectorAll('.place-sd').forEach(el => { el.style.bottom = bottom + 'px'; });
+  }
+
   // 현재 보여 주는 장소와 시간대 (기기 폭이 바뀌면 배경을 다시 고른다)
   let current = null;
 
@@ -366,6 +391,7 @@ window.Game = window.Game || {};
     setLayer(UI.$('placeBg'), logic.bgFor(current.place, current.slot, 'sky', device), 'sky');
     setLayer(UI.$('placeFg'), logic.bgFor(current.place, current.slot, 'floor', device), 'floor');
     stage.classList.toggle('device-desktop', device === 'desktop');
+    layoutFloor();
   }
 
   function setLayer(box, src, kind) {
@@ -375,6 +401,10 @@ window.Game = window.Game || {};
     if (kind === 'sky') {
       box.classList.remove('no-img');
       img.onerror = () => { img.remove(); box.classList.add('no-img'); };
+      img.onload = () => {
+        bgDims[isDesktop() ? 'desktop' : 'mobile'] = { w: img.naturalWidth, h: img.naturalHeight };
+        layoutFloor();
+      };
       box.prepend(img);
     } else {
       // 바닥 그림이 없으면 점선 바닥선을 보여 준다
@@ -409,6 +439,7 @@ window.Game = window.Game || {};
   function init(h) {
     handlers = h || {};
     bindFloor();
+    window.addEventListener('resize', () => { if (current) layoutFloor(); });
     // 화면 폭이 700px을 넘나들면 배경 그림을 그 기기 쪽으로 바꾼다
     if (window.matchMedia) {
       const mq = window.matchMedia('(min-width: 700px)');

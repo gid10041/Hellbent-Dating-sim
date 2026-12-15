@@ -164,6 +164,11 @@ window.Game = window.Game || {};
       squashMs: 360,                  // 클릭 눌림 전체 시간 (ms). 눌린 순간은 30% 지점
       popMs: 400,                     // 감정 그림 등장 뿅 전체 시간 (ms). 올라간 순간은 35% 지점
       popPx: 10,                      // 뿅 튀어 올라가는 높이 (px)
+      floorLine: 0.74,                // 바닥선: 그림 높이의 위에서부터 비율 (데스크탑·모바일 공통)
+      bgSizeFallback: {               // 그림 크기를 읽기 전 임시 값 (px)
+        desktop: { w: 1600, h: 1000 },
+        mobile: { w: 1000, h: 1400 }
+      },
       tickMs: 50                      // 갱신 간격 (ms)
     },
 
