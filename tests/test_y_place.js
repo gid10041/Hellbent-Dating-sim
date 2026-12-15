@@ -157,6 +157,62 @@ check('sd: walk falls back to neutral when the walk file is missing', (() => {
   check('walk frames: pressing stops the alternation (click image shows)', L.currentImg(w) === 'click');
 }
 
+// ----- 7-3) 좌우 방향과 걸음 뛰기 -----
+check('facing: starts facing left (original art)', L.newWalker('a', 50, 30).facing === 'left');
+{
+  const w = L.newWalker('a', 20, 30);
+  L.tapFloor([w], 80);
+  L.tick(w, 50, fixed(0));
+  check('facing: walking right turns right', w.facing === 'right');
+  L.tapFloor([w], 5);
+  L.tick(w, 50, fixed(0));
+  check('facing: walking left turns back to left', w.facing === 'left');
+}
+{
+  const w = L.newWalker('b', 50, 30);
+  L.tapFloor([w], 90);
+  L.tick(w, 50, fixed(0));
+  L.pressWalker(w);
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('facing: reaction keeps the last walking direction', w.facing === 'right');
+}
+check('hop: walking hops continuously', L.hopping({ phase: 'walk' }) === true);
+check('hop: resting, reacting, pausing do not hop', ['rest', 'react', 'pause'].every(p => L.hopping({ phase: p }) === false));
+check('speed: mobile uses walkPerSec', L.walkSpeed(false) === C.place.walkPerSec);
+check('speed: desktop uses the slower walkPerSecDesktop', L.walkSpeed(true) === C.place.walkPerSecDesktop && C.place.walkPerSecDesktop < C.place.walkPerSec);
+{
+  const w = L.newWalker('c', 10, 30);
+  L.tapFloor([w], 90);
+  L.tick(w, 1000, fixed(0), C.place.walkPerSecDesktop);
+  check('speed: desktop walker moves less in the same time', Math.abs(w.x - (10 + C.place.walkPerSecDesktop)) < 1e-9);
+}
+check('config: hop height and time are set', C.place.hopPx > 0 && C.place.hopMs > 0);
+check('config: hop and walk swap share the 0.7 second rhythm', C.place.hopMs === 700 && C.place.walkFrameMs === 700);
+
+// ----- 7-5) 클릭 눌림 -----
+{
+  const w = L.newWalker('a', 40, 30);
+  const before = w.pressSeq;
+  L.pressWalker(w);
+  check('squash: a press starts a new squash', w.pressSeq === before + 1 && L.pressed(w));
+  L.pressWalker(w);
+  check('squash: a press during the reaction is ignored (no restart)', w.pressSeq === before + 1);
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('squash: only the reaction phase is pressed', !L.pressed(w));
+}
+check('config: squash time is set', C.place.squashMs > 0);
+
+// ----- 7-4) 배경 비율 (데스크탑 16:10)과 그림 크기 -----
+{
+  const css = fs.readFileSync('css/place.css', 'utf8');
+  check('css: desktop stage uses the map ratio 16 / 10', css.includes('aspect-ratio: 16 / 10'));
+  check('css: mobile keeps the stage fill (no ratio on small screens)', css.indexOf('aspect-ratio: 16 / 10') < css.indexOf('@media (max-width: 699px)'));
+  check('css: hop animation and reduced-motion guard exist', css.includes('@keyframes placeHop') && css.includes('prefers-reduced-motion'));
+  check('css: squash animation exists and is turned off by reduced motion', css.includes('@keyframes placeSquash') && css.includes('img.hop, .place-sd img.squash'));
+  const html = fs.readFileSync('index.html', 'utf8');
+  check('html: place stage has an id for the hop variables', html.includes('id="placeStage"'));
+}
+
 // ----- 8) 흐름 연결 (main.js와 장소 화면) -----
 const main = fs.readFileSync('js/main.js', 'utf8');
 const body = (name, next) => main.slice(main.indexOf('function ' + name), main.indexOf('function ' + next));
