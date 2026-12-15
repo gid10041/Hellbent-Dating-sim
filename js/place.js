@@ -61,7 +61,8 @@ window.Game = window.Game || {};
       x: clampX(x), target: null, phase: 'rest', restLeft: 0,
       steps: [], stepLeft: 0, pauseLeft: 0,
       frameOn: false, frameLeft: 0,  // 걷는 중 walk/neutral 교대 상태
-      facing: 'left'                 // 마지막 걸음 방향 (기본 왼쪽 = 원본 그림). 오른쪽이면 그림을 좌우반전
+      facing: 'left',                // 마지막 걸음 방향 (기본 왼쪽 = 원본 그림). 오른쪽이면 그림을 좌우반전
+      pressSeq: 0                    // 눌릴 때마다 올라가는 번호 (눌림 애니메이션을 다시 시작하는 데 쓴다)
     };
   }
 
@@ -76,6 +77,11 @@ window.Game = window.Game || {};
   // 화면 폭에 따른 걷기 속도: 데스크탑(700px 이상)은 walkPerSecDesktop
   function walkSpeed(isDesktop) {
     return isDesktop ? L.walkPerSecDesktop : L.walkPerSec;
+  }
+
+  // 눌림 애니메이션 중인지: 클릭 반응 중에만
+  function pressed(w) {
+    return w.phase === 'react';
   }
 
   // 뛰는 중인지: 걷는 동안만 연속으로 뛴다
@@ -130,6 +136,7 @@ window.Game = window.Game || {};
   // SD를 눌렀다. 반응 중에는 무시한다. 걷는 중이든 쉬는 중이든 멈추고 반응을 시작한다.
   function pressWalker(w) {
     if (w.phase === 'react') return w;
+    w.pressSeq++;
     w.steps = clickSteps(w.value);
     w.stepLeft = w.steps[0].ms;
     w.phase = 'react';
@@ -189,7 +196,7 @@ window.Game = window.Game || {};
   const logic = {
     buttonsFor, clampX, reactionMood, clickSteps, newWalker, tick,
     pressWalker, tapFloor, currentImg, nameLabel, bgFor, sdSrc, actionLabel,
-    walkSpeed, hopping
+    walkSpeed, hopping, pressed
   };
 
   // ----- 화면 -----
@@ -231,6 +238,15 @@ window.Game = window.Game || {};
     img.style.transform = w.facing === 'right' ? 'scaleX(-1)' : '';
     // 걷는 동안만 연속으로 통통 뛴다
     img.classList.toggle('hop', logic.hopping(w));
+    // 누를 때마다 눌림 애니메이션을 처음부터 다시 돌린다
+    if (el.dataset.press !== String(w.pressSeq)) {
+      el.dataset.press = String(w.pressSeq);
+      img.classList.remove('squash');
+      void img.offsetWidth;
+      if (logic.pressed(w)) img.classList.add('squash');
+    } else if (!logic.pressed(w)) {
+      img.classList.remove('squash');
+    }
     el.style.left = w.x + '%';
     el.querySelector('.place-sd-name').textContent =
       logic.nameLabel(s, s.visit.placeId, w.id);
@@ -323,6 +339,7 @@ window.Game = window.Game || {};
     walkers.forEach(w => box.appendChild(buildSd(w)));
     UI.$('placeStage').style.setProperty('--hop-px', L.hopPx + 'px');
     UI.$('placeStage').style.setProperty('--hop-ms', L.hopMs + 'ms');
+    UI.$('placeStage').style.setProperty('--squash-ms', L.squashMs + 'ms');
     paintAll();
 
     renderButtons(place, visit);

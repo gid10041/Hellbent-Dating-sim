@@ -161,6 +161,7 @@ window.Game = window.Game || {};
       walkFrameMs: 700,              // 걸을 때 walk ↔ neutral 그림 교대 간격 (ms)
       hopPx: 8,                       // 걸음 교대 때 뛰는 높이 (px)
       hopMs: 700,                     // 한 번 뛰는 주기 (ms). 걸음 교대 간격과 같다
+      squashMs: 360,                  // 클릭 눌림 전체 시간 (ms). 눌린 순간은 30% 지점
       tickMs: 50                      // 갱신 간격 (ms)
     },
 
