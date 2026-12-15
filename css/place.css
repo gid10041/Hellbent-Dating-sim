@@ -29,8 +29,16 @@
   100% { scale: 1 1; translate: 0 0; }
 }
 
+/* 감정 그림 등장: 위로 뿅 튀어나온다. 올라갈 때 감속, 내려올 때 가속 (눌림의 반대 방향) */
+.place-sd img.pop { animation: placePop var(--pop-ms, 400ms) linear 1; }
+@keyframes placePop {
+  0% { scale: 1 1; translate: 0 0; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+  35% { scale: 0.92 1.12; translate: 0 calc(var(--pop-px, 10px) * -1); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  100% { scale: 1 1; translate: 0 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .place-sd img.hop, .place-sd img.squash { animation: none; }
+  .place-sd img.hop, .place-sd img.squash, .place-sd img.pop { animation: none; }
 }
 .place-sd-name { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 13px; white-space: nowrap; color: var(--ink); }
 .place-desc { margin: 0; font-size: 14px; color: var(--muted); text-align: center; }
