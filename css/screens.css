@@ -256,7 +256,12 @@
 }
 .map-arrow-prev { left: 10px; }
 .map-arrow-next { right: 10px; }
-.map-arrow:disabled { opacity: .3; cursor: not-allowed; }
+.map-arrow[hidden] { display: none; }
+
+/* 지도 이동 애니메이션: 칸 전체가 페이드아웃 → 페이드인 (JS가 opacity를 바꾼다).
+   이동 중에는 점을 누를 수 없다 (화살표는 계속 누를 수 있다). */
+.map-wrap { transition: opacity 500ms ease; }
+.map-wrap.busy #mapPins { pointer-events: none; }
 
 /* 정보 칸 */
 .map-info {
