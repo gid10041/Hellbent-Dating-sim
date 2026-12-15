@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/screens.css">
 <link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/day.css">
+<link rel="stylesheet" href="css/place.css">
 </head>
 <body>
 
@@ -130,6 +131,52 @@
       </div>
     </div>
     <p class="map-hint">천상계 · 림보 · 천악계 순서로 이동할 수 있어요. 반대로도 갈 수 있어요.</p>
+  </div>
+</section>
+
+<!-- 장소 화면 (5단계): 여기로 가기 뒤에 열린다. 걷기와 대화 시작/시간 보내기/행동 -->
+<section id="screen-place" class="screen place-screen">
+  <header class="screen-head narrow home-head">
+    <div class="head-actions">
+        <button class="icon-btn" id="btnPlaceLog" type="button" aria-label="대화 기록" title="대화 기록">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnPlaceSave" type="button" aria-label="저장" title="저장">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"></path><path d="M8 3v5h7V3"></path><path d="M8 14h8v7H8z"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnPlaceLoad" type="button" aria-label="불러오기" title="불러오기">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"></path><path d="M12 11v6M9 14l3 3 3-3"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnPlaceProfile" type="button" aria-label="프로필">
+        <!-- 반신 사람 인포그래픽 아이콘: 머리 + 어깨/상체 -->
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.5"></circle>
+          <path d="M5 21v-2.2c0-3.1 2.9-5.3 7-5.3s7 2.2 7 5.3V21"></path>
+          <path d="M9.5 15.4l2.5 2.6 2.5-2.6"></path>
+        </svg>
+      </button>
+        <button class="icon-btn" id="btnPlaceSettings" type="button" aria-label="설정">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="place-body">
+    <h1 class="home-day" id="placeHead"></h1>
+    <div class="place-stage">
+      <div class="place-bg" id="placeBg"><span class="place-bg-name" id="placeBgName"></span></div>
+      <div class="place-floor" id="placeFloor"></div>
+      <div class="place-sds" id="placeSds"></div>
+    </div>
+    <p class="place-desc" id="placeDesc"></p>
+    <div class="place-actions">
+      <button class="btn primary" id="btnPlaceTalk" type="button" hidden>대화하기</button>
+      <button class="btn" id="btnPlaceSkip" type="button" hidden>시간 보내기</button>
+      <button class="btn" id="btnPlaceAct" type="button" hidden>행동</button>
+    </div>
+    <div class="place-act-list" id="placeActList" hidden></div>
   </div>
 </section>
 
@@ -351,6 +398,7 @@
 <script src="js/stage.js"></script>
 <script src="js/places.js"></script>
 <script src="js/map.js"></script>
+<script src="js/place.js"></script>
 <script src="js/debug.js"></script><!-- [임시 디버그] -->
 <script src="js/chat.js"></script>
 <script src="js/profile.js"></script>
