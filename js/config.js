@@ -116,6 +116,7 @@ window.Game = window.Game || {};
     //   day: 밝은 모양, night: 어두운 모양 (그림 자체의 모양 기준). 림보는 낮/밤 구분 없이 한 장.
     map: {
       views: ['천상계', '림보', '천악계'],
+      fadeMs: 500,   // 지도 이동: 페이드아웃 500ms → 페이드인 500ms (총 1초)
       images: {
         '천상계': { day: 'map/heaven_day.png', night: 'map/heaven_night.png' },
         '림보': 'map/limbo.png',

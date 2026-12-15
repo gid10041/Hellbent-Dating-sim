@@ -9,7 +9,9 @@ window.Game = window.Game || {};
   const P = G.Places;
   const UI = G.UI;
 
-  let viewIndex = 0;      // 지금 보고 있는 지도 (C.map.views의 번호)
+  // 지도 이동 상태. shown: 화면에 그려진 지도, target: 가고 싶은 지도, phase: idle | out(사라짐) | in(나타남)
+  let nav = { shown: 0, target: 0, phase: 'idle' };
+  let navTimer = null;
   let selectedId = null;  // 정보창이 열린 장소
   let onChoose = null;    // 여기로 가기를 눌렀을 때 호출하는 함수 (main.js가 넘긴다)
 
@@ -51,7 +53,7 @@ window.Game = window.Game || {};
     return P.candidatesOf(place, state.slot, state.day)
       .filter(e => !e.requires || (state.unlocks && state.unlocks[e.requires]))
       .map(e => {
-        const known = !!(state.met && state.met[e.id]);
+        const known = !!(state.metAt && state.metAt[place.id] && state.metAt[place.id][e.id]);
         return { id: e.id, known, label: known ? nameOf(e.id) : '?' };
       });
   }
@@ -91,10 +93,11 @@ window.Game = window.Game || {};
 
   function render() {
     const s = S.get();
-    const region = views()[viewIndex];
+    const region = views()[nav.shown];
     UI.$('mapRegion').textContent = region;
-    UI.$('btnMapPrev').disabled = viewIndex === 0;
-    UI.$('btnMapNext').disabled = viewIndex === views().length - 1;
+    // 끝 지도에서는 그쪽 화살표를 아예 숨긴다 (천상계는 왼쪽, 천악계는 오른쪽)
+    UI.$('btnMapPrev').hidden = nav.target === 0;
+    UI.$('btnMapNext').hidden = nav.target === views().length - 1;
 
     // 지도 그림: 지역마다 한 장. 그림이 없으면 배경색만 보인다.
     const board = UI.$('mapBoard');
@@ -200,14 +203,58 @@ window.Game = window.Game || {};
     }
   }
 
+  // ----- 지도 이동 (순수 상태 전이) -----
+  // press: 화살표를 눌렀을 때. 반환: 해야 할 동작 'out' | null
+  function navPress(n, dir, last) {
+    n.target = Math.min(last, Math.max(0, n.target + dir));
+    if (n.phase === 'out') return null;           // 사라지는 중: 끝나면 최신 목표로 간다
+    if (n.phase === 'in') { n.phase = 'out'; return 'out'; }   // 나타나는 중이면 바로 다시 사라진다
+    if (n.shown !== n.target) { n.phase = 'out'; return 'out'; }
+    return null;
+  }
+  // 사라짐이 끝났을 때: 목표 지도로 바꾸고 나타난다. 반환: 'in'
+  function navSwapDone(n) {
+    n.shown = n.target;
+    n.phase = 'in';
+    return 'in';
+  }
+  // 나타남이 끝났을 때: 그 사이 목표가 바뀌었다면 다시 사라진다. 반환: 'out' | null
+  function navInDone(n) {
+    n.phase = 'idle';
+    if (n.shown !== n.target) { n.phase = 'out'; return 'out'; }
+    return null;
+  }
+
+  // 동작 실행 (타이머로 단계를 넘긴다)
+  function runNav(action) {
+    const wrap = UI.$('mapWrap');
+    clearTimeout(navTimer);
+    if (action === 'out') {
+      wrap.classList.add('busy');
+      wrap.style.opacity = '0';
+      navTimer = setTimeout(() => runNav(navSwapDone(nav)), C.map.fadeMs);
+    } else if (action === 'in') {
+      render();
+      wrap.style.opacity = '1';
+      navTimer = setTimeout(() => runNav(navInDone(nav)), C.map.fadeMs);
+    } else {
+      wrap.classList.remove('busy');
+    }
+  }
+
   function move(dir) {
-    viewIndex = moveView(viewIndex, dir);
     selectedId = null;
-    render();
+    const action = navPress(nav, dir, views().length - 1);
+    // 목표 화살표 숨김은 바로 반영한다 (이동 중이어도 끝 지도에서 화살표가 떠 있지 않도록)
+    UI.$('btnMapPrev').hidden = nav.target === 0;
+    UI.$('btnMapNext').hidden = nav.target === views().length - 1;
+    if (action) runNav(action);
   }
 
   function bind(chooseCb) {
     onChoose = chooseCb;
+    // 이동 페이드 시간은 설정값(config.map.fadeMs)과 같게 맞춘다
+    UI.$('mapWrap').style.transition = `opacity ${C.map.fadeMs}ms ease`;
     UI.$('btnMapPrev').addEventListener('click', () => move(-1));
     UI.$('btnMapNext').addEventListener('click', () => move(1));
     UI.$('mapPins').addEventListener('click', e => {
@@ -230,6 +277,7 @@ window.Game = window.Game || {};
 
   G.WorldMap = {
     views, moveView, placesIn, membersOf, canGo, choose, talkersOf, bubbleLayout, imageFor,
+    navPress, navSwapDone, navInDone,
     render, bind
   };
 })(window.Game);

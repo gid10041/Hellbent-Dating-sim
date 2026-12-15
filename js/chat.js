@@ -38,8 +38,13 @@ window.Game = window.Game || {};
       d.affectionTalkStart = {};
       d.participants.forEach(x => { d.affectionTalkStart[x] = d.affection[x]; });
       // 대화를 나눈 캐릭터는 만난 것으로 기록한다 (지도에서 이름이 드러난다)
-      d.met = d.met || {};
-      d.participants.forEach(x => { d.met[x] = true; });
+      // 만남은 방문한 장소에 기록한다 (다른 장소에서는 다시 만나야 그 장소의 '?'가 풀린다)
+      const at = d.visit ? d.visit.placeId : null;
+      if (at) {
+        d.metAt = d.metAt || {};
+        d.metAt[at] = d.metAt[at] || {};
+        d.participants.forEach(x => { d.metAt[at][x] = true; });
+      }
       d.closeRequested = false;
       d.endedBy = null;
       d.talkSpoke = false;

@@ -57,7 +57,7 @@ window.Game = window.Game || {};
       closeRequested: false,
       endedBy: null,         // 캐릭터가 먼저 대화를 끝냈다면 그 캐릭터 id
       unlocks: {},           // 해금 상태 (예: { tertius: true }). 없으면 모두 잠김
-      met: {},               // 대화를 나눠 본 캐릭터 (만난 적 없으면 정보창에서 '?'로 보인다)
+      metAt: {},             // 장소별로 만난 캐릭터 { 장소id: { 캐릭터id: true } }. 그 장소에서 만나야 그 장소의 '?'가 풀린다.
       talkSpoke: false,      // 이번 대화에서 플레이어가 한마디라도 했는지 (캐릭터의 먼저 종료는 이 뒤부터 가능)
       visit: null,           // 이번 시간대에 정한 장소 { placeId, day, slot, members }. 시간대가 끝나면 비운다
       affectionTalkStart: {},
