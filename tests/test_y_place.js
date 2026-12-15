@@ -192,6 +192,28 @@ check('speed: desktop uses the slower walkPerSecDesktop', L.walkSpeed(true) === 
 check('config: hop height and time are set', C.place.hopPx > 0 && C.place.hopMs > 0);
 check('config: hop and walk swap share the 0.7 second rhythm', C.place.hopMs === 700 && C.place.walkFrameMs === 700);
 
+// ----- 7-6) 바닥선: 기기와 칸 크기가 달라도 SD 발은 그림의 바닥선에 닿는다 -----
+{
+  const line = C.place.floorLine;
+  // 데스크탑과 같은 16:10 칸: 바닥선은 칸 높이의 (1 - 0.74) 위치
+  const d = L.floorBottomPx(948, 592, 1600, 1000, line);
+  check('floor: 16:10 box puts feet at the floor line (26% from the bottom)', Math.abs(d - 592 * (1 - line)) < 1);
+  // 모바일: 높이는 데스크탑과 같은 1000px로 두고 폭만 좁게 자른 그림 → 같은 비율 위치
+  const m = L.floorBottomPx(390, 520, 800, 1000, line);
+  check('floor: a width-cropped image with the same height gives the same floor position', Math.abs(m - 520 * (1 - line)) < 1);
+  // 모바일 세로 그림(1000x1400)을 세로 칸에 덮을 때도 바닥선은 칸 안에 있다
+  const v = L.floorBottomPx(390, 520, 1000, 1400, line);
+  check('floor: portrait mobile image keeps the feet inside the box', v > 0 && v < 520);
+  // 칸 높이가 달라도 발 위치는 칸 높이에 비례한다 (같은 16:10 칸)
+  const d2 = L.floorBottomPx(1264, 790, 1600, 1000, line);
+  check('floor: a bigger 16:10 box scales the feet position', Math.abs(d2 - 790 * (1 - line)) < 1);
+}
+check('config: floor line and fallback sizes are set', C.place.floorLine > 0 && C.place.floorLine < 1 && C.place.bgSizeFallback.mobile.h === 1400);
+{
+  const js = fs.readFileSync('js/place.js', 'utf8');
+  check('place: SD position follows the floor line after every paint and resize', js.includes('layoutFloor();') && js.includes("window.addEventListener('resize'"));
+}
+
 // ----- 7-5) 클릭 눌림 -----
 {
   const w = L.newWalker('a', 40, 30);
