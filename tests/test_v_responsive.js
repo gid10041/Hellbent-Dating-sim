@@ -38,6 +38,19 @@ check('tail: stays inside the bubble side edges', (() => { const r = L({ x: 98, 
   check('bubble: every place keeps its bubble inside the map (desktop size)', inside);
 }
 
+// 좌우 화살표 영역(sideZone)은 말풍선이 침범하지 않는다
+{
+  const Z = 60;
+  check('arrow zone: bubble pushed right at the left edge', L({ x: 2, y: 50 }, 980, 612, 300, 140, 18, Z).left === Z);
+  check('arrow zone: bubble pushed left at the right edge', L({ x: 98, y: 50 }, 980, 612, 300, 140, 18, Z).left === 980 - 300 - Z);
+  const allOk = P_all().every(p => {
+    const r = L(p.pos, 980, 612, 300, 140, 18, Z);
+    return r.left >= Z && r.left + 300 <= 980 - Z + 0.001;
+  });
+  check('arrow zone: every place keeps the bubble out of the arrow zone (desktop 980x612)', allOk);
+}
+function P_all() { return ctx.window.Game.Places.all(); }
+
 // 화면 구조: 화살표는 맵 칸 안, 맵 비율 16:10 고정, 모바일 정보 칸은 가로 전체
 {
   const html = fs.readFileSync('index.html', 'utf8');
@@ -54,4 +67,4 @@ check('tail: stays inside the bubble side edges', (() => { const r = L({ x: 98, 
 }
 
 console.log(`\n${ok} passed`);
-if (ok < 17) process.exitCode = 1;
+if (ok < 20) process.exitCode = 1;
