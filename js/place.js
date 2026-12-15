@@ -1,0 +1,346 @@
+/* 장소 화면 (5단계). 여기로 가기 뒤에 열리는 화면이다.
+   순수 로직(버튼 규칙, 걷기, 클릭 반응, 배경과 이미지 경로)은 화면 없이 테스트할 수 있게 G.Place.logic에 둔다.
+   걷기·반응 상태는 화면에만 있는 임시 값이라 게임 상태(State)에 넣지 않는다. */
+window.Game = window.Game || {};
+
+(function (G) {
+  const C = G.CONFIG;
+  const S = G.State;
+  const P = G.Places;
+  const UI = G.UI;
+  const L = C.place;
+
+  const ACTION_LABELS = {
+    clean: '청소', buy_clothes: '옷 사기', fish: '낚시', gather: '채집',
+    buy_item: '물건 사기', sell: '판매', read: '읽기', buy_drink: '술 사기'
+  };
+
+  // ----- 순수 로직 -----
+
+  // 하단 버튼 규칙 (DESIGN 12장)
+  //  대화하기: 출현 인원이 있고 아직 대화를 시작하지 않았을 때
+  //  시간 보내기: 대화를 시작하기 전에 항상
+  //  행동: 행동 가능 장소이고, 대화를 시작하지 않았고, 행동을 하지 않았을 때
+  function buttonsFor(place, visit) {
+    const started = !!(visit && visit.talkStarted);
+    const talkers = G.WorldMap.talkersOf(visit);
+    return {
+      talk: talkers.length > 0 && !started,
+      skip: !started,
+      act: place.actions.length > 0 && !started && !(visit && visit.actionUsed)
+    };
+  }
+
+  function clampX(x) {
+    return Math.min(L.floorMax, Math.max(L.floorMin, x));
+  }
+
+  function randomIn(lo, hi, rng) {
+    return lo + (hi - lo) * rng();
+  }
+
+  // 호감도 추가 반응 표정: 낮으면 angry, 높으면 happy, 그 사이는 없음 (config.mood 기준)
+  function reactionMood(value) {
+    if (value <= C.mood.angryMax) return 'angry';
+    if (value >= C.mood.happyMin) return 'happy';
+    return null;
+  }
+
+  // 클릭 반응 순서: click → (추가 반응이 있으면 그 표정) → 끝
+  function clickSteps(value) {
+    const steps = [{ img: 'click', ms: C.images.sdClickMs }];
+    const mood = reactionMood(value);
+    if (mood) steps.push({ img: mood, ms: L.clickExtraMs });
+    return steps;
+  }
+
+  // 새 걷는 캐릭터. phase: walk | rest | react | pause
+  function newWalker(id, x, value) {
+    return {
+      id, value: value == null ? C.affection.start : value,
+      x: clampX(x), target: null, phase: 'rest', restLeft: 0,
+      steps: [], stepLeft: 0, pauseLeft: 0,
+      frameOn: false, frameLeft: 0   // 걷는 중 walk/neutral 교대 상태
+    };
+  }
+
+  // 걷기 시작: walk 그림부터 보이고, walkFrameMs마다 neutral과 번갈아 바뀐다
+  function startWalk(w, target) {
+    w.target = clampX(target);
+    w.phase = 'walk';
+    w.frameOn = true;
+    w.frameLeft = L.walkFrameMs;
+  }
+
+  // 시간 dt(ms)만큼 진행한다. 반환은 같은 객체.
+  //  rng: 0 이상 1 미만 난수 함수 (테스트에서 고정)
+  function tick(w, dt, rng) {
+    if (w.phase === 'react') {
+      w.stepLeft -= dt;
+      if (w.stepLeft <= 0) {
+        w.steps.shift();
+        if (w.steps.length) w.stepLeft = w.steps[0].ms;
+        else { w.phase = 'pause'; w.pauseLeft = L.pauseMs; }
+      }
+      return w;
+    }
+    if (w.phase === 'pause') {
+      w.pauseLeft -= dt;
+      if (w.pauseLeft <= 0) { w.phase = 'rest'; w.restLeft = 0; }
+      return w;
+    }
+    if (w.phase === 'rest') {
+      w.restLeft -= dt;
+      if (w.restLeft <= 0) {
+        startWalk(w, randomIn(L.floorMin, L.floorMax, rng));
+      }
+      return w;
+    }
+    // walk: 그림 교대 시간을 먼저 센다
+    w.frameLeft -= dt;
+    if (w.frameLeft <= 0) {
+      w.frameOn = !w.frameOn;
+      w.frameLeft = L.walkFrameMs;
+    }
+    const step = L.walkPerSec * dt / 1000;
+    const d = w.target - w.x;
+    if (Math.abs(d) <= step) {
+      w.x = w.target;
+      w.target = null;
+      w.phase = 'rest';
+      w.restLeft = randomIn(L.restMin, L.restMax, rng);
+    } else {
+      w.x += Math.sign(d) * step;
+    }
+    return w;
+  }
+
+  // SD를 눌렀다. 반응 중에는 무시한다. 걷는 중이든 쉬는 중이든 멈추고 반응을 시작한다.
+  function pressWalker(w) {
+    if (w.phase === 'react') return w;
+    w.steps = clickSteps(w.value);
+    w.stepLeft = w.steps[0].ms;
+    w.phase = 'react';
+    w.target = null;
+    return w;
+  }
+
+  // 바닥을 눌렀다: 가장 가까운 캐릭터가 그 위치로 걸어간다. 반응 중이면 무시한다.
+  function tapFloor(ws, x) {
+    if (!ws.length) return ws;
+    let best = 0;
+    ws.forEach((w, i) => { if (Math.abs(w.x - x) < Math.abs(ws[best].x - x)) best = i; });
+    const w = ws[best];
+    if (w.phase === 'react') return ws;
+    startWalk(w, x);
+    return ws;
+  }
+
+  // 지금 보여 줄 그림: 반응 중이면 현재 단계, 걷는 중이면 walk/neutral 교대, 그 밖에는 neutral
+  function currentImg(w) {
+    if (w.phase === 'react' && w.steps.length) return w.steps[0].img;
+    if (w.phase === 'walk') return w.frameOn ? 'walk' : 'neutral';
+    return 'neutral';
+  }
+
+  // 이름: 그 장소에서 만났으면 이름, 아니면 '?'
+  function nameLabel(state, placeId, id) {
+    const known = !!(state.metAt && state.metAt[placeId] && state.metAt[placeId][id]);
+    if (!known) return '?';
+    const c = C.characters.find(x => x.id === id);
+    return c ? c.name : id;
+  }
+
+  // 배경 파일: bg/{장소 id}_{day|night}.png. 게임 낮 = day, 천악계는 반대 (flipSlots)
+  function bgFor(place, slot) {
+    const flip = (C.map.flipSlots || []).includes(place.region);
+    const day = (slot === '낮') !== flip;
+    return `bg/${place.id}_${day ? 'day' : 'night'}.png`;
+  }
+
+  // SD 이미지 후보 목록 (앞에서부터 시도한다. 파일이 없으면 다음 후보로 넘어간다).
+  //  파시아 형태 → 기본 파일 → (walk만) neutral 순서.
+  function sdSrc(id, img, form) {
+    const file = C.images.sdFile.replace('{id}', id).replace('{emotion}', img);
+    const list = [];
+    if (id === 'd' && form) list.push(`${C.images.sdDir}/d_${form}_sd_${img}.png`);
+    list.push(`${C.images.sdDir}/${file}`);
+    if (img === 'walk') list.push(`${C.images.sdDir}/${C.images.sdFile.replace('{id}', id).replace('{emotion}', 'neutral')}`);
+    return { candidates: list, primary: list[0] };
+  }
+
+  // 행동 이름 (목록 버튼용). 없으면 행동 id를 그대로 쓴다.
+  function actionLabel(id) {
+    return ACTION_LABELS[id] || id;
+  }
+
+  const logic = {
+    buttonsFor, clampX, reactionMood, clickSteps, newWalker, tick,
+    pressWalker, tapFloor, currentImg, nameLabel, bgFor, sdSrc, actionLabel
+  };
+
+  // ----- 화면 -----
+  let walkers = [];        // 지금 장소에 있는 캐릭터의 걷기 상태 [{ id, x, phase, ... , form }]
+  let timer = null;
+  let handlers = {};
+
+  function startTimer() {
+    stopTimer();
+    timer = setInterval(() => {
+      walkers.forEach(w => logic.tick(w, L.tickMs, Math.random));
+      paintAll();
+    }, L.tickMs);
+  }
+
+  function stopTimer() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  // 화면에서 걷기 캐릭터 한 명의 그림, 위치, 이름을 맞춘다
+  function paintSd(w, el) {
+    const s = S.get();
+    const img = el.querySelector('img');
+    const key = logic.currentImg(w);
+    if (el.dataset.img !== key) {
+      el.dataset.img = key;
+      const list = logic.sdSrc(w.id, key, w.form).candidates;
+      let k = 0;
+      img.onerror = () => { k++; if (k < list.length) img.src = list[k]; };
+      img.src = list[0];
+    }
+    el.style.left = w.x + '%';
+    el.querySelector('.place-sd-name').textContent =
+      logic.nameLabel(s, s.visit.placeId, w.id);
+  }
+
+  function paintAll() {
+    const box = UI.$('placeSds');
+    walkers.forEach(w => {
+      const el = box.querySelector(`[data-id="${w.id}"]`);
+      if (el) paintSd(w, el);
+    });
+  }
+
+  function buildSd(w) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'place-sd';
+    el.dataset.id = w.id;
+    const name = document.createElement('span');
+    name.className = 'place-sd-name';
+    const img = document.createElement('img');
+    img.alt = '';
+    el.append(name, img);
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      walkers.forEach(x => { if (x.id === w.id) logic.pressWalker(x); });
+      paintAll();
+    });
+    return el;
+  }
+
+  function renderButtons(place, visit) {
+    const b = logic.buttonsFor(place, visit);
+    UI.$('btnPlaceTalk').hidden = !b.talk;
+    UI.$('btnPlaceSkip').hidden = !b.skip;
+    UI.$('btnPlaceAct').hidden = !b.act;
+    if (!b.act) UI.$('placeActList').hidden = true;
+  }
+
+  function renderActList(place) {
+    const list = UI.$('placeActList');
+    list.innerHTML = '';
+    place.actions.forEach(id => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn';
+      btn.textContent = logic.actionLabel(id);
+      btn.addEventListener('click', () => {
+        // 5단계: 행동 기능은 7·8단계에서 붙는다. 지금은 안내만 하고 행동 기록은 남기지 않는다.
+        UI.toast('준비 중인 행동입니다.');
+      });
+      list.appendChild(btn);
+    });
+    list.hidden = true;
+  }
+
+  // 장소 화면을 연다. 방문 기록(visit)이 없으면 열지 않고 false를 돌려준다.
+  function enter() {
+    const s = S.get();
+    const visit = s.visit;
+    const place = visit ? P.byId(visit.placeId) : null;
+    if (!place) return false;
+
+    UI.showScreen('place');
+    UI.$('placeHead').textContent = `Day ${s.day} · ${s.slot} ${s.slot === '낮' ? '☀' : '☾'}`;
+    UI.$('placeBgName').textContent = place.name;
+    UI.$('placeDesc').textContent = place.desc;
+
+    // 배경: 그림이 없으면 단색 배경과 장소 이름을 보여 준다
+    const bg = UI.$('placeBg');
+    bg.classList.remove('no-img');
+    bg.querySelectorAll('img').forEach(x => x.remove());
+    const img = document.createElement('img');
+    img.alt = '';
+    img.onerror = () => { img.remove(); bg.classList.add('no-img'); };
+    img.src = logic.bgFor(place, s.slot);
+    bg.prepend(img);
+
+    // 걷는 캐릭터: 이번 방문의 출현 인원 중 대화 캐릭터(SD가 있는 캐릭터)만
+    const ids = G.WorldMap.talkersOf(visit);
+    const n = ids.length;
+    walkers = ids.map((id, i) => {
+      const m = visit.members.find(x => x.id === id);
+      const w = logic.newWalker(id, 100 * (i + 1) / (n + 1), s.affection[id]);
+      w.form = m ? m.form : null;
+      return w;
+    });
+    const box = UI.$('placeSds');
+    box.innerHTML = '';
+    walkers.forEach(w => box.appendChild(buildSd(w)));
+    paintAll();
+
+    renderButtons(place, visit);
+    renderActList(place);
+    startTimer();
+    return true;
+  }
+
+  // 장소 화면을 떠난다 (대화 시작, 시간 보내기, 홈으로 갈 때). 걷기 타이머를 멈춘다.
+  function leave() {
+    stopTimer();
+    walkers = [];
+    const box = UI.$('placeSds');
+    if (box) box.innerHTML = '';
+  }
+
+  // 바닥을 누르면 가장 가까운 캐릭터가 그 위치로 걸어간다
+  function bindFloor() {
+    UI.$('placeFloor').addEventListener('click', e => {
+      const rect = UI.$('placeFloor').getBoundingClientRect();
+      if (!rect.width) return;
+      const x = (e.clientX - rect.left) / rect.width * 100;
+      walkers = logic.tapFloor(walkers, x);
+      paintAll();
+    });
+  }
+
+  function init(h) {
+    handlers = h || {};
+    bindFloor();
+    UI.$('btnPlaceTalk').addEventListener('click', () => { leave(); if (handlers.onTalk) handlers.onTalk(); });
+    UI.$('btnPlaceSkip').addEventListener('click', () => { leave(); if (handlers.onSkip) handlers.onSkip(); });
+    UI.$('btnPlaceAct').addEventListener('click', () => {
+      const list = UI.$('placeActList');
+      list.hidden = !list.hidden;
+    });
+    UI.$('btnPlaceLog').addEventListener('click', () => handlers.onLog && handlers.onLog());
+    UI.$('btnPlaceSave').addEventListener('click', () => handlers.onSave && handlers.onSave());
+    UI.$('btnPlaceLoad').addEventListener('click', () => handlers.onLoad && handlers.onLoad());
+    UI.$('btnPlaceProfile').addEventListener('click', () => handlers.onProfile && handlers.onProfile());
+    UI.$('btnPlaceSettings').addEventListener('click', () => handlers.onSettings && handlers.onSettings());
+  }
+
+  G.Place = { logic, enter, leave, init };
+})(window.Game);

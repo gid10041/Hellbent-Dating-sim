@@ -56,12 +56,15 @@
   }
 
   function goHome() {
+    G.Place.leave();
     renderHome();
     UI.showScreen('home');
     // 하루 마감이 끝나지 않은 채 멈췄다면(새로고침 등) 홈에서 이어받는다
     if (S.get().phase !== 'playing') { G.Day.resume(goHome); return; }
     // 끝내지 않은 대화가 있으면 이어하기 창을 띄운다
-    if (S.get().partnerId) showResume();
+    if (S.get().partnerId) { showResume(); return; }
+    // 장소를 정했는데 대화를 시작하지 않은 채 멈췄다면 장소 화면으로 돌아간다
+    if (S.get().visit) G.Place.enter();
   }
 
   // 한국어 받침에 따라 '와/과'
@@ -82,21 +85,28 @@
     $('resumeModal').hidden = true;
   }
 
-  // 여기로 가기: 출현 판정 → 이번 시간대의 방문 기록 저장 → 아무도 없으면 시간 보내기, 있으면 대화
+  // 여기로 가기: 출현 판정 → 이번 시간대의 방문 기록 저장 → 장소 화면 (대화하기 / 시간 보내기 / 행동은 장소 화면에서)
   function goPlace(placeId) {
     const res = G.WorldMap.choose(placeId, S.get());
     if (!res.ok) { UI.toast(res.reason, 2600); return; }
     S.update(d => { d.visit = res.visit; });
-    const ids = G.WorldMap.talkersOf(res.visit);
-    if (!ids.length) { skipSlot(); return; }
-    startTalk(ids[0], ids.slice(1));
+    G.Place.enter();
   }
 
-  // 대화 없이 이번 시간대를 넘긴다 (5단계에서 장소 화면의 '시간 보내기' 버튼으로 옮긴다)
+  // 대화 없이 이번 시간대를 넘긴다 (요약 없음). 장소 화면의 '시간 보내기'에서 부른다.
   function skipSlot() {
+    G.Place.leave();
     G.Day.commit(null);
-    UI.toast('아무도 없어서 시간을 보냈습니다.');
+    UI.toast(`Day ${S.get().day} ${S.get().slot}이 시작되었습니다.`);
     goHome();
+  }
+
+  // 장소 화면의 '대화하기': 방문한 출현 인원과 대화를 시작한다. 시작한 뒤로는 행동을 할 수 없다.
+  function talkFromPlace() {
+    const ids = G.WorldMap.talkersOf(S.get().visit);
+    if (!ids.length) return;
+    S.update(d => { d.visit.talkStarted = true; });
+    startTalk(ids[0], ids.slice(1));
   }
 
   function startTalk(id, others) {
@@ -189,6 +199,15 @@
     G.Chat.init();
     G.Day.init();
     G.Log.init();
+    G.Place.init({
+      onTalk: talkFromPlace,
+      onSkip: skipSlot,
+      onLog: () => G.Log.open(),
+      onSave: () => G.Slots.open({ mode: 'save' }),
+      onLoad: () => G.Slots.open({ mode: 'load', onLoaded: goHome }),
+      onProfile: () => G.Profile.open('edit', { onDone: goHome, onCancel: goHome }),
+      onSettings: () => openSettings({ fromHome: true })
+    });
     bind();
     goTitle();
   });
