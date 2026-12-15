@@ -49,6 +49,17 @@
       <input type="number" name="age" min="1" max="120" placeholder="예: 25">
     </label>
 
+    <fieldset class="field">
+      <legend>종족 (필수)</legend>
+      <div class="race-row">
+        <div class="chips" id="raceChips"></div>
+        <div class="half-kinds" id="halfKinds" hidden>
+          <div class="chips kind-chips" id="kindChips"></div>
+          <p class="hint" id="creatureHint" hidden>당신에게 동물적 특징이 섞입니다.</p>
+        </div>
+      </div>
+    </fieldset>
+
     <p class="hint">성격과 말투는 선택지를 고를 때 반영됩니다. 선택하지 않으면 기본값(다정함, 존댓말)이 적용됩니다.</p>
 
     <fieldset class="field">
@@ -73,7 +84,7 @@
 
     <label class="field">
       <span>자기소개 / 배경 설정 (선택)</span>
-      <textarea name="intro" rows="4" placeholder="직업, 현재 상황, 캐릭터들과의 관계 등을 자유롭게 적어 주세요."></textarea>
+      <textarea name="intro" rows="4" placeholder="직업, 현재 상황, 캐릭터들과의 관계, 혼혈일 시 나타나는 동물적 특징 등을 자유롭게 적어 주세요."></textarea>
     </label>
 
     <p class="error" id="profileError" hidden></p>
@@ -165,7 +176,7 @@
   </header>
   <div class="place-body">
     <h1 class="home-day" id="placeHead"></h1>
-    <div class="place-stage">
+    <div class="place-stage" id="placeStage">
       <div class="place-bg" id="placeBg"><span class="place-bg-name" id="placeBgName"></span></div>
       <div class="place-floor" id="placeFloor"></div>
       <div class="place-sds" id="placeSds"></div>
