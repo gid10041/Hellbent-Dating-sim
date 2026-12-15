@@ -29,9 +29,11 @@ check('every place has a map position inside the board', P.all().every(p => p.po
   const ms = M.membersOf(P.byId('concert_hall'), s);
   check('members: concert hall at 낮 lists 듀크, 레이시', ms.map(m => m.id).join() === 'c,b');
   check('members: not met → name hidden as ?', ms.every(m => m.label === '?' && m.known === false));
-  const s2 = st({ slot: '낮', met: { c: true } });
+  const s2 = st({ slot: '낮', metAt: { concert_hall: { c: true } } });
   const ms2 = M.membersOf(P.byId('concert_hall'), s2);
-  check('members: met 듀크 shows name, 레이시 still ?', ms2[0].label === '듀크' && ms2[1].label === '?');
+  check('members: met 듀크 at this place shows name, 레이시 still ?', ms2[0].label === '듀크' && ms2[1].label === '?');
+  const s3 = st({ slot: '낮', metAt: { library: { c: true } } });
+  check('members: met 듀크 at another place does NOT unlock here', M.membersOf(P.byId('concert_hall'), s3)[0].label === '?');
 }
 check('members: 허름한 집 at night is empty (아무도 없음)', M.membersOf(P.byId('shabby_house'), st({ slot: '밤' })).length === 0);
 check('members: 골목길 hides 테르티우스 while locked', M.membersOf(P.byId('alley'), st({ slot: '낮' })).length === 0);
@@ -90,9 +92,11 @@ check('talkers: empty visit → nobody (skip)', M.talkersOf({ members: [] }).len
   const S2 = GG.State;
   S2.update(d => { d.day = 1; d.slot = '낮'; });
   GG.Chat.init();
+  S2.update(d => { d.visit = { placeId: 'bar', day: 1, slot: '낮', members: [] }; });
   GG.Chat.start('b', { participants: ['a'] });
-  check('met: participants are recorded when the talk starts', S2.get().met.b === true && S2.get().met.a === true);
-  check('met: characters not in the talk stay unknown', !S2.get().met.c);
+  check('met: participants are recorded at the visited place', S2.get().metAt.bar.b === true && S2.get().metAt.bar.a === true);
+  check('met: characters not in the talk stay unknown', !(S2.get().metAt.bar || {}).c);
+  check('met: nothing recorded for other places', S2.get().metAt.library === undefined);
 }
 
 // ----- 7) 시간대가 끝나면 방문 기록이 비워진다 (day.js) -----
