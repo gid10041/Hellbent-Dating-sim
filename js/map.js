@@ -127,11 +127,14 @@ window.Game = window.Game || {};
   // 데스크탑 말풍선 위치 (맵 칸 안에 머물도록).
   //  bw, bh: 맵 칸 크기, w, h: 말풍선 크기, gap: 점과 말풍선 사이 간격
   //  위쪽 공간이 모자라면 점 아래에 놓고, 좌우는 칸 밖으로 나가지 않게 민다.
-  function bubbleLayout(pos, bw, bh, w, h, gap = 18) {
+  //  sideZone: 좌우 화살표 영역. 말풍선은 이 안쪽으로만 놓인다.
+  function bubbleLayout(pos, bw, bh, w, h, gap = 18, sideZone = 0) {
     const pad = 8;
     const px = pos.x / 100 * bw;
     const py = pos.y / 100 * bh;
-    const left = Math.min(Math.max(px - w / 2, pad), Math.max(pad, bw - w - pad));
+    const minL = Math.max(pad, sideZone);
+    const maxL = Math.max(minL, bw - w - Math.max(pad, sideZone));
+    const left = Math.min(Math.max(px - w / 2, minL), maxL);
     let top = py - gap - h;
     let below = false;
     if (top < pad) {
@@ -191,7 +194,7 @@ window.Game = window.Game || {};
     // 데스크탑: 점 위(공간이 모자라면 아래)에 맵 칸 안으로 맞춰 놓는다. 모바일: 위치를 비우고 아래 칸에 둔다.
     if (isDesktop()) {
       const board = UI.$('mapBoard');
-      const at = bubbleLayout(shown.pos, board.clientWidth, board.clientHeight, box.offsetWidth, box.offsetHeight);
+      const at = bubbleLayout(shown.pos, board.clientWidth, board.clientHeight, box.offsetWidth, box.offsetHeight, 18, C.map.arrowZone);
       box.style.left = at.left + 'px';
       box.style.top = at.top + 'px';
       box.classList.toggle('below', at.below);
@@ -226,16 +229,22 @@ window.Game = window.Game || {};
   }
 
   // 동작 실행 (타이머로 단계를 넘긴다)
+  // 페이드 대상: 데스크탑은 말풍선까지 포함한 지도 칸(mapWrap), 모바일은 맵 그림(mapBoard)만. 아래 정보 칸은 그대로 둔다.
+  function fadeEl() {
+    return isDesktop() ? UI.$('mapWrap') : UI.$('mapBoard');
+  }
+
   function runNav(action) {
     const wrap = UI.$('mapWrap');
     clearTimeout(navTimer);
     if (action === 'out') {
       wrap.classList.add('busy');
-      wrap.style.opacity = '0';
+      fadeEl().style.opacity = '0';
       navTimer = setTimeout(() => runNav(navSwapDone(nav)), C.map.fadeMs);
     } else if (action === 'in') {
       render();
-      wrap.style.opacity = '1';
+      UI.$('mapWrap').style.opacity = '1';
+      UI.$('mapBoard').style.opacity = '1';
       navTimer = setTimeout(() => runNav(navInDone(nav)), C.map.fadeMs);
     } else {
       wrap.classList.remove('busy');
@@ -255,6 +264,7 @@ window.Game = window.Game || {};
     onChoose = chooseCb;
     // 이동 페이드 시간은 설정값(config.map.fadeMs)과 같게 맞춘다
     UI.$('mapWrap').style.transition = `opacity ${C.map.fadeMs}ms ease`;
+    UI.$('mapBoard').style.transition = `opacity ${C.map.fadeMs}ms ease`;
     UI.$('btnMapPrev').addEventListener('click', () => move(-1));
     UI.$('btnMapNext').addEventListener('click', () => move(1));
     UI.$('mapPins').addEventListener('click', e => {

@@ -117,6 +117,7 @@ window.Game = window.Game || {};
     map: {
       views: ['천상계', '림보', '천악계'],
       fadeMs: 500,   // 지도 이동: 페이드아웃 500ms → 페이드인 500ms (총 1초)
+      arrowZone: 60,  // 데스크탑 말풍선이 피할 좌우 화살표 영역 (px)
       images: {
         '천상계': { day: 'map/heaven_day.png', night: 'map/heaven_night.png' },
         '림보': 'map/limbo.png',
