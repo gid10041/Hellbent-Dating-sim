@@ -12,7 +12,7 @@ window.Game = window.Game || {};
   let getTraits = () => [];
   let getSpeech = () => [];
   let getRaceLabel = () => [];   // 종족 칩 (하나)
-  let getKindLabel = () => [];   // 혼혈 구성 칩 (정확히 2개)
+  let getKindIds = () => [];     // 혼혈 구성 칸 (정확히 2개)
   let lastRace = null;           // 종족 칩이 바뀌었는지 확인용
 
   const fld = name => $('profileForm').querySelector(`[name="${name}"]`);
@@ -49,7 +49,7 @@ window.Game = window.Game || {};
     const speech = getSpeech()[0] || '';
     const race = cleanRace(
       idOf(C.raceLabels, getRaceLabel()[0]),
-      getKindLabel().map(l => idOf(C.halfKindLabels, l)).filter(Boolean)
+      getKindIds()
     );
     return {
       name: fld('name').value.trim(),
@@ -64,17 +64,45 @@ window.Game = window.Game || {};
     };
   }
 
-  // 혼혈 구성 칩 (정확히 2개). 인간(크리처)을 고르면 안내 문구를 보인다.
+  // 혼혈 구성 칸 (정확히 2개). 칸마다 버튼 하나. 인간(크리처) 칸에만 안내 문구를 버튼 아래 가운데에 텍스트로 붙인다.
   function renderKinds(values) {
-    getKindLabel = UI.chips($('kindChips'), Object.values(C.halfKindLabels), {
-      multi: true,
-      max: 2,
-      value: values.map(id => C.halfKindLabels[id]),
-      onFull: () => UI.toast('구성은 2가지까지만 고를 수 있어요.'),
-      onChange: list => { $('creatureHint').hidden = !list.includes(C.halfKindLabels.creature); }
+    const box = $('kindChips');
+    box.innerHTML = '';
+    const picked = new Set(values);
+    const showCount = () => { $('kindCount').textContent = `${picked.size}/2`; };
+    Object.keys(C.halfKindLabels).forEach(id => {
+      const col = document.createElement('div');
+      col.className = 'kind-col';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (picked.has(id) ? ' on' : '');
+      b.textContent = C.halfKindLabels[id];
+      col.appendChild(b);
+      let note = null;
+      if (id === 'creature') {
+        note = document.createElement('p');
+        note.className = 'kind-note';
+        note.textContent = C.halfKindHint;
+        note.hidden = !picked.has(id);
+        col.appendChild(note);
+      }
+      b.addEventListener('click', () => {
+        if (picked.has(id)) {
+          picked.delete(id);
+        } else if (picked.size >= 2) {
+          UI.toast('구성은 2가지까지만 고를 수 있어요.');
+          return;
+        } else {
+          picked.add(id);
+        }
+        b.classList.toggle('on', picked.has(id));
+        if (note) note.hidden = !picked.has(id);
+        showCount();
+      });
+      box.appendChild(col);
     });
-    $('creatureHint').textContent = C.halfKindHint;
-    $('creatureHint').hidden = !values.includes('creature');
+    showCount();
+    getKindIds = () => [...picked];
   }
 
   // 종족 칩. 혼혈을 고르면 구성 칩을 옆에 띄운다. 다른 종족을 고르면 구성은 비운다.
