@@ -9,6 +9,14 @@ window.Game = window.Game || {};
 
   const EMOTIONS = ['neutral', 'happy', 'sad', 'angry', 'surprised', 'embarrassed', 'thinking'];
 
+  // 종족 글자: 천사 / 악마 / 혼혈 (천사, 인간(크리처)). 없으면 ''.
+  function raceText(p) {
+    if (!p.race || !C.raceLabels[p.race]) return '';
+    if (p.race !== 'half') return C.raceLabels[p.race];
+    const kinds = (p.halfKinds || []).map(k => C.halfKindLabels[k]).filter(Boolean);
+    return `혼혈${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
+  }
+
   // 플레이어 프로필 요약 (선택지 성격·말투 반영, 배경 설정의 관계 정보 참고용)
   function playerInfo() {
     const p = S.get().profile || {};
@@ -19,6 +27,7 @@ window.Game = window.Game || {};
       p.age ? `나이: ${p.age}` : '',
       `성격: ${traits.join(', ')}`,
       `말투: ${speech}`,
+      raceText(p) ? `종족: ${raceText(p)}` : '',
       p.likes ? `좋아하는 것: ${p.likes}` : '',
       p.dislikes ? `싫어하는 것: ${p.dislikes}` : '',
       p.intro ? `자기소개 / 배경: ${p.intro}` : ''

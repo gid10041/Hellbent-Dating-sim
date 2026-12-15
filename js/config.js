@@ -158,6 +158,8 @@ window.Game = window.Game || {};
       pauseMs: 1000,                  // 클릭 반응 뒤 neutral로 대기하는 시간 (ms)
       clickExtraMs: 1000,             // 호감도 추가 반응 표정을 보이는 시간 (ms)
       walkFrameMs: 1000,              // 걸을 때 walk ↔ neutral 그림 교대 간격 (ms)
+      hopPx: 8,                       // 걸음 교대 때 뛰는 높이 (px)
+      hopMs: 400,                     // 뛰는 시간 (ms)
       tickMs: 50                      // 갱신 간격 (ms)
     },
 
@@ -170,6 +172,17 @@ window.Game = window.Game || {};
     },
 
     // 플레이어 프로필 선택지와 기본값 (미선택 시 적용)
+    // 종족 (프로필). 혼혈은 구성 2개를 고른다.
+    raceLabels: { angel: '천사', demon: '악마', half: '혼혈' },
+    halfKindLabels: { angel: '천사', demon: '악마', creature: '인간(크리처)' },
+    halfKindHint: '당신에게 동물적 특징이 섞입니다.',
+    // 종족별 시작 호감도 (천사 / 악마 / 혼혈). 표에 없는 캐릭터와 종족 미입력은 affection.start.
+    raceAffection: {
+      d: { angel: 30, demon: 30, half: 40 },  // 파시아
+      c: { angel: 20, demon: 30, half: 30 },  // 듀크
+      b: { angel: 25, demon: 30, half: 30 },  // 레이시
+      a: { angel: 20, demon: 30, half: 40 }   // 미윤
+    },
     profileOptions: {
       traits: ['다정함', '장난기', '진지함', '털털함', '능글맞음', '조용함', '무뚝뚝함', '활발함'],
       speech: ['존댓말', '반말']

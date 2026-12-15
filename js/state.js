@@ -179,6 +179,18 @@ window.Game = window.Game || {};
   let current = createState();
   const subscribers = [];
 
+  // 종족에 따른 시작 호감도 (신규 게임의 프로필을 저장할 때 한 번 적용). 종족이 없으면 기본값을 그대로 둔다.
+  function applyRaceStart(s) {
+    const race = s.profile && s.profile.race;
+    C.characters.forEach(ch => {
+      const row = C.raceAffection[ch.id] || {};
+      const v = race && row[race] != null ? row[race] : C.affection.start;
+      s.affection[ch.id] = v;
+      s.affectionDayStart[ch.id] = v;
+    });
+    return s;
+  }
+
   G.State = {
     get() { return current; },
 
@@ -199,6 +211,7 @@ window.Game = window.Game || {};
     subscribe(fn) { subscribers.push(fn); },
 
     createState,
+    applyRaceStart,
     emptyMemory,
     isValid,
     clamp,

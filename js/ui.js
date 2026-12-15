@@ -41,8 +41,10 @@ window.Game = window.Game || {};
 
   // 칩 버튼 그룹을 그리고, 현재 선택값을 돌려주는 함수를 반환
   // options: 문자열 배열 / opts: { multi: boolean, value: 선택된 값 배열 }
+  // 선택지 칩. opts: { multi, value, max(다중일 때 최대 개수), onChange(list), onFull() }
   function chips(container, options, opts = {}) {
     const multi = !!opts.multi;
+    const max = opts.max || Infinity;
     const selected = new Set(opts.value || []);
     container.innerHTML = '';
     options.forEach(opt => {
@@ -52,15 +54,22 @@ window.Game = window.Game || {};
       b.textContent = opt;
       b.addEventListener('click', () => {
         if (multi) {
-          if (selected.has(opt)) selected.delete(opt);
-          else selected.add(opt);
-          b.classList.toggle('on');
+          if (selected.has(opt)) {
+            selected.delete(opt);
+          } else if (selected.size >= max) {
+            if (opts.onFull) opts.onFull();
+            return;
+          } else {
+            selected.add(opt);
+          }
+          b.classList.toggle('on', selected.has(opt));
         } else {
           selected.clear();
           selected.add(opt);
           container.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
           b.classList.add('on');
         }
+        if (opts.onChange) opts.onChange([...selected]);
       });
       container.appendChild(b);
     });
