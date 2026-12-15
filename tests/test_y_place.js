@@ -116,11 +116,13 @@ check('name: unknown before meeting here → ?', L.nameLabel(S.createState(), 'b
 check('name: known at the place where met', L.nameLabel({ metAt: { bar: { b: true } } }, 'bar', 'b') === '레이시');
 check('name: meeting elsewhere does not reveal it here', L.nameLabel({ metAt: { small_lake: { b: true } } }, 'bar', 'b') === '?');
 
-// ----- 6) 배경 파일 (천악계는 게임 낮에 밤 그림) -----
-check('bg: 천상계 낮 → day', L.bgFor(P.byId('market'), '낮') === 'bg/market_day.png');
-check('bg: 천상계 밤 → night', L.bgFor(P.byId('market'), '밤') === 'bg/market_night.png');
-check('bg: 천악계 낮 → night (flipSlots)', L.bgFor(bar, '낮') === 'bg/bar_night.png');
-check('bg: 천악계 밤 → day (flipSlots)', L.bgFor(bar, '밤') === 'bg/bar_day.png');
+// ----- 6) 배경 파일 (하늘·바닥 × 데스크탑·모바일, 천악계는 게임 낮에 밤 그림) -----
+check('bg: 천상계 낮 데스크탑 하늘', L.bgFor(P.byId('market'), '낮', 'sky', 'desktop') === 'bg/market_day_desktop_sky.png');
+check('bg: 천상계 밤 모바일 바닥', L.bgFor(P.byId('market'), '밤', 'floor', 'mobile') === 'bg/market_night_mobile_floor.png');
+check('bg: 천악계 낮 → night (flipSlots)', L.bgFor(bar, '낮', 'sky', 'desktop') === 'bg/bar_night_desktop_sky.png');
+check('bg: 천악계 밤 → day (flipSlots)', L.bgFor(bar, '밤', 'floor', 'mobile') === 'bg/bar_day_mobile_floor.png');
+check('bg: 림보 장소도 같은 규칙', L.bgFor(P.byId('dark_forest'), '낮', 'sky', 'desktop') === 'bg/dark_forest_day_desktop_sky.png');
+check('bg: 기본값은 데스크탑 하늘', L.bgFor(P.byId('market'), '낮') === 'bg/market_day_desktop_sky.png');
 
 // ----- 7) SD 파일 경로 -----
 check('sd: normal file for the default face', L.sdSrc('a', 'neutral').primary === 'sd/a_sd_neutral.png' && L.sdSrc('a', 'neutral').candidates.length === 1);
@@ -235,6 +237,8 @@ check('config: pop time and height are set', C.place.popMs > 0 && C.place.popPx 
   check('css: pop animation exists (up, then back)', css.includes('@keyframes placePop') && css.includes('translate: 0 calc(var(--pop-px'));
   const html = fs.readFileSync('index.html', 'utf8');
   check('html: place stage has an id for the hop variables', html.includes('id="placeStage"'));
+  check('html: floor layer sits above the SD layer', html.includes('id="placeFg"') && html.indexOf('id="placeFg"') > html.indexOf('id="placeSds"'));
+  check('css: sky is behind the SD (z 0 < 1) and floor in front (z 2)', css.includes('.place-sds { position: absolute; inset: 0; pointer-events: none; z-index: 1; }') && css.includes('.place-fg { position: absolute; inset: 0; pointer-events: none; z-index: 2; }'));
 }
 
 // ----- 8) 흐름 연결 (main.js와 장소 화면) -----
