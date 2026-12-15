@@ -188,3 +188,9 @@
   font-weight: 400;
   margin-top: 4px;
 }
+
+/* 종족 (프로필) */
+.race-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
+.half-kinds { display: flex; flex-direction: column; gap: 6px; }
+.half-kinds[hidden] { display: none; }
+.kind-chips .chip { padding: 6px 12px; font-size: 13px; }
