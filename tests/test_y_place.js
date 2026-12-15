@@ -90,8 +90,9 @@ check('click steps: high value adds a happy extra step', L.clickSteps(90)[1].img
   w.phase = 'walk'; w.target = 80;
   L.pressWalker(w);
   check('press while walking: stops and starts reacting', w.phase === 'react' && w.target === null && L.currentImg(w) === 'click');
+  w.stepLeft = 5;
   L.pressWalker(w);
-  check('press during reaction: ignored (steps unchanged)', w.steps.length === 1 && w.phase === 'react');
+  check('press during reaction: restarts the click count from 1 second', w.steps.length === 1 && w.stepLeft === C.images.sdClickMs && w.phase === 'react');
   // 클릭 이미지 시간이 끝나면 (호감도 중간값이라 추가 반응 없음) 쉬기로 넘어간다
   L.tick(w, C.images.sdClickMs + 1, fixed(0));
   check('react: after the click image it pauses on neutral', w.phase === 'pause' && L.currentImg(w) === 'neutral');
@@ -196,11 +197,33 @@ check('config: hop and walk swap share the 0.7 second rhythm', C.place.hopMs ===
   L.pressWalker(w);
   check('squash: a press starts a new squash', w.pressSeq === before + 1 && L.pressed(w));
   L.pressWalker(w);
-  check('squash: a press during the reaction is ignored (no restart)', w.pressSeq === before + 1);
+  check('squash: a press during the reaction restarts the squash', w.pressSeq === before + 2 && L.pressed(w));
   L.tick(w, C.images.sdClickMs + 1, fixed(0));
   check('squash: only the reaction phase is pressed', !L.pressed(w));
 }
 check('config: squash time is set', C.place.squashMs > 0);
+
+// ----- 7-6) 연속 클릭과 감정 그림 뿅 -----
+{
+  const w = L.newWalker('a', 40, 5);           // 낮은 호감도 → 추가 반응 angry
+  L.pressWalker(w);
+  const pop0 = w.popSeq;
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));  // click 끝 → angry 그림
+  check('pop: the emotion face appearing counts one pop', w.popSeq === pop0 + 1 && L.currentImg(w) === 'angry');
+  L.tick(w, 100, fixed(0));
+  check('pop: staying on the same face does not pop again', w.popSeq === pop0 + 1);
+  L.pressWalker(w);
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('pop: a repeat press pops the face again', w.popSeq === pop0 + 2);
+}
+{
+  const w = L.newWalker('b', 40, 40);          // 중간 호감도 → 추가 반응 없음
+  L.pressWalker(w);
+  const pop0 = w.popSeq;
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('pop: no extra face means no pop', w.popSeq === pop0);
+}
+check('config: pop time and height are set', C.place.popMs > 0 && C.place.popPx > 0);
 
 // ----- 7-4) 배경 비율 (데스크탑 16:10)과 그림 크기 -----
 {
@@ -208,7 +231,8 @@ check('config: squash time is set', C.place.squashMs > 0);
   check('css: desktop stage uses the map ratio 16 / 10', css.includes('aspect-ratio: 16 / 10'));
   check('css: mobile keeps the stage fill (no ratio on small screens)', css.indexOf('aspect-ratio: 16 / 10') < css.indexOf('@media (max-width: 699px)'));
   check('css: hop animation and reduced-motion guard exist', css.includes('@keyframes placeHop') && css.includes('prefers-reduced-motion'));
-  check('css: squash animation exists and is turned off by reduced motion', css.includes('@keyframes placeSquash') && css.includes('img.hop, .place-sd img.squash'));
+  check('css: squash animation exists and is turned off by reduced motion', css.includes('@keyframes placeSquash') && css.includes('img.hop, .place-sd img.squash, .place-sd img.pop'));
+  check('css: pop animation exists (up, then back)', css.includes('@keyframes placePop') && css.includes('translate: 0 calc(var(--pop-px'));
   const html = fs.readFileSync('index.html', 'utf8');
   check('html: place stage has an id for the hop variables', html.includes('id="placeStage"'));
 }
