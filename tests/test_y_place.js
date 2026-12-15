@@ -1,0 +1,181 @@
+// 5단계: 장소 화면 로직 (화면 없이 검사). 버튼 규칙, 걷기, 클릭 반응, 이름 공개, 배경, 흐름 연결.
+const fs = require('fs'), vm = require('vm');
+let ok = 0;
+const check = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (cond) ok++; };
+
+const ctx = { window: {}, console, document: {} };
+vm.createContext(ctx);
+for (const f of ['config.js', 'state.js', 'places.js', 'map.js', 'place.js']) vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
+const G = ctx.window.Game, S = G.State, P = G.Places, C = G.CONFIG, L = G.Place.logic;
+const fixed = r => () => r;
+const bar = P.byId('bar'), hut = P.byId('shabby_house'), lake = P.byId('small_lake');
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+// ----- 1) 하단 버튼 규칙 -----
+check('buttons: 인원 있음, 시작 전 → 대화하기 + 시간 보내기', (() => {
+  const b = L.buttonsFor(bar, { placeId: 'bar', members: [{ id: 'b' }], talkStarted: false });
+  return b.talk && b.skip;
+})());
+check('buttons: 인원 없음 → 시간 보내기만 (대화하기 없음)', (() => {
+  const b = L.buttonsFor(hut, { placeId: 'shabby_house', members: [] });
+  return !b.talk && b.skip && !b.act;
+})());
+check('buttons: 행동 가능 장소 → 행동 함께 표시', L.buttonsFor(lake, { members: [{ id: 'a' }] }).act === true);
+check('buttons: 행동 불가 장소(콘서트홀) → 행동 없음', L.buttonsFor(P.byId('concert_hall'), { members: [{ id: 'c' }] }).act === false);
+check('buttons: 대화를 시작하면 행동과 시간 보내기 숨김', (() => {
+  const b = L.buttonsFor(lake, { members: [{ id: 'a' }], talkStarted: true });
+  return !b.act && !b.skip && !b.talk;
+})());
+check('buttons: 행동을 한 뒤에는 행동 숨김 (대화하기와 시간 보내기는 남음)', (() => {
+  const b = L.buttonsFor(lake, { members: [{ id: 'a' }], actionUsed: true });
+  return !b.act && b.talk && b.skip;
+})());
+
+// ----- 2) 걷기 범위와 쉬기 -----
+check('clampX: 바닥 밖으로 나가지 않는다', L.clampX(-50) === C.place.floorMin && L.clampX(500) === C.place.floorMax && L.clampX(40) === 40);
+
+{
+  const rng = fixed(0.5);
+  const w = L.newWalker('a', 50, 30);
+  check('walker: starts resting at its place', w.phase === 'rest' && w.x === 50);
+  L.tick(w, 10, rng);
+  check('walker: picks a target inside the floor once rest ends', w.phase === 'walk' && w.target >= C.place.floorMin && w.target <= C.place.floorMax);
+  let escaped = false;
+  for (let i = 0; i < 4000; i++) {
+    L.tick(w, C.place.tickMs, () => Math.random());
+    if (w.x < C.place.floorMin - 1e-9 || w.x > C.place.floorMax + 1e-9) escaped = true;
+  }
+  check('walker: over a long wander it never leaves the floor', !escaped);
+}
+{
+  const w = L.newWalker('b', 10, 30);
+  w.phase = 'walk'; w.target = 10.5;
+  L.tick(w, 1000, fixed(0));
+  check('walker: arrives exactly at the target and then rests', w.x === 10.5 && w.phase === 'rest' && w.restLeft >= C.place.restMin);
+}
+
+// ----- 3) 바닥 탭: 가장 가까운 캐릭터가 걸어간다 -----
+{
+  const ws = [L.newWalker('a', 20, 30), L.newWalker('c', 70, 30)];
+  L.tapFloor(ws, 60);
+  check('floor tap: the nearest walker goes there', ws[1].phase === 'walk' && near(ws[1].target, 60) && ws[0].phase === 'rest');
+  L.tapFloor(ws, 200);
+  check('floor tap: target is clamped to the floor', ws[1].target === C.place.floorMax);
+}
+{
+  const ws = [L.newWalker('a', 50, 30)];
+  L.pressWalker(ws[0]);
+  L.tapFloor(ws, 10);
+  check('floor tap: ignored while the walker is reacting', ws[0].phase === 'react' && ws[0].target === null);
+}
+
+// ----- 4) 클릭 반응 -----
+check('mood: value at or below angryMax → angry', L.reactionMood(C.mood.angryMax) === 'angry');
+check('mood: just above angryMax → none', L.reactionMood(C.mood.angryMax + 1) === null);
+check('mood: value at or above happyMin → happy', L.reactionMood(C.mood.happyMin) === 'happy');
+check('mood: just below happyMin → none', L.reactionMood(C.mood.happyMin - 1) === null);
+
+check('click steps: middle value has only the click image', (() => {
+  const s = L.clickSteps(40);
+  return s.length === 1 && s[0].img === 'click' && s[0].ms === C.images.sdClickMs;
+})());
+check('click steps: low value adds an angry extra step', (() => {
+  const s = L.clickSteps(10);
+  return s.length === 2 && s[1].img === 'angry' && s[1].ms === C.place.clickExtraMs;
+})());
+check('click steps: high value adds a happy extra step', L.clickSteps(90)[1].img === 'happy');
+
+{
+  const w = L.newWalker('c', 40, 40);
+  w.phase = 'walk'; w.target = 80;
+  L.pressWalker(w);
+  check('press while walking: stops and starts reacting', w.phase === 'react' && w.target === null && L.currentImg(w) === 'click');
+  L.pressWalker(w);
+  check('press during reaction: ignored (steps unchanged)', w.steps.length === 1 && w.phase === 'react');
+  // 클릭 이미지 시간이 끝나면 (호감도 중간값이라 추가 반응 없음) 쉬기로 넘어간다
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('react: after the click image it pauses on neutral', w.phase === 'pause' && L.currentImg(w) === 'neutral');
+  L.tick(w, C.place.pauseMs + 1, fixed(0));
+  check('react: after the pause it resumes wandering (rest → walk)', w.phase === 'rest' && w.restLeft === 0);
+  L.tick(w, C.place.tickMs, fixed(0.3));
+  check('react: wandering resumes with a new target', w.phase === 'walk' && w.target !== null);
+}
+{
+  // 호감도 추가 반응: click → 추가 표정 → neutral → 대기 → 재개
+  const w = L.newWalker('a', 40, 5);
+  L.pressWalker(w);
+  L.tick(w, C.images.sdClickMs + 1, fixed(0));
+  check('extra reaction: after click the angry face shows', w.phase === 'react' && L.currentImg(w) === 'angry');
+  L.tick(w, C.place.clickExtraMs + 1, fixed(0));
+  check('extra reaction: after the angry face it pauses on neutral', w.phase === 'pause' && L.currentImg(w) === 'neutral');
+}
+
+// ----- 5) 이름 공개 (그 장소에서 만났을 때만) -----
+check('name: unknown before meeting here → ?', L.nameLabel(S.createState(), 'bar', 'b') === '?');
+check('name: known at the place where met', L.nameLabel({ metAt: { bar: { b: true } } }, 'bar', 'b') === '레이시');
+check('name: meeting elsewhere does not reveal it here', L.nameLabel({ metAt: { small_lake: { b: true } } }, 'bar', 'b') === '?');
+
+// ----- 6) 배경 파일 (천악계는 게임 낮에 밤 그림) -----
+check('bg: 천상계 낮 → day', L.bgFor(P.byId('market'), '낮') === 'bg/market_day.png');
+check('bg: 천상계 밤 → night', L.bgFor(P.byId('market'), '밤') === 'bg/market_night.png');
+check('bg: 천악계 낮 → night (flipSlots)', L.bgFor(bar, '낮') === 'bg/bar_night.png');
+check('bg: 천악계 밤 → day (flipSlots)', L.bgFor(bar, '밤') === 'bg/bar_day.png');
+
+// ----- 7) SD 파일 경로 -----
+check('sd: normal file for the default face', L.sdSrc('a', 'neutral').primary === 'sd/a_sd_neutral.png' && L.sdSrc('a', 'neutral').candidates.length === 1);
+check('sd: 파시아 form file first, base file second', (() => {
+  const s = L.sdSrc('d', 'click', 'kid');
+  return s.candidates[0] === 'sd/d_kid_sd_click.png' && s.candidates[1] === 'sd/d_sd_click.png';
+})());
+check('sd: walk falls back to neutral when the walk file is missing', (() => {
+  const s = L.sdSrc('b', 'walk');
+  return s.candidates.join() === 'sd/b_sd_walk.png,sd/b_sd_neutral.png';
+})());
+
+// ----- 7-2) 걷는 중 walk / neutral 1초 교대 -----
+{
+  const w = L.newWalker('a', 20, 30);
+  L.tapFloor([w], 80);
+  check('walk frames: walking starts on walk', w.phase === 'walk' && L.currentImg(w) === 'walk');
+  L.tick(w, C.place.walkFrameMs - 50, fixed(0));
+  check('walk frames: still walk just before 1 second', L.currentImg(w) === 'walk');
+  L.tick(w, 100, fixed(0));
+  check('walk frames: switches to neutral after 1 second', L.currentImg(w) === 'neutral' && w.phase === 'walk');
+  L.tick(w, C.place.walkFrameMs, fixed(0));
+  check('walk frames: back to walk after another second', L.currentImg(w) === 'walk');
+}
+{
+  const w = L.newWalker('b', 50, 30);
+  w.phase = 'walk'; w.target = 52; w.frameOn = true; w.frameLeft = 500;
+  L.tick(w, 1000, fixed(0));
+  check('walk frames: resting is neutral only', w.phase === 'rest' && L.currentImg(w) === 'neutral');
+}
+{
+  const w = L.newWalker('c', 40, 40);
+  w.phase = 'walk'; w.target = 80; w.frameOn = true;
+  L.pressWalker(w);
+  check('walk frames: pressing stops the alternation (click image shows)', L.currentImg(w) === 'click');
+}
+
+// ----- 8) 흐름 연결 (main.js와 장소 화면) -----
+const main = fs.readFileSync('js/main.js', 'utf8');
+const body = (name, next) => main.slice(main.indexOf('function ' + name), main.indexOf('function ' + next));
+const goPlaceSrc = body('goPlace', 'skipSlot');
+check('flow: 여기로 가기 opens the place screen and does not start a talk', goPlaceSrc.includes('G.Place.enter()') && !goPlaceSrc.includes('startTalk'));
+check('flow: 시간 보내기 leaves the place and commits the slot', body('skipSlot', 'talkFromPlace').includes('G.Place.leave()') && body('skipSlot', 'talkFromPlace').includes('G.Day.commit(null)'));
+check('flow: 대화하기 marks the talk as started before chatting', body('talkFromPlace', 'resumeTalk').includes('talkStarted = true') || main.includes('d.visit.talkStarted = true'));
+check('flow: home leaves the place screen first', body('goHome', 'showResume').includes('G.Place.leave()'));
+check('flow: home reopens the place screen when a visit is unfinished', main.includes('if (S.get().visit) G.Place.enter();'));
+
+// ----- 9) 설정과 구조 -----
+check('config: place block has floor range and timing', C.place && C.place.floorMin < C.place.floorMax && C.place.tickMs > 0 && C.place.pauseMs > 0);
+const html = fs.readFileSync('index.html', 'utf8');
+check('index: place screen exists', html.includes('id="screen-place"'));
+check('index: place.js loads after map.js', html.indexOf('js/place.js') > html.indexOf('js/map.js') && html.indexOf('js/place.js') > 0);
+check('index: place.css is linked', html.includes('css/place.css'));
+check('index: no leftover 임시 시간 보내기 text in the map flow', !main.includes('아무도 없어서'));
+const design = fs.readFileSync('DESIGN.md', 'utf8');
+check('design: 12장 장소 화면이 있다', design.includes('## 12. 장소 화면'));
+check('design: 9장 이미지 규칙은 한 번만 있다', design.split('## 9. 이미지 규칙').length === 2);
+
+console.log(`\n${ok} passed`);
