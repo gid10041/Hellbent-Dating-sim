@@ -173,11 +173,12 @@ window.Game = window.Game || {};
     return c ? c.name : id;
   }
 
-  // 배경 파일: bg/{장소 id}_{day|night}.png. 게임 낮 = day, 천악계는 반대 (flipSlots)
-  function bgFor(place, slot) {
+  // 배경 파일: bg/{장소 id}_{day|night}_{desktop|mobile}_{sky|floor}.png
+  //  game 낮 = day, 천악계는 반대 (flipSlots). layer: sky(뒤) | floor(앞), device: desktop | mobile
+  function bgFor(place, slot, layer, device) {
     const flip = (C.map.flipSlots || []).includes(place.region);
     const day = (slot === '낮') !== flip;
-    return `bg/${place.id}_${day ? 'day' : 'night'}.png`;
+    return `bg/${place.id}_${day ? 'day' : 'night'}_${device || 'desktop'}_${layer || 'sky'}.png`;
   }
 
   // SD 이미지 후보 목록 (앞에서부터 시도한다. 파일이 없으면 다음 후보로 넘어간다).
@@ -325,15 +326,9 @@ window.Game = window.Game || {};
     UI.$('placeBgName').textContent = place.name;
     UI.$('placeDesc').textContent = place.desc;
 
-    // 배경: 그림이 없으면 단색 배경과 장소 이름을 보여 준다
-    const bg = UI.$('placeBg');
-    bg.classList.remove('no-img');
-    bg.querySelectorAll('img').forEach(x => x.remove());
-    const img = document.createElement('img');
-    img.alt = '';
-    img.onerror = () => { img.remove(); bg.classList.add('no-img'); };
-    img.src = logic.bgFor(place, s.slot);
-    bg.prepend(img);
+    // 배경: 하늘(뒤)과 바닥(앞)을 기기에 맞는 그림으로 보여 준다
+    current = { place, slot: s.slot };
+    paintBg();
 
     // 걷는 캐릭터: 이번 방문의 출현 인원 중 대화 캐릭터(SD가 있는 캐릭터)만
     const ids = G.WorldMap.talkersOf(visit);
@@ -360,9 +355,41 @@ window.Game = window.Game || {};
     return true;
   }
 
+  // 현재 보여 주는 장소와 시간대 (기기 폭이 바뀌면 배경을 다시 고른다)
+  let current = null;
+
+  // 기기 종류에 맞춰 하늘(뒤)과 바닥(앞) 그림을 넣는다. 그림이 없으면 임시 표현.
+  function paintBg() {
+    if (!current) return;
+    const device = isDesktop() ? 'desktop' : 'mobile';
+    const stage = UI.$('placeStage');
+    setLayer(UI.$('placeBg'), logic.bgFor(current.place, current.slot, 'sky', device), 'sky');
+    setLayer(UI.$('placeFg'), logic.bgFor(current.place, current.slot, 'floor', device), 'floor');
+    stage.classList.toggle('device-desktop', device === 'desktop');
+  }
+
+  function setLayer(box, src, kind) {
+    box.querySelectorAll('img').forEach(x => x.remove());
+    const img = document.createElement('img');
+    img.alt = '';
+    if (kind === 'sky') {
+      box.classList.remove('no-img');
+      img.onerror = () => { img.remove(); box.classList.add('no-img'); };
+      box.prepend(img);
+    } else {
+      // 바닥 그림이 없으면 점선 바닥선을 보여 준다
+      UI.$('placeStage').classList.add('no-floor');
+      img.onload = () => UI.$('placeStage').classList.remove('no-floor');
+      img.onerror = () => img.remove();
+      box.appendChild(img);
+    }
+    img.src = src;
+  }
+
   // 장소 화면을 떠난다 (대화 시작, 시간 보내기, 홈으로 갈 때). 걷기 타이머를 멈춘다.
   function leave() {
     stopTimer();
+    current = null;
     walkers = [];
     const box = UI.$('placeSds');
     if (box) box.innerHTML = '';
@@ -382,6 +409,13 @@ window.Game = window.Game || {};
   function init(h) {
     handlers = h || {};
     bindFloor();
+    // 화면 폭이 700px을 넘나들면 배경 그림을 그 기기 쪽으로 바꾼다
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(min-width: 700px)');
+      const again = () => paintBg();
+      if (mq.addEventListener) mq.addEventListener('change', again);
+      else if (mq.addListener) mq.addListener(again);
+    }
     UI.$('btnPlaceTalk').addEventListener('click', () => { leave(); if (handlers.onTalk) handlers.onTalk(); });
     UI.$('btnPlaceSkip').addEventListener('click', () => { leave(); if (handlers.onSkip) handlers.onSkip(); });
     UI.$('btnPlaceAct').addEventListener('click', () => {
