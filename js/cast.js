@@ -71,7 +71,36 @@ window.Game = window.Game || {};
     return i < Math.ceil(n / 2) ? 'left' : 'right';
   }
 
-  const logic = { portraitLayout, portraitFiles, formFor, barSide };
+  // 그림에서 실제로 보이는 맨 아래 위치 (0~1, 그림 높이 기준). 아래쪽 투명 여백은 제외한다.
+  //  그림을 작게 줄여 알파 값을 읽는다. 읽을 수 없으면 그림 맨 아래를 발로 본다.
+  const footCache = {};
+  function measureFoot(img) {
+    const key = img.getAttribute('src') || '';
+    if (key in footCache) return footCache[key];
+    let f = 1;
+    try {
+      const W = 300;   // 샘플 가로 (세로는 그림 비율대로). 촘촘할수록 발 위치가 정확하다
+      const H = Math.max(1, Math.round(img.naturalHeight * W / img.naturalWidth));
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const cx = cv.getContext('2d');
+      cx.drawImage(img, 0, 0, W, H);
+      const data = cx.getImageData(0, 0, W, H).data;
+      let found = -1;
+      outer: for (let y = H - 1; y >= 0; y--) {
+        for (let x = 0; x < W; x++) {
+          if (data[(y * W + x) * 4 + 3] > 16) { found = y; break outer; }
+        }
+      }
+      f = found >= 0 ? (found + 1) / H : 1;
+    } catch (e) {
+      f = 1;
+    }
+    footCache[key] = f;
+    return f;
+  }
+
+  const logic = { portraitLayout, portraitFiles, formFor, barSide, measureFoot };
 
   // ----- 화면 -----
   let stageEl = null, skyEl = null, floorEl = null, castEl = null;
@@ -142,9 +171,10 @@ window.Game = window.Game || {};
     bar.appendChild(fill);
     bar.title = c.name;
     wrap.append(img, tag, bar);
-    const n = { id: c.id, wrap, img, bar, fill, cands: [], idx: 0, key: '', hideT: null };
+    const n = { id: c.id, wrap, img, bar, fill, cands: [], idx: 0, key: '', hideT: null, foot: 1 };
     img.onload = () => {
       if (img.naturalHeight) ratioOf[c.id] = img.naturalWidth / img.naturalHeight;
+      n.foot = logic.measureFoot(img);
       layoutAll();
     };
     img.onerror = () => {
@@ -197,8 +227,9 @@ window.Game = window.Game || {};
     if (!W || !H || !visibleIds.length) return;
     const dev = device();
     const dim = bgDims[dev] || PL.bgSizeFallback[dev];
-    let bottom = plogic.floorBottomPx(W, H, dim.w, dim.h, PL.floorLine);
-    if (!(bottom >= 0)) bottom = H * (1 - PL.floorLine);   // 그림 크기를 알 수 없을 때의 임시 값
+    // 초상화는 배경 그림의 맨 아래 밑면에 선다 (바닥 경계선이 아니라 그림의 아래 끝)
+    let bottom = plogic.floorBottomPx(W, H, dim.w, dim.h, CC.anchorLine);
+    if (!(bottom >= 0)) bottom = H * (1 - CC.anchorLine);   // 그림 크기를 알 수 없을 때의 임시 값
     const floorY = H - bottom;
     const ratios = visibleIds.map(id => ratioOf[id] || 0.5);
     const lay = logic.portraitLayout(W, floorY, ratios, CC);
@@ -208,7 +239,8 @@ window.Game = window.Game || {};
       n.wrap.style.width = lay.widths[i] + 'px';
       n.wrap.style.height = lay.h + 'px';
       n.wrap.style.left = lay.lefts[i] + 'px';
-      n.wrap.style.bottom = bottom + 'px';
+      // 그림 아래 투명 여백만큼 내려서, 실제로 보이는 발이 바닥선에 닿게 한다
+      n.wrap.style.bottom = (bottom - (1 - n.foot) * lay.h) + 'px';
     });
   }
 
