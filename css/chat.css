@@ -21,9 +21,22 @@
   background: var(--canvas);
 }
 @media (min-width: 700px) {
+  .chat-screen { justify-content: center; }
+  /* 데스크탑: 칸 전체는 장소 화면과 같은 16:10 (배경 포함). 높이는 화면에 맞춘다. */
   .chat-frame {
+    --chat-col-w: calc(100dvh * 0.85);        /* 대사 창 폭: 칸 전체보다 좁게 */
+    width: min(100vw, calc(100dvh * 1.6));
+    height: auto;
+    aspect-ratio: 16 / 10;
     border-left: 1px solid var(--hairline);
     border-right: 1px solid var(--hairline);
+  }
+  /* 대사 창과 선택지 서랍은 가운데에 두고 칸 전체 폭보다 좁게 */
+  .chat-bottom {
+    left: 50%;
+    right: auto;
+    width: min(calc(100% - 28px), var(--chat-col-w));
+    transform: translateX(-50%);
   }
 }
 

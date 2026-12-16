@@ -6,10 +6,15 @@
 .chat-sky img, .chat-floor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .chat-stage.no-bg .chat-sky { background: var(--canvas); }
 .chat-cast { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.chat-gauge { z-index: 3; }
 
 .cast-node { position: absolute; transition: opacity .3s; }
-.cast-node img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; }
+.cast-node img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; }
+/* 호감도 바: 두 명 이상일 때 캐릭터 바깥쪽 가장자리에, 캐릭터 높이의 절반 길이 */
+.cast-bar { position: absolute; bottom: 0; width: 10px; height: 50%; border-radius: 999px; background: var(--hairline); overflow: hidden; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.cast-node.show .cast-bar { opacity: 1; }
+.cast-node.bar-left .cast-bar { left: -6px; }
+.cast-node.bar-right .cast-bar { right: -6px; }
+.cast-bar-fill { position: absolute; left: 0; bottom: 0; width: 100%; transition: height .6s ease; }
 .cast-node.dim { opacity: .45; }
 .cast-tag {
   position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
