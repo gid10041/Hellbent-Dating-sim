@@ -80,4 +80,22 @@ const design = fs.readFileSync('DESIGN.md', 'utf8');
 check('design: 15장 대화 화면이 있다', design.includes('## 15. 대화 화면 (6단계 확정)'));
 check('design: 대화에서는 바닥이 캐릭터 아래 (15.2)', design.includes('하늘(뒤) → 바닥 → 캐릭터(맨 위)'));
 
+// ----- 7) 호감도 바 정렬과 밑면 -----
+const sides = n => Array.from({ length: n }, (_, i) => L.barSide(i, n)).join(',');
+check('bars: 1 person → left (fixed gauge is used instead)', sides(1) === 'left');
+check('bars: 2 people → left, right', sides(2) === 'left,right');
+check('bars: 3 people → left, left (middle), right', sides(3) === 'left,left,right');
+check('bars: 4 people → left, left, right, right', sides(4) === 'left,left,right,right');
+check('css: bars sit on the outer edge (left/right classes)', css.includes('.cast-node.bar-left .cast-bar { left: -6px; }') && css.includes('.cast-node.bar-right .cast-bar { right: -6px; }'));
+check('css: bars are hidden until a change shows them', css.includes('.cast-bar { position: absolute;') && css.includes('opacity: 0;') && css.includes('.cast-node.show .cast-bar { opacity: 1; }'));
+check('html: the fixed gauge is removed', !html.includes('chatGauge') && !html.includes('chat-gauge'));
+check('cast: portraits are anchored to the floor line (bottom set, image bottom-aligned)', chat.length > 0 && fs.readFileSync('js/cast.js', 'utf8').includes("n.wrap.style.bottom = bottom + 'px';") && css.includes('.cast-node img { position: absolute; left: 0; bottom: 0;'));
+check('cast: relayout when the box size changes (ResizeObserver)', fs.readFileSync('js/cast.js', 'utf8').includes('new ResizeObserver'));
+check('chat: every affection change goes to the cast (no fixed gauge, one or many)', chat.includes('renderCast(applied ? { id: who, delta: applied } : null);') && !chat.includes('showFloat(') && !chat.includes('chatAff'));
+check('cast: bars flash on a change and hide after barMs', css.includes('.cast-node.show') && fs.readFileSync('js/cast.js', 'utf8').includes('function flashBar') && C.cast.barMs > 0);
+const chatCss = fs.readFileSync('css/chat.css', 'utf8');
+check('chat css: desktop frame keeps the 16:10 ratio of the full area', chatCss.includes('aspect-ratio: 16 / 10') && chatCss.includes('width: min(100vw, calc(100dvh * 1.6));'));
+check('chat css: dialog is narrower than the full area (0.85 of the height)', chatCss.includes('--chat-col-w: calc(100dvh * 0.85);') && chatCss.includes('width: min(calc(100% - 28px), var(--chat-col-w));'));
+check('chat html: the background layer covers the whole frame (before the top bar)', html.indexOf('id="chatStage"') < html.indexOf('class="chat-top"') && !html.includes('class="chat-main"'));
+
 console.log(`\n${ok} passed`);
