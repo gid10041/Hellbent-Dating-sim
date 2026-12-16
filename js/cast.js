@@ -65,7 +65,13 @@ window.Game = window.Game || {};
     return place ? (C.fasciaForm[place.region] || null) : null;
   }
 
-  const logic = { portraitLayout, portraitFiles, formFor };
+  // 호감도 바가 붙는 쪽: 앞에서부터 ceil(n/2)명은 왼쪽, 나머지는 오른쪽 (1명이면 왼쪽)
+  function barSide(i, n) {
+    if (n < 2) return 'left';
+    return i < Math.ceil(n / 2) ? 'left' : 'right';
+  }
+
+  const logic = { portraitLayout, portraitFiles, formFor, barSide };
 
   // ----- 화면 -----
   let stageEl = null, skyEl = null, floorEl = null, castEl = null;
@@ -128,8 +134,15 @@ window.Game = window.Game || {};
     tag.textContent = c.name;
     tag.style.background = c.color;
     tag.style.color = c.textColor;
-    wrap.append(img, tag);
-    const n = { id: c.id, wrap, img, cands: [], idx: 0, key: '' };
+    const bar = document.createElement('div');
+    bar.className = 'cast-bar';
+    const fill = document.createElement('div');
+    fill.className = 'cast-bar-fill';
+    fill.style.background = c.color;
+    bar.appendChild(fill);
+    bar.title = c.name;
+    wrap.append(img, tag, bar);
+    const n = { id: c.id, wrap, img, bar, fill, cands: [], idx: 0, key: '', hideT: null };
     img.onload = () => {
       if (img.naturalHeight) ratioOf[c.id] = img.naturalWidth / img.naturalHeight;
       layoutAll();
@@ -160,6 +173,13 @@ window.Game = window.Game || {};
     n.wrap.classList.add('pop');
   }
 
+  // 호감도 바를 잠깐 보여 준다 (같은 캐릭터가 또 바뀌면 시간을 새로 센다)
+  function flashBar(n) {
+    n.wrap.classList.add('show');
+    clearTimeout(n.hideT);
+    n.hideT = setTimeout(() => n.wrap.classList.remove('show'), CC.barMs);
+  }
+
   // 호감도 변화 숫자 (잠깐 뜬다)
   function makeFloat(delta) {
     const up = delta > 0;
@@ -177,7 +197,8 @@ window.Game = window.Game || {};
     if (!W || !H || !visibleIds.length) return;
     const dev = device();
     const dim = bgDims[dev] || PL.bgSizeFallback[dev];
-    const bottom = plogic.floorBottomPx(W, H, dim.w, dim.h, PL.floorLine);
+    let bottom = plogic.floorBottomPx(W, H, dim.w, dim.h, PL.floorLine);
+    if (!(bottom >= 0)) bottom = H * (1 - PL.floorLine);   // 그림 크기를 알 수 없을 때의 임시 값
     const floorY = H - bottom;
     const ratios = visibleIds.map(id => ratioOf[id] || 0.5);
     const lay = logic.portraitLayout(W, floorY, ratios, CC);
@@ -191,7 +212,7 @@ window.Game = window.Game || {};
     });
   }
 
-  // 참여자 표시. o = { chars:[{id,name,color,textColor}], speakerId, emotionOf(id), placeId, slot, floatFor }
+  // 참여자 표시. o = { chars:[{id,name,color,textColor}], speakerId, emotionOf(id), affectionOf(id), placeId, slot, floatFor }
   function render(o) {
     if (!els()) return;
     last = o;
@@ -217,6 +238,19 @@ window.Game = window.Game || {};
     });
     visibleIds = ids;
 
+    // 호감도 바: 캐릭터 옆에 붙고, 평소에는 숨어 있다 (변화가 있을 때만 나타남)
+    ids.forEach((id, i) => {
+      const n = nodes.get(id);
+      const side = logic.barSide(i, ids.length);
+      n.wrap.classList.toggle('bar-left', side === 'left');
+      n.wrap.classList.toggle('bar-right', side === 'right');
+      const aff = Math.max(0, Math.min(100, Number(o.affectionOf ? o.affectionOf(id) : 0) || 0));
+      n.fill.style.height = aff + '%';
+      n.bar.title = `${byId.get(id).name} 호감도 ${aff}`;
+    });
+    // 호감도가 바뀐 캐릭터의 바를 잠깐 보여 준다
+    if (o.floatFor && nodes.has(o.floatFor.id)) flashBar(nodes.get(o.floatFor.id));
+
     if (lastSpeaker !== null && speaker !== lastSpeaker && nodes.has(speaker)) pop(nodes.get(speaker));
     lastSpeaker = speaker;
 
@@ -232,6 +266,8 @@ window.Game = window.Game || {};
 
   function init() {
     if (!els()) return;
+    // 칸 크기가 바뀌거나 화면이 나타날 때마다 바닥선과 배치를 다시 맞춘다
+    if (window.ResizeObserver) new ResizeObserver(() => layoutAll()).observe(stageEl);
     stageEl.style.setProperty('--pop-ms', PL.popMs + 'ms');
     stageEl.style.setProperty('--pop-px', PL.popPx + 'px');
     window.addEventListener('resize', () => {

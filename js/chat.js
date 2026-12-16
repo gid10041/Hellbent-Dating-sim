@@ -79,10 +79,6 @@ window.Game = window.Game || {};
     $('chatName').textContent = partner.name;
     $('chatName').style.color = partner.color;
     $('chatTurn').textContent = `턴 ${turns()} / ${maxTurns()}`;
-    $('chatAff').textContent = aff;
-    const fill = $('chatAffFill');
-    fill.style.height = aff + '%';
-    fill.style.background = partner.color;
   }
 
   // 대화창: 최근 AI 대사 한 줄, AI가 생각하는 동안은 로딩 점
@@ -128,6 +124,7 @@ window.Game = window.Game || {};
       chars: G.State.participantsOf(s).map(id => nameOf(id)),
       speakerId,
       emotionOf: latestEmotion,
+      affectionOf: id => s.affection[id],
       placeId: s.visit ? s.visit.placeId : null,
       slot: s.slot,
       floatFor
@@ -175,17 +172,6 @@ window.Game = window.Game || {};
     $('chatStatus').textContent = '이번 대화가 끝났습니다. 기억을 정리합니다.';
     syncNextDay();
     setTimeout(() => G.Day.run(callbacks.onNextDay), AUTO_END_DELAY_MS);
-  }
-
-  // 호감도 변화 텍스트: 호감도 바 옆에 떠올랐다가 아래로 떨어지며 사라진다
-  function showFloat(delta) {
-    const wrap = $('chatFloatWrap');
-    const el = document.createElement('div');
-    const up = delta > 0;
-    el.className = 'chat-float ' + (up ? 'up' : 'down');
-    el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
-    wrap.appendChild(el);
-    setTimeout(() => el.remove(), 1800);
   }
 
   // ----- AI 턴 -----
@@ -253,12 +239,8 @@ window.Game = window.Game || {};
     renderHeader();
     renderLine();
     // 초상화는 대화 상대의 표정만 바꾼다. 다른 참여자의 표정은 그 캐릭터의 SD가 보여 준다.
-    if (who === partner.id) {
-      renderCast(null);
-      if (applied) showFloat(applied);
-    } else {
-      renderCast(applied ? { id: who, delta: applied } : null);
-    }
+    // 호감도가 바뀌면 그 캐릭터의 바와 변화 숫자가 잠깐 나타난다 (한 명이든 여럿이든 같은 방식)
+    renderCast(applied ? { id: who, delta: applied } : null);
     if (closing) {
       showDayEnd();
     } else if (endsTalk) {
