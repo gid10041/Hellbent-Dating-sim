@@ -172,6 +172,13 @@ window.Game = window.Game || {};
       tickMs: 50                      // 갱신 간격 (ms)
     },
 
+    // 대화 화면 초상화 (6단계)
+    cast: {
+      heightRatio: 0.9,   // 기준 높이 = 바닥선 높이 × 이 값
+      gap: 12,            // 캐릭터 사이 간격 (px)
+      fill: 0.96          // 칸 폭의 이 비율까지만 쓴다 (넘치면 전원을 같은 비율로 줄임)
+    },
+
     // AI 호출 설정 (모델 이름은 Claude 직접 호출에만 쓴다)
     api: {
       claudeModel: 'claude-sonnet-4-6',

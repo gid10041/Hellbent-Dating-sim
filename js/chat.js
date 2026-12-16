@@ -58,9 +58,8 @@ window.Game = window.Game || {};
 
     renderHeader();
     renderLine();
-    const pAi = [...rawLog()].reverse().find(m => m.role === 'ai' && (!m.speaker || m.speaker === partner.id));
-    setPortrait(pAi ? pAi.emotion : 'neutral');
-    renderMembers();
+    G.Cast.reset();
+    renderCast(null);
 
     const list = rawLog();
     const last = list[list.length - 1];
@@ -119,70 +118,20 @@ window.Game = window.Game || {};
     return 'neutral';
   }
 
-  // 상대 말고 다른 참여자의 작은 SD와 호감도 바 (화면 우측 상단).
-  // 마지막으로 말한 캐릭터는 진하게, 나머지는 흐리게 보인다.
-  // floatFor = { id, delta } 이면 그 캐릭터의 SD 왼쪽 상단에 호감도 변화 텍스트를 한 번 띄운다.
-  function renderMembers(floatFor) {
-    const box = $('chatMembers');
-    box.innerHTML = '';
+  // 대화 화면 초상화 (6단계): 참여자 전원을 바닥선에 맞춰 세운다 (모바일은 발언자만). 배경과 배치는 G.Cast가 한다.
+  // floatFor = { id, delta } 이면 그 캐릭터 위에 호감도 변화 숫자를 잠깐 띄운다.
+  function renderCast(floatFor) {
     const s = S.get();
-    const last = lastOf('ai');
-    const speakerId = last && last.speaker ? last.speaker : partner.id;
-    G.State.participantsOf(s).filter(id => id !== partner.id).forEach(id => {
-      const ch = nameOf(id);
-      const wrap = document.createElement('div');
-      wrap.className = 'chat-member' + (speakerId === id ? '' : ' dim');
-      if (floatFor && floatFor.id === id) wrap.appendChild(makeFloat(floatFor.delta));
-
-      const row = document.createElement('div');
-      row.className = 'chat-member-row';
-      const col = document.createElement('div');
-      col.className = 'chat-member-col';
-      const img = document.createElement('img');
-      img.alt = ch.name;
-      img.onerror = () => { img.hidden = true; };
-      img.src = `${C.images.sdDir}/${C.images.sdFile.replace('{id}', id).replace('{emotion}', latestEmotion(id))}`;
-      const tag = document.createElement('span');
-      tag.textContent = ch.name;
-      tag.style.background = ch.color;
-      tag.style.color = ch.textColor;
-      col.append(img, tag);
-
-      const aff = s.affection[id];
-      const bar = document.createElement('div');
-      bar.className = 'chat-member-bar';
-      bar.title = `${ch.name} 호감도 ${aff}`;
-      const fill = document.createElement('div');
-      fill.className = 'chat-member-fill';
-      fill.style.height = aff + '%';
-      fill.style.background = ch.color;
-      bar.appendChild(fill);
-
-      row.append(col, bar);
-      wrap.appendChild(row);
-      box.appendChild(wrap);
+    const lastAi = lastOf('ai');
+    const speakerId = lastAi && lastAi.speaker ? lastAi.speaker : partner.id;
+    G.Cast.render({
+      chars: G.State.participantsOf(s).map(id => nameOf(id)),
+      speakerId,
+      emotionOf: latestEmotion,
+      placeId: s.visit ? s.visit.placeId : null,
+      slot: s.slot,
+      floatFor
     });
-  }
-
-  // 호감도 변화 텍스트 한 개 (상승은 위로, 하락은 아래로 흐려진다)
-  function makeFloat(delta) {
-    const up = delta > 0;
-    const el = document.createElement('div');
-    el.className = 'chat-float chat-member-float ' + (up ? 'up' : 'down');
-    el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
-    setTimeout(() => el.remove(), 1800);
-    return el;
-  }
-
-  function setPortrait(emotion) {
-    const img = $('chatPortrait');
-    const file = C.images.portraitFile
-      .replace('{id}', partner.id)
-      .replace('{emotion}', emotion || 'neutral');
-    img.alt = partner.name;
-    img.onerror = () => { img.hidden = true; };
-    img.hidden = false;
-    img.src = `${C.images.portraitDir}/${file}`;
   }
 
   function setInput(on) {
@@ -305,11 +254,10 @@ window.Game = window.Game || {};
     renderLine();
     // 초상화는 대화 상대의 표정만 바꾼다. 다른 참여자의 표정은 그 캐릭터의 SD가 보여 준다.
     if (who === partner.id) {
-      setPortrait(reply.emotion);
-      renderMembers(null);
+      renderCast(null);
       if (applied) showFloat(applied);
     } else {
-      renderMembers(applied ? { id: who, delta: applied } : null);
+      renderCast(applied ? { id: who, delta: applied } : null);
     }
     if (closing) {
       showDayEnd();
@@ -358,7 +306,7 @@ window.Game = window.Game || {};
   function send(text, type) {
     const t = String(text || '').trim();
     if (busy || turns() >= maxTurns() || S.get().endedBy) return;
-    if (G.Debug && G.Debug.handle(t)) { $('chatInput').value = ''; renderHeader(); renderMembers(); return; } // [임시 디버그]
+    if (G.Debug && G.Debug.handle(t)) { $('chatInput').value = ''; renderHeader(); renderCast(null); return; } // [임시 디버그]
     const silent = !t;
 
     S.update(d => {
@@ -465,6 +413,7 @@ window.Game = window.Game || {};
     $('btnChatSettings').addEventListener('click', () => {
       if (callbacks.onSettings) callbacks.onSettings();
     });
+    G.Cast.init();
     defaultPlaceholder = $('chatInput').placeholder;
     $('btnChatEnd').addEventListener('click', endTalk);
     $('chatForm').addEventListener('submit', e => {
