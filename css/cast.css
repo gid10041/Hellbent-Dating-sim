@@ -1,0 +1,37 @@
+/* 대화 화면 배경 층과 초상화 (6단계). 순서: 하늘(0) → 바닥(1) → 캐릭터(2, 맨 위) */
+.chat-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.chat-sky, .chat-floor { position: absolute; inset: 0; }
+.chat-sky { z-index: 0; background: var(--surface-card); }
+.chat-floor { z-index: 1; pointer-events: none; }
+.chat-sky img, .chat-floor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.chat-stage.no-bg .chat-sky { background: var(--canvas); }
+.chat-cast { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.chat-gauge { z-index: 3; }
+
+.cast-node { position: absolute; transition: opacity .3s; }
+.cast-node img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; }
+.cast-node.dim { opacity: .45; }
+.cast-tag {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  font-size: 12px; font-weight: 600; line-height: 1.4; padding: 2px 8px;
+  border-radius: 999px; white-space: nowrap;
+}
+.cast-float {
+  position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+  font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
+  animation: castFloat 1.8s ease-out forwards;
+}
+.cast-float.up { color: var(--ink); }
+.cast-float.down { color: var(--muted); }
+@keyframes castFloat { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 발언자 전환: 위로 뿅 (장소 화면 뿅과 같은 곡선) */
+.cast-node.pop { animation: castPop var(--pop-ms, 400ms) linear 1; }
+@keyframes castPop {
+  0% { translate: 0 0; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+  35% { translate: 0 calc(var(--pop-px, 10px) * -1); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  100% { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast-node.pop { animation: none; }
+}
