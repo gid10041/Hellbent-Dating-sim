@@ -32,7 +32,7 @@
     border-right: 1px solid var(--hairline);
   }
   /* 대사 창과 선택지 서랍은 가운데에 두고 칸 전체 폭보다 좁게 */
-  .chat-bottom {
+  .chat-frame .chat-bottom {
     left: 50%;
     right: auto;
     width: min(calc(100% - 28px), var(--chat-col-w));
