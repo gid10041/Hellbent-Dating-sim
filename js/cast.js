@@ -232,7 +232,9 @@ window.Game = window.Game || {};
     if (!(bottom >= 0)) bottom = H * (1 - CC.anchorLine);   // 그림 크기를 알 수 없을 때의 임시 값
     const floorY = H - bottom;
     const ratios = visibleIds.map(id => ratioOf[id] || 0.5);
-    const lay = logic.portraitLayout(W, floorY, ratios, CC);
+    // 데스크톱은 초상화를 조금 작게 (배경이 보이도록), 모바일은 기본값
+    const cfg = dev === 'desktop' ? Object.assign({}, CC, CC.desktop) : CC;
+    const lay = logic.portraitLayout(W, floorY, ratios, cfg);
     visibleIds.forEach((id, i) => {
       const n = nodes.get(id);
       if (!n) return;
