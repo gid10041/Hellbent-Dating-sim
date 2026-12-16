@@ -159,6 +159,8 @@ let reply = { speaker: 'a', emotion: 'neutral', text: '응', affectionDelta: 0, 
 GG.Api = { call: async (sys, user) => { prompts.push(user); return JSON.stringify(reply); } };
 vm.createContext(ctx3);
 for (const f of ['config.js', 'state.js', 'storage.js', 'persona.js', 'stage.js', 'prompt.js', 'chat.js']) vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx3);
+// 초상화 모듈은 가짜 DOM에서 돌리지 않는다 (이 테스트는 대화 흐름만 본다)
+ctx3.window.Game.Cast = { logic: {}, reset() {}, render() {}, init() {}, layoutAll() {} };
 const S3 = GG.State;
 S3.update(d => { d.day = 1; d.slot = '낮'; });
 GG.Chat.init();

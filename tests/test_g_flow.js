@@ -18,7 +18,9 @@ vm.createContext(ctx);
 for (const f of ['config.js','state.js','storage.js','persona.js','stage.js','prompt.js','chat.js']) {
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 }
-const S = G.State, tick = () => new Promise(r => setTimeout(r, 5));
+
+// 초상화 모듈은 가짜 DOM에서 돌리지 않는다 (이 테스트는 대화 흐름만 본다)
+ctx.window.Game.Cast = { logic: {}, reset() {}, render() {}, init() {}, layoutAll() {} };const S = G.State, tick = () => new Promise(r => setTimeout(r, 5));
 let ok = 0; const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (c) ok++; };
 
 S.update(d => { d.day = 1; });
