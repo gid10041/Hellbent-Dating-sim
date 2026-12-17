@@ -79,6 +79,8 @@ window.Game = window.Game || {};
     $('chatName').textContent = partner.name;
     $('chatName').style.color = partner.color;
     $('chatTurn').textContent = `턴 ${turns()} / ${maxTurns()}`;
+    const st = S.get();
+    $('chatDay').textContent = `Day ${st.day} · ${st.slot} ${st.slot === '낮' ? '☀' : '☾'}`;
   }
 
   // 대화창: 최근 AI 대사 한 줄, AI가 생각하는 동안은 로딩 점
