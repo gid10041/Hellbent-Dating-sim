@@ -180,7 +180,7 @@ window.Game = window.Game || {};
       barMs: 1800,        // 호감도 바가 나타나 있는 시간 (ms)
       anchorLine: 1,      // 초상화가 서는 기준: 배경 그림의 맨 아래 밑면 (0 = 위, 1 = 아래)
       // 데스크톱 (700px 이상): 배경이 보이도록 초상화를 조금 작게
-      desktop: { heightRatio: 0.8, span: 0.64 }   // span: 세 명 전체가 차지하는 칸 폭 비율 (넘치면 겹친다)
+      desktop: { heightRatio: 0.9, span: 0.64 }   // span: 세 명 전체가 차지하는 칸 폭 비율 (넘치면 겹친다)
     },
 
     // AI 호출 설정 (모델 이름은 Claude 직접 호출에만 쓴다)
