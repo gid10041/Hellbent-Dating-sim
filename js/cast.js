@@ -261,6 +261,8 @@ window.Game = window.Game || {};
       n.wrap.style.left = lay.lefts[i] + 'px';
       // 발언자는 맨 앞, 나머지는 참여 순서대로 쌓는다
       n.wrap.style.zIndex = id === speakerNow ? 10 : 1 + i;
+      // 확대·축소의 기준점은 실제 발 위치 (그림 아래 여백이 있어도 발은 바닥선에 머문다)
+      n.wrap.style.transformOrigin = `50% ${n.foot * 100}%`;
       // 그림 아래 투명 여백만큼 내려서, 실제로 보이는 발이 바닥선에 닿게 한다
       n.wrap.style.bottom = (bottom - (1 - n.foot) * lay.h) + 'px';
     });
@@ -325,6 +327,8 @@ window.Game = window.Game || {};
     if (window.ResizeObserver) new ResizeObserver(() => layoutAll()).observe(stageEl);
     stageEl.style.setProperty('--pop-ms', PL.popMs + 'ms');
     stageEl.style.setProperty('--pop-px', PL.popPx + 'px');
+    stageEl.style.setProperty('--dim-scale', CC.dimScale);
+    stageEl.style.setProperty('--dim-bright', CC.dimBrightness);
     window.addEventListener('resize', () => {
       if (!last) return;
       setBg(last.placeId, last.slot);
