@@ -32,13 +32,3 @@
 .cast-float.down { color: var(--muted); }
 @keyframes castFloat { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 
-/* 발언자 전환: 위로 뿅 (장소 화면 뿅과 같은 곡선) */
-.cast-node.pop { animation: castPop var(--pop-ms, 400ms) linear 1; }
-@keyframes castPop {
-  0% { translate: 0 0; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
-  35% { translate: 0 calc(var(--pop-px, 10px) * -1); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
-  100% { translate: 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cast-node.pop { animation: none; }
-}

@@ -51,16 +51,19 @@
   z-index: 3;
   height: var(--chat-top-h);
   box-sizing: border-box;
-  display: flex;
-  justify-content: space-between;
+  /* 왼쪽(대화 마치기) · 가운데(Day, 턴) · 오른쪽(내역, 저장, 불러오기, 설정). 가운데는 정중앙 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 0;
 }
 .chat-top .icon-btn { width: 40px; height: 40px; }
-.chat-turn { font-size: 14px; color: var(--muted); }
-.chat-top-right { display: flex; align-items: center; gap: 8px; }
-.chat-top-left { display: flex; align-items: center; gap: 8px; }   /* 대화 내역, 저장, 불러오기: 설정과 다음 날 사이와 같은 간격 */
+.chat-center { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.chat-day { font-size: 18px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.chat-turn { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.chat-top-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; justify-self: end; }
+.chat-top-left { display: flex; align-items: center; justify-self: start; gap: 8px; }
 .chat-nextday { height: 36px; padding: 0 14px; font-size: 14px; }
 
 /* 초상화 영역: 상단 바 아래부터 화면 맨 아래까지 */
@@ -431,3 +434,11 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 
 /* 시간대 구분선 (기록 화면) */
 .chat-slot-div{font-size:12px;color:var(--muted);text-align:center;margin:10px 0}
+
+/* 좁은 화면: 상단 아이콘을 조금 줄여 한 줄에 들어가게 */
+@media (max-width: 699px) {
+  .chat-top .icon-btn { width: 36px; height: 36px; }
+  .chat-top-right { gap: 4px; }
+  .chat-top-left, .chat-top-right { min-width: 0; }
+  .chat-day { font-size: 16px; }
+}
