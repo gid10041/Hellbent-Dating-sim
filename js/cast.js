@@ -188,6 +188,10 @@ window.Game = window.Game || {};
     bar.appendChild(fill);
     bar.title = c.name;
     wrap.append(img, tag, bar);
+    // 뿅이 끝나면 클래스를 떼어, 나중에 다른 애니메이션과 섞이지 않게 한다
+    wrap.addEventListener('animationend', e => {
+      if (e.animationName === 'castPop') wrap.classList.remove('pop');
+    });
     const n = { id: c.id, wrap, img, bar, fill, cands: [], idx: 0, key: '', hideT: null, foot: 1 };
     img.onload = () => {
       if (img.naturalHeight) ratioOf[c.id] = img.naturalWidth / img.naturalHeight;
@@ -213,11 +217,26 @@ window.Game = window.Game || {};
     n.img.src = list[0];
   }
 
-  // 발언자가 바뀌면 새 발언자가 뿅 튀어나온다 (눌림·뿅 애니메이션을 처음부터)
+  // 뿅 튀어오르기 (발언자에게만). 애니메이션을 처음부터 다시 돌린다.
   function pop(n) {
     n.wrap.classList.remove('pop');
     void n.wrap.offsetWidth;
     n.wrap.classList.add('pop');
+  }
+
+  // 발언권이 넘어와 작은 상태에서 커지고, 커지기가 끝나면 뿅
+  function growThenPop(n) {
+    n.wrap.classList.remove('dim');
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      n.wrap.removeEventListener('transitionend', onEnd);
+      pop(n);
+    };
+    const onEnd = e => { if (e.target === n.wrap && e.propertyName === 'transform') go(); };
+    n.wrap.addEventListener('transitionend', onEnd);
+    setTimeout(go, 700);   // 안전장치: 전환이 일어나지 않을 때도 뿅은 나온다
   }
 
   // 호감도 바를 잠깐 보여 준다 (같은 캐릭터가 또 바뀌면 시간을 새로 센다)
@@ -288,9 +307,15 @@ window.Game = window.Game || {};
     ids.forEach(id => {
       let n = nodes.get(id);
       if (!n) { n = makeNode(byId.get(id)); nodes.set(id, n); }
-      castEl.appendChild(n.wrap);          // 참여 순서대로 쌓는다
+      // 이미 붙어 있는 초상화는 옮기지 않는다 (옮기면 애니메이션이 처음부터 다시 돌아간다)
+      if (n.wrap.parentNode !== castEl) castEl.appendChild(n.wrap);
       setImg(n, logic.portraitFiles(id, o.emotionOf(id), id === 'd' ? form : null));
-      n.wrap.classList.toggle('dim', !mobile && id !== speaker);
+      const dimNow = !mobile && id !== speaker;
+      if (!dimNow && n.wrap.classList.contains('dim')) {
+        growThenPop(n);                    // 발언권을 얻었다: 커진 뒤 뿅
+      } else {
+        n.wrap.classList.toggle('dim', dimNow);
+      }
     });
     visibleIds = ids;
     speakerNow = speaker;
@@ -308,7 +333,6 @@ window.Game = window.Game || {};
     // 호감도가 바뀐 캐릭터의 바를 잠깐 보여 준다
     if (o.floatFor && nodes.has(o.floatFor.id)) flashBar(nodes.get(o.floatFor.id));
 
-    if (lastSpeaker !== null && speaker !== lastSpeaker && nodes.has(speaker)) pop(nodes.get(speaker));
     lastSpeaker = speaker;
 
     if (o.floatFor && nodes.has(o.floatFor.id)) nodes.get(o.floatFor.id).wrap.appendChild(makeFloat(o.floatFor.delta));
