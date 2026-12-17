@@ -95,7 +95,7 @@ check('chat: every affection change goes to the cast (no fixed gauge, one or man
 check('cast: bars flash on a change and hide after barMs', css.includes('.cast-node.show') && fs.readFileSync('js/cast.js', 'utf8').includes('function flashBar') && C.cast.barMs > 0);
 const chatCss = fs.readFileSync('css/chat.css', 'utf8');
 check('chat css: desktop frame keeps the 16:10 ratio of the full area', chatCss.includes('aspect-ratio: 16 / 10') && chatCss.includes('width: min(100vw, calc(100dvh * 1.6));'));
-check('chat css: dialog is 48% of the frame width and 15% of its height', chatCss.includes('--chat-col-w: 48cqw;') && chatCss.includes('--dialog-h: clamp(120px, 15cqw, 180px);') && chatCss.includes('container-type: inline-size;'));
+check('chat css: dialog is 54% of the frame width and 15% of its height', chatCss.includes('--chat-col-w: 54cqw;') && chatCss.includes('--dialog-h: clamp(120px, 15cqw, 180px);') && chatCss.includes('container-type: inline-size;'));
 check('chat html: the background layer covers the whole frame (before the top bar)', html.indexOf('id="chatStage"') < html.indexOf('class="chat-top"') && !html.includes('class="chat-main"'));
 
 // ----- 8) 발 위치와 대사 창 가운데 정렬 -----
@@ -108,6 +108,14 @@ check('dialog: centered rule wins over the base left/right rule (more specific s
 // ----- 9) 초상화 기준은 배경 그림의 맨 아래 밑면 -----
 check('anchor: portraits stand on the bottom edge of the background (anchorLine 1)', C.cast.anchorLine === 1 && castJs.includes('CC.anchorLine'));
 check('anchor: floor line (0.74) is not used for portraits', !castJs.includes('PL.floorLine'));
-check('desktop: portraits are smaller (70% height, 80% width) and mobile keeps the defaults', C.cast.desktop.heightRatio === 0.7 && C.cast.desktop.fill === 0.8 && castJs.includes("dev === 'desktop' ? Object.assign({}, CC, CC.desktop)"));
+check('desktop: portraits 80% tall, group span 64%, mobile keeps the defaults', C.cast.desktop.heightRatio === 0.8 && C.cast.desktop.span === 0.64 && castJs.includes('portraitSpread(W, floorY'));
+{
+  const sp = L.portraitSpread(1000, 800, [0.5, 0.9, 0.5], { heightRatio: 0.8, span: 0.64 });
+  const right = sp.lefts[2] + sp.widths[2];
+  check('spread: first starts at the span left edge, last ends at the span right edge', Math.abs(sp.lefts[0] - 180) < 1e-6 && Math.abs(right - 820) < 1e-6);
+  check('spread: portraits keep their aspect ratio (no squeeze)', Math.abs(sp.widths[1] / sp.h - 0.9) < 1e-9);
+  check('spread: wide portraits overlap', sp.lefts[1] < sp.lefts[0] + sp.widths[0]);
+}
+check('speaker: the speaking character is drawn in front', castJs.includes('id === speakerNow ? 10 : 1 + i'));
 
 console.log(`\n${ok} passed`);
