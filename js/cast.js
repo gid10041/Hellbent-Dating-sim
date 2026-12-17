@@ -65,6 +65,22 @@ window.Game = window.Game || {};
     return place ? (C.fasciaForm[place.region] || null) : null;
   }
 
+  // 데스크톱: 그림 비율은 그대로 두고, 전체 폭(span)을 고정한다. 넓은 그림은 서로 겹친다.
+  //  첫 캐릭터는 span의 왼쪽 끝, 마지막은 오른쪽 끝, 가운데는 그 사이에 고르게 놓는다.
+  function portraitSpread(boxW, floorY, ratios, cfg) {
+    const n = ratios.length;
+    if (!n) return { h: 0, widths: [], lefts: [], scale: 1 };
+    const h = floorY * cfg.heightRatio;
+    const widths = ratios.map(r => h * r);
+    const span = boxW * cfg.span;
+    const start = (boxW - span) / 2;
+    const lefts = widths.map((w, i) => {
+      if (n === 1) return start + (span - w) / 2;
+      return start + (span - widths[n - 1]) * i / (n - 1);
+    });
+    return { h, widths, lefts, scale: 1 };
+  }
+
   // 호감도 바가 붙는 쪽: 앞에서부터 ceil(n/2)명은 왼쪽, 나머지는 오른쪽 (1명이면 왼쪽)
   function barSide(i, n) {
     if (n < 2) return 'left';
@@ -100,7 +116,7 @@ window.Game = window.Game || {};
     return f;
   }
 
-  const logic = { portraitLayout, portraitFiles, formFor, barSide, measureFoot };
+  const logic = { portraitLayout, portraitSpread, portraitFiles, formFor, barSide, measureFoot };
 
   // ----- 화면 -----
   let stageEl = null, skyEl = null, floorEl = null, castEl = null;
@@ -108,6 +124,7 @@ window.Game = window.Game || {};
   const ratioOf = {};           // id -> 가로/세로 비율 (그림을 읽은 뒤 채운다)
   const bgDims = {};            // 기기 -> 배경 그림 크기 (읽은 뒤 채운다)
   let visibleIds = [];
+  let speakerNow = null;        // 지금 발언자 (발언자는 맨 앞에 나온다)
   let lastSpeaker = null;
   let bgKey = '';
   let last = null;              // 마지막 render 인자 (창 크기가 바뀔 때 다시 쓴다)
@@ -232,15 +249,18 @@ window.Game = window.Game || {};
     if (!(bottom >= 0)) bottom = H * (1 - CC.anchorLine);   // 그림 크기를 알 수 없을 때의 임시 값
     const floorY = H - bottom;
     const ratios = visibleIds.map(id => ratioOf[id] || 0.5);
-    // 데스크톱은 초상화를 조금 작게 (배경이 보이도록), 모바일은 기본값
-    const cfg = dev === 'desktop' ? Object.assign({}, CC, CC.desktop) : CC;
-    const lay = logic.portraitLayout(W, floorY, ratios, cfg);
+    // 데스크톱: 높이 80%, 전체 폭 64%를 유지하며 겹친다. 모바일은 기본값 (칸 안에 맞춘다).
+    const lay = dev === 'desktop'
+      ? logic.portraitSpread(W, floorY, ratios, Object.assign({}, CC, CC.desktop))
+      : logic.portraitLayout(W, floorY, ratios, CC);
     visibleIds.forEach((id, i) => {
       const n = nodes.get(id);
       if (!n) return;
       n.wrap.style.width = lay.widths[i] + 'px';
       n.wrap.style.height = lay.h + 'px';
       n.wrap.style.left = lay.lefts[i] + 'px';
+      // 발언자는 맨 앞, 나머지는 참여 순서대로 쌓는다
+      n.wrap.style.zIndex = id === speakerNow ? 10 : 1 + i;
       // 그림 아래 투명 여백만큼 내려서, 실제로 보이는 발이 바닥선에 닿게 한다
       n.wrap.style.bottom = (bottom - (1 - n.foot) * lay.h) + 'px';
     });
@@ -271,6 +291,7 @@ window.Game = window.Game || {};
       n.wrap.classList.toggle('dim', !mobile && id !== speaker);
     });
     visibleIds = ids;
+    speakerNow = speaker;
 
     // 호감도 바: 캐릭터 옆에 붙고, 평소에는 숨어 있다 (변화가 있을 때만 나타남)
     ids.forEach((id, i) => {
