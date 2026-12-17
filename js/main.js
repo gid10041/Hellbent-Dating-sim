@@ -73,11 +73,16 @@
     return ((code - 0xac00) % 28) !== 0 ? '과' : '와';
   }
 
+  // 참여자 전원의 이름을 쓴다 (예: 아직 미윤, 레이시, 듀크와 끝내지 않은 대화가 있습니다.)
   function showResume() {
     const s = S.get();
-    const ch = C.characters.find(c => c.id === s.partnerId);
-    if (!ch) return;
-    $('resumeText').textContent = `아직 ${ch.name}${waWith(ch.name)} 끝내지 않은 대화가 있습니다.`;
+    const names = G.State.participantsOf(s)
+      .map(id => C.characters.find(c => c.id === id))
+      .filter(Boolean)
+      .map(c => c.name);
+    if (!names.length) return;
+    const last = names[names.length - 1];
+    $('resumeText').textContent = `아직 ${names.join(', ')}${waWith(last)} 끝내지 않은 대화가 있습니다.`;
     $('resumeModal').hidden = false;
   }
 
