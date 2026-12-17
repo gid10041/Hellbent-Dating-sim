@@ -26,7 +26,7 @@
   .chat-frame {
     container-type: inline-size;              /* 대사 창 크기를 칸 폭 기준으로 (cqw) */
     --chat-col-w: 54cqw;                      /* 대사 창 폭: 칸 폭의 54% */
-    --dialog-h: clamp(120px, 12cqw, 180px);   /* 대사 상자 높이: 칸 폭의 15% */
+    --dialog-h: clamp(120px, 12cqw, 160px);   /* 대사 상자 높이: 칸 폭의 15% */
     width: min(100vw, calc(100dvh * 1.6));
     height: auto;
     aspect-ratio: 16 / 10;
