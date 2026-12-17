@@ -18,11 +18,6 @@
 /* 발언자가 아닌 초상화: 투명도 대신 어둡게 (투명한 부분은 그대로 투명), 밑면 가운데 기준으로 조금 작게 */
 .cast-node.dim { transform: scale(var(--dim-scale, 0.92)); }
 .cast-node.dim img { filter: brightness(var(--dim-bright, 0.75)); }
-.cast-tag {
-  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
-  font-size: 12px; font-weight: 600; line-height: 1.4; padding: 2px 8px;
-  border-radius: 999px; white-space: nowrap;
-}
 .cast-float {
   position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
   font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
