@@ -439,6 +439,10 @@ body.dark .chat-choices { background: rgba(0, 0, 0, 0.94); }
 @media (max-width: 699px) {
   .chat-top .icon-btn { width: 36px; height: 36px; }
   .chat-top-right { gap: 4px; }
+  /* 가운데 글자는 왼쪽(대화 마치기 쪽)으로 붙여, 오른쪽 버튼과 겹치지 않게 */
+  .chat-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .chat-center { justify-self: start; align-items: flex-start; width: max-content; min-width: 0; }
+  .chat-day { font-size: 14px; }
+  .chat-turn { font-size: 12px; }
   .chat-top-left, .chat-top-right { min-width: 0; }
-  .chat-day { font-size: 16px; }
 }
