@@ -25,7 +25,7 @@
   /* 데스크탑: 칸 전체는 장소 화면과 같은 16:10 (배경 포함). 높이는 화면에 맞춘다. */
   .chat-frame {
     container-type: inline-size;              /* 대사 창 크기를 칸 폭 기준으로 (cqw) */
-    --chat-col-w: 48cqw;                      /* 대사 창 폭: 칸 폭의 48% */
+    --chat-col-w: 54cqw;                      /* 대사 창 폭: 칸 폭의 54% */
     --dialog-h: clamp(120px, 15cqw, 180px);   /* 대사 상자 높이: 칸 폭의 15% */
     width: min(100vw, calc(100dvh * 1.6));
     height: auto;
