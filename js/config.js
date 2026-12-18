@@ -43,6 +43,9 @@ window.Game = window.Game || {};
     },
     slots: ['낮', '밤'],   // 하루의 시간대 순서
 
+    // 화면 테마 (DESIGN.md 17장). 'dell96': 1996 카탈로그 스타일 시험, 'clay': 기존 화면
+    theme: 'dell96',
+
     // 돈과 아이템 (7단계)
     //   economy.buyMultiplier: 구매가 = Math.floor(판매가 × 이 값)
     //   items: 아이템 정의 { id, name, kind, sell, effect }
