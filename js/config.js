@@ -43,6 +43,25 @@ window.Game = window.Game || {};
     },
     slots: ['낮', '밤'],   // 하루의 시간대 순서
 
+    // 돈과 아이템 (7단계)
+    //   economy.buyMultiplier: 구매가 = Math.floor(판매가 × 이 값)
+    //   items: 아이템 정의 { id, name, kind, sell, effect }
+    //     sell: 판매가 (없으면 판매 목록에 안 뜸). effect: 효과 정의 (효과 아이템은 나중에 정한다. 지금은 null).
+    //   shop.stock: 상점가에서 살 수 있는 아이템 id 목록
+    //   이름은 임시값이다. 나중에 바꿔도 세이브에는 id만 남으므로 안전하다.
+    economy: { startMoney: 0, buyMultiplier: 1.5 },
+    items: [
+      { id: 'grass',           name: '일반 풀',   kind: '채집품', sell: 10, effect: null },
+      { id: 'silver_grass',    name: '은빛 풀',   kind: '채집품', sell: 20, effect: null },
+      { id: 'four_leaf_grass', name: '네잎 풀',   kind: '채집품', sell: 40, effect: null },
+      { id: 'flower',          name: '꽃',        kind: '채집품', sell: 15, effect: null },
+      { id: 'fish',            name: '물고기',    kind: '채집품', sell: 25, effect: null },
+      { id: 'rare_fish',       name: '금빛 물고기', kind: '채집품', sell: 60, effect: null }
+    ],
+    shop: {
+      stock: ['grass', 'silver_grass', 'four_leaf_grass', 'flower', 'fish', 'rare_fish']
+    },
+
     // 최근 원문 / 오늘 요약 임계치
     dialogue: {
       recentTurnLimit: 8,  // 최근 원문 유지 턴 수

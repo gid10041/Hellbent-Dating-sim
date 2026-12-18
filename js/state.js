@@ -68,8 +68,26 @@ window.Game = window.Game || {};
       affectionDayStart: dayStart,
       memory,
       history: {},
-      endings
+      endings,
+      money: C.economy.startMoney,  // 돈 (7단계)
+      items: {}                      // 아이템 수량 { 아이템id: 개수 }
     };
+  }
+
+  // 저장 데이터 보정 (7단계 이전 세이브에는 돈과 아이템이 없다). 같은 버전을 유지하므로 기본값을 채운다.
+  //   money: 0 이상의 정수가 아니면 시작값으로 맞춘다.
+  //   items: 객체가 아니면 빈 객체. 정의에 없는 아이템 id와 0 이하 수량은 버린다.
+  function normalize(s) {
+    if (!s || typeof s !== 'object') return s;
+    if (!Number.isInteger(s.money) || s.money < 0) s.money = C.economy.startMoney;
+    const src = (s.items && typeof s.items === 'object' && !Array.isArray(s.items)) ? s.items : {};
+    const items = {};
+    C.items.forEach(it => {
+      const n = src[it.id];
+      if (Number.isInteger(n) && n > 0) items[it.id] = n;
+    });
+    s.items = items;
+    return s;
   }
 
   // 불러온 데이터가 현재 버전 구조인지 확인
@@ -211,6 +229,7 @@ window.Game = window.Game || {};
     subscribe(fn) { subscribers.push(fn); },
 
     createState,
+    normalize,
     applyRaceStart,
     emptyMemory,
     isValid,

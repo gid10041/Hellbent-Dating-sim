@@ -20,7 +20,7 @@ window.Game = window.Game || {};
     try {
       const raw = localStorage.getItem(C.saveKey);
       if (!raw) return null;
-      const data = JSON.parse(raw);
+      const data = S.normalize(JSON.parse(raw));
       return S.isValid(data) ? data : null;
     } catch (e) {
       console.error('불러오기 실패', e);
@@ -59,6 +59,7 @@ window.Game = window.Game || {};
         } catch (e) {
           return reject(new Error('파일을 읽을 수 없습니다.'));
         }
+        S.normalize(data);
         if (!S.isValid(data)) {
           return reject(new Error('올바른 세이브 파일이 아닙니다.'));
         }
@@ -79,6 +80,7 @@ window.Game = window.Game || {};
       const raw = localStorage.getItem(slotKey(i));
       if (!raw) return null;
       const rec = JSON.parse(raw);
+      if (rec && rec.state) S.normalize(rec.state);
       return rec && S.isValid(rec.state) ? rec : null;
     } catch (e) {
       return null;
