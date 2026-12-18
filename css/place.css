@@ -54,3 +54,36 @@
   .place-stage { min-height: 260px; }
   .place-sd { width: 96px; height: 124px; }
 }
+
+/* ----- 장소 사물 (16.6) ----- */
+/* 사물 레이어는 배경과 SD 위, 바닥 그림 아래의 입력 층 역할을 한다. 사물만 누를 수 있다. */
+.place-objects { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.place-object {
+  position: absolute; padding: 0; border: 0; background: transparent;
+  pointer-events: auto; cursor: pointer; border-radius: 6px;
+}
+.place-object:disabled { cursor: default; opacity: .45; }
+.place-object:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* 이름 칩: 그림이 올라오기 전까지만 보인다 */
+.place-object-label {
+  position: absolute; left: 50%; top: 4px; transform: translateX(-50%);
+  white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1.2;
+  padding: 3px 8px; border-radius: var(--radius-pill);
+  background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline);
+}
+/* 그림 강조: config.placeObjects.artOn 이 true일 때만 테두리에 옅은 선을 둔다 */
+.place-objects.art-on .place-object-label { display: none; }
+.place-objects.art-on .place-object { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: -2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.place-objects.art-on .place-object:disabled { outline-color: rgba(255, 255, 255, .35); }
+
+/* 장면 패널: 배경 위 아래쪽에 뜬다. 배경과 장소 이름은 계속 보인다 */
+.scene-panel {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5;
+  max-height: 62%; overflow: auto;
+  background: var(--canvas); color: var(--ink);
+  border: 1px solid var(--hairline); border-radius: var(--radius-lg);
+  padding: 14px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.scene-box { width: 100%; }
+.scene-panel .modal-head { margin-bottom: 8px; }
+.scene-panel .popup-body { gap: 10px; }
