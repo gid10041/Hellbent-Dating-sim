@@ -200,10 +200,16 @@
 
 #screen-home { padding: 16px 0 24px; align-items: stretch; }
 
-/* 헤더: 데스크탑은 오른쪽 끝 정렬 */
+/* 헤더: 왼쪽 끝에 돈, 오른쪽 끝에 아이콘 버튼 (7단계). 돈은 맵·장소 화면에만 있다. */
 .home-head {
   width: 100%; max-width: none; margin-bottom: 8px; padding: 0 16px;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+.money-hud {
+  font-size: 15px; font-weight: 600; color: var(--ink);
+  white-space: nowrap; padding: 6px 12px; border-radius: 9999px;
+  border: 1px solid var(--hairline); background: var(--surface-soft);
+  font-variant-numeric: tabular-nums;
 }
 .home-head .head-actions { display: flex; align-items: center; gap: 8px; }
 .home-head .icon-btn { width: 40px; height: 40px; }
@@ -309,9 +315,10 @@
 /* ----- 모바일 (699px 이하): 가로 전체, 정보 칸은 맵 아래 ----- */
 @media (max-width: 699px) {
   .home-head { padding: 0 12px; }
-  .home-head .head-actions { gap: 10px; }
-  .home-head .icon-btn { width: 46px; height: 46px; }
-  .home-head .icon-btn svg { width: 26px; height: 26px; }
+  .home-head .head-actions { gap: 6px; }
+  .home-head .icon-btn { width: 38px; height: 38px; }
+  .home-head .icon-btn svg { width: 22px; height: 22px; }
+  .money-hud { font-size: 13px; padding: 5px 10px; }
   .home-stack.map-stack { width: 100%; padding: 0; }
   .map-stack .home-day, .map-stack .home-sub { padding: 0 16px; }
   .map-board { border-left: 0; border-right: 0; border-radius: 0; }
