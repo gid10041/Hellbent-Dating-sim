@@ -50,8 +50,6 @@
 .place-actions { display: flex; gap: 10px; justify-content: center; }
 .place-actions .btn { flex: 1; max-width: 220px; }
 .place-actions .btn[hidden] { display: none; }
-.place-act-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.place-act-list[hidden] { display: none; }
 @media (max-width: 699px) {
   .place-stage { min-height: 260px; }
   .place-sd { width: 96px; height: 124px; }
