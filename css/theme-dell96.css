@@ -1,0 +1,128 @@
+/* 테마: Dell 1996 카탈로그 스타일 (DESIGN.md 17장). 시험용.
+   기존 CSS 위에 덧씌운다. config.theme 가 'dell96'일 때만 켜진다 (js/theme.js). */
+
+/* ----- 색 토큰: 참고 문서의 팔레트만 쓴다 ----- */
+:root {
+  --canvas: #ffffff;        /* 흰 캔버스 */
+  --surface-soft: #b3bd95;  /* 카탈로그 sage: 패널 배경 */
+  --surface-card: #c0d4a7;  /* 카탈로그 lime: 카드 배경 */
+  --ink: #000000;           /* 검정 잉크 */
+  --body: #000000;
+  --muted: #333333;
+  --muted-soft: #555555;
+  --hairline: #000000;      /* 구분선은 1px 검정 */
+  --primary: #000000;       /* 버튼: 검정 */
+  --primary-text: #ffffff;
+  --primary-disabled: #d8d8d8;
+  --danger: #e91d2a;        /* Dell 빨강: 강조 전용 */
+  --radius-lg: 0px;
+  --radius-md: 0px;
+  --radius-pill: 0px;
+  color-scheme: light;
+}
+body.dark {
+  --canvas: #000000;
+  --surface-soft: #8e8a25;  /* 카탈로그 olive */
+  --surface-card: #1a1a1a;
+  --ink: #ffffff;
+  --body: #ffffff;
+  --muted: #cccccc;
+  --muted-soft: #aaaaaa;
+  --hairline: #ffffff;
+  --primary: #ffffff;
+  --primary-text: #000000;
+  --primary-disabled: #333333;
+  color-scheme: dark;
+}
+
+/* ----- 글꼴: Arial Black (제목), Helvetica 굵게 대문자 (버튼·라벨), Times New Roman (본문) ----- */
+body {
+  font-family: "Times New Roman", Times, serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+h1, h2, h3 {
+  font-family: "Arial Black", Helvetica, Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.btn, .chip, .cmd-btn, .popup-x {
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ----- 페이지 프레임: 화면 가장자리 검정 테두리 ----- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 8px solid #000000;
+  pointer-events: none;
+  z-index: 100;
+}
+body.dark::before { border-color: #ffffff; }
+
+/* ----- 모서리는 모두 0 (원형 스피너 제외). 그림자는 쓰지 않는다 ----- */
+*:not(.spin) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ----- 버튼: 검정 채움, 흰 글자 ----- */
+.btn, .cmd-btn, .chip {
+  border: 1px solid #000000;
+  background: #ffffff;
+  color: #000000;
+}
+.btn.primary, .cmd-btn.primary, .chip.on, #startBtn {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+}
+.btn:disabled, .cmd-btn:disabled, #startBtn:disabled {
+  background: #d8d8d8;
+  color: #555555;
+  border-color: #d8d8d8;
+}
+
+/* ----- 입력칸·팝업 ----- */
+input, textarea, select {
+  border: 1px solid #000000 !important;
+  background: #ffffff;
+  color: #000000;
+}
+body.dark input, body.dark textarea, body.dark select {
+  background: #000000;
+  color: #ffffff;
+  border-color: #ffffff !important;
+}
+.modal-box, .popup-box {
+  border: 1px solid #000000;
+  background: #ffffff;
+  color: #000000;
+}
+body.dark .modal-box, body.dark .popup-box { background: #000000; color: #ffffff; border-color: #ffffff; }
+.modal-head h3 { font-size: 18px; }
+
+/* ----- 돈 표시: 노란 스티커 (BUY a DELL 탭) ----- */
+.money-hud {
+  background: #fcc20f;
+  color: #000000;
+  border: 1px solid #000000;
+  font-family: "Arial Black", Helvetica, Arial, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+/* ----- 도서관 책장: 선반은 검정 대신 카탈로그 색 ----- */
+.shelf-row { background: #c0d4a7; border: 1px solid #000000; }
+.shelf-board { background: #000000; }
+.popup-note { color: #333333; }
+
+/* ----- 장소·맵 헤더: 검정 띠 -----*/
+.home-head, .screen-head {
+  background: #000000;
+  color: #ffffff;
+}
+.home-head .btn, .screen-head .btn { background: #ffffff; color: #000000; }
