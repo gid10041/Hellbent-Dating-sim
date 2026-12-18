@@ -1,24 +1,16 @@
-[16장 구현: 행동 팝업과 도서관 (7-0a, 7-0b)]  전체 테스트 26개 파일, 검사 813개 통과
+[17장 시험: Dell 1996 카탈로그 스타일 테마]  전체 테스트 27개 파일, 검사 828개 통과
 
 변경 파일
-- DESIGN.md : 16장 확정, 정정 기록
-- js/config.js : actions(행동 5종 정의, ready), library(임시 자료 3권)
-- js/places.js : 장소당 행동 하나. 상점가·옷가게·바 = trade (바는 sellable:false), 작은 호수 = fish만
-- js/place.js : 아래 행동 목록 제거. 행동 버튼은 G.Actions.open 호출. 라벨은 config에서 읽음
-- js/popup.js : 신규. 공통 팝업 (열기, 닫기, 제목·본문 바꾸기)
-- js/actions.js : 신규. 행동별 팝업 (미니게임, 거래 틀, 도서관). 미니게임 등록 G.Minigames.register
-- js/library.js : 신규. 책장, 책 펼치기 애니메이션, e북 보기 (이전·다음·쪽 번호·책장으로)
-- index.html : 행동 목록 영역 제거, popup.css 연결, 새 스크립트 3개 로드
-- css/place.css : 행동 목록 스타일 제거
-- css/popup.css : 신규. 팝업, 책장 책등(세로 글씨), 책 펼치기, e북, 모바일, 모션 줄이기
-- tests/test_16_popup.js : 신규 54개 검사
+- DESIGN.md : 17장 (테마 시험 방식과 팔레트·글꼴 규칙)
+- js/config.js : theme 설정값 추가 ('dell96' 기본, 'clay'로 바꾸면 기존 화면)
+- js/theme.js : 신규. config.theme에 따라 테마 CSS를 켜고 끈다
+- css/theme-dell96.css : 신규. 색·글꼴·검정 프레임·모서리 0·그림자 없음·노란 돈 스티커
+- index.html : 테마 CSS 링크(id=themeCss), theme.js 로드
+- tests/test_17_theme.js : 신규 15개 검사
 
-동작
-- 행동 버튼 한 번으로 그 장소의 행동 팝업이 열린다 (행동 목록을 거치지 않는다).
-- 낚시·풀 수색·청소: 이름, 설명, 시작하기. 아직 기능이 없어서 시작하기는 "준비 중"으로 막혀 있다.
-- 거래 (상점가, 옷가게, 바): 팝업 틀만. 구매·판매는 7-4에서 채운다. 바는 "사기만" 안내.
-- 도서관: 책장의 책등에 자료 이름. 책을 누르면 표지가 펼쳐진 뒤 e북으로 열린다.
+되돌리기
+- js/config.js의 theme을 'clay'로 바꾸면 기존 화면으로 돌아간다. 파일 삭제는 필요 없다.
 
-다음 단계
-- 미니게임 구현 시 config.actions의 ready를 true로 바꾸고 G.Minigames.register로 등록한다.
-- 7-2 풀 수색, 7-3 물고기 낚시, 7-4 상점가 거래
+한계 (시험 범위)
+- 대화 말풍선은 SVG 도형이라 둥근 모양이 남는다.
+- 맵 그림·초상화·배경은 그대로다.
