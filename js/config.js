@@ -220,12 +220,16 @@ window.Game = window.Game || {};
     // 대화 화면 초상화 (6단계)
     cast: {
       heightRatio: 0.9,   // 기준 높이 = 바닥선 높이 × 이 값
-      gap: 12,            // 캐릭터 사이 간격 (px)
-      fill: 0.96,         // 칸 폭의 이 비율까지만 쓴다 (넘치면 전원을 같은 비율로 줄임)
       barMs: 1800,        // 호감도 바가 나타나 있는 시간 (ms)
       anchorLine: 1,      // 초상화가 서는 기준: 배경 그림의 맨 아래 밑면 (0 = 위, 1 = 아래)
-      // 데스크톱 (700px 이상): 배경이 보이도록 초상화를 조금 작게
-      desktop: { heightRatio: 0.9, span: 0.64 },  // span: 세 명 전체가 차지하는 칸 폭 비율 (넘치면 겹친다)
+      // 데스크톱 (700px 이상). 18장: 폭 제한은 span (인원이 늘면 extraSpan씩 더 넓힌다, 최대 maxSpan).
+      //   idealPitch: 초상화 사이 간격의 최대치 (px). 칸이 부족하면 그보다 더 겹친다.
+      desktop: { heightRatio: 0.9, span: 0.96, extraSpan: 0.02, maxSpan: 1, idealPitch: 300 },
+      // 모바일 (700px 미만): 발언자 한 명을 칸 높이에 꽉 채운다. 옆은 잘린다. (heightRatio = 칸 높이 대비)
+      mobile: { heightRatio: 1 },
+      // 호감도 바 (18.3): 모든 바는 같은 높이(칸 위에서 barTop 비율), 길이는 칸 높이의 barHeight 비율
+      barTop: 0.14,
+      barHeight: 0.3,
       dimScale: 0.92,      // 발언자가 아닌 초상화의 크기 (원래 크기의 비율, 밑면 가운데 기준)
       dimBrightness: 0.75  // 발언자가 아닌 초상화의 밝기 (1 = 그대로). 투명도가 아니라 어둡게 한다
     },
