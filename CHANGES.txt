@@ -1,20 +1,24 @@
-[7-1 돈·아이템 기반 구현]  (전체 테스트: 25개 파일, 검사 759개 통과)
+[16장 구현: 행동 팝업과 도서관 (7-0a, 7-0b)]  전체 테스트 26개 파일, 검사 813개 통과
 
 변경 파일
-- DESIGN.md : 4.2 구매가 계산 방식(buy 칸 제거, economy.buyMultiplier), 정정 기록
-- js/config.js : economy(startMoney 0, buyMultiplier 1.5), items(6종, sell, effect null), shop.stock
-- js/state.js : createState에 money, items 추가 / normalize() 추가 (세이브 보정)
-- js/storage.js : load, importFile, readSlot에서 normalize 호출 (version 5 유지)
-- js/economy.js : 신규. 판매가·구매가 계산, 돈·아이템 추가/차감 (State.update 사용), 돈 표시
-- index.html : 홈·장소 헤더 왼쪽 끝에 돈 칸 (homeMoney, placeMoney), economy.js 로드 추가
-- css/screens.css : 헤더 양 끝 정렬, .money-hud, 모바일 헤더 버튼 38px로 축소
-- tests/test_7_1_economy.js : 신규 46개 검사
-- tests/test_v_responsive.js : 데스크톱 헤더 검사를 왼쪽 돈 배치 기준으로 바꿈 (기존 검사는 오른쪽 정렬 가정이었음)
+- DESIGN.md : 16장 확정, 정정 기록
+- js/config.js : actions(행동 5종 정의, ready), library(임시 자료 3권)
+- js/places.js : 장소당 행동 하나. 상점가·옷가게·바 = trade (바는 sellable:false), 작은 호수 = fish만
+- js/place.js : 아래 행동 목록 제거. 행동 버튼은 G.Actions.open 호출. 라벨은 config에서 읽음
+- js/popup.js : 신규. 공통 팝업 (열기, 닫기, 제목·본문 바꾸기)
+- js/actions.js : 신규. 행동별 팝업 (미니게임, 거래 틀, 도서관). 미니게임 등록 G.Minigames.register
+- js/library.js : 신규. 책장, 책 펼치기 애니메이션, e북 보기 (이전·다음·쪽 번호·책장으로)
+- index.html : 행동 목록 영역 제거, popup.css 연결, 새 스크립트 3개 로드
+- css/place.css : 행동 목록 스타일 제거
+- css/popup.css : 신규. 팝업, 책장 책등(세로 글씨), 책 펼치기, e북, 모바일, 모션 줄이기
+- tests/test_16_popup.js : 신규 54개 검사
 
 동작
-- 돈은 맵(홈)과 장소 화면 왼쪽 끝에만 보인다. 대화 화면에는 없다.
-- 이전 세이브(돈·아이템 없음)를 불러오면 돈 0, 아이템 빈 목록으로 채운다.
-- 돈이 모자라면 쓰기 실패, 수량이 모자라면 빼기 실패. 실패하면 상태는 바뀌지 않는다.
+- 행동 버튼 한 번으로 그 장소의 행동 팝업이 열린다 (행동 목록을 거치지 않는다).
+- 낚시·풀 수색·청소: 이름, 설명, 시작하기. 아직 기능이 없어서 시작하기는 "준비 중"으로 막혀 있다.
+- 거래 (상점가, 옷가게, 바): 팝업 틀만. 구매·판매는 7-4에서 채운다. 바는 "사기만" 안내.
+- 도서관: 책장의 책등에 자료 이름. 책을 누르면 표지가 펼쳐진 뒤 e북으로 열린다.
 
-아직 없는 것 (다음 단계)
-- 7-2 풀 수색, 7-3 물고기 낚시, 7-4 상점가 구매·판매 화면
+다음 단계
+- 미니게임 구현 시 config.actions의 ready를 true로 바꾸고 G.Minigames.register로 등록한다.
+- 7-2 풀 수색, 7-3 물고기 낚시, 7-4 상점가 거래
