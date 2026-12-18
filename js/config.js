@@ -62,6 +62,26 @@ window.Game = window.Game || {};
       stock: ['grass', 'silver_grass', 'four_leaf_grass', 'flower', 'fish', 'rare_fish']
     },
 
+    // 행동 정의 (16장). 장소마다 행동은 하나다. kind: minigame | trade | library
+    //   ready: 미니게임·거래 기능이 완성되었는지. 완성되면 true로 바꾼다.
+    actions: {
+      fish:   { label: '낚시',    kind: 'minigame', ready: false, desc: '게이지가 좌우로 움직입니다. 목표 구간에서 멈추면 물고기를 낚을 수 있어요.' },
+      gather: { label: '풀 수색', kind: 'minigame', ready: false, desc: '어두운 풀숲에서 반짝이는 것을 찾아 탭하세요. 제한 시간 안에 많이 찾을수록 좋아요.' },
+      clean:  { label: '청소',    kind: 'minigame', ready: false, desc: '먼지를 탭해 털어내세요. 제한 시간 안에 많이 털수록 보수가 올라요.' },
+      trade:  { label: '거래',    kind: 'trade',    ready: false, desc: '물건을 사고팔 수 있어요.' },
+      read:   { label: '읽기',    kind: 'library',  ready: true,  desc: '책장에서 자료를 골라 읽을 수 있어요.' }
+    },
+
+    // 도서관 자료 (임시 문구). spine: 책등 색, text: 책등 글자 색. 자료는 처음부터 모두 보인다.
+    library: [
+      { id: 'lib_1', title: '임시 자료 1', spine: '#5b8cff', text: '#ffffff',
+        pages: ['첫 번째 쪽입니다. 임시 문구예요.', '두 번째 쪽입니다. 나중에 실제 내용으로 바꿉니다.', '마지막 쪽입니다.'] },
+      { id: 'lib_2', title: '임시 자료 2', spine: '#ff3b47', text: '#ffffff',
+        pages: ['이 자료는 두 쪽입니다.', '임시 문구가 들어 있습니다.'] },
+      { id: 'lib_3', title: '임시 자료 3', spine: '#f0d53a', text: '#000000',
+        pages: ['세 번째 자료의 첫 쪽입니다.', '두 번째 쪽입니다.', '세 번째 쪽입니다.', '마지막 쪽입니다.'] }
+    ],
+
     // 최근 원문 / 오늘 요약 임계치
     dialogue: {
       recentTurnLimit: 8,  // 최근 원문 유지 턴 수

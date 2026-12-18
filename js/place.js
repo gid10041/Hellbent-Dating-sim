@@ -10,10 +10,6 @@ window.Game = window.Game || {};
   const UI = G.UI;
   const L = C.place;
 
-  const ACTION_LABELS = {
-    clean: '청소', buy_clothes: '옷 사기', fish: '낚시', gather: '채집',
-    buy_item: '물건 사기', sell: '판매', read: '읽기', buy_drink: '술 사기'
-  };
 
   // ----- 순수 로직 -----
 
@@ -204,7 +200,7 @@ window.Game = window.Game || {};
 
   // 행동 이름 (목록 버튼용). 없으면 행동 id를 그대로 쓴다.
   function actionLabel(id) {
-    return ACTION_LABELS[id] || id;
+    return (C.actions[id] && C.actions[id].label) || id;
   }
 
   const logic = {
@@ -304,25 +300,8 @@ window.Game = window.Game || {};
     UI.$('btnPlaceTalk').hidden = !b.talk;
     UI.$('btnPlaceSkip').hidden = !b.skip;
     UI.$('btnPlaceAct').hidden = !b.act;
-    if (!b.act) UI.$('placeActList').hidden = true;
   }
 
-  function renderActList(place) {
-    const list = UI.$('placeActList');
-    list.innerHTML = '';
-    place.actions.forEach(id => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn';
-      btn.textContent = logic.actionLabel(id);
-      btn.addEventListener('click', () => {
-        // 5단계: 행동 기능은 7·8단계에서 붙는다. 지금은 안내만 하고 행동 기록은 남기지 않는다.
-        UI.toast('준비 중인 행동입니다.');
-      });
-      list.appendChild(btn);
-    });
-    list.hidden = true;
-  }
 
   // 장소 화면을 연다. 방문 기록(visit)이 없으면 열지 않고 false를 돌려준다.
   function enter() {
@@ -361,7 +340,6 @@ window.Game = window.Game || {};
     paintAll();
 
     renderButtons(place, visit);
-    renderActList(place);
     startTimer();
     return true;
   }
@@ -449,9 +427,9 @@ window.Game = window.Game || {};
     }
     UI.$('btnPlaceTalk').addEventListener('click', () => { leave(); if (handlers.onTalk) handlers.onTalk(); });
     UI.$('btnPlaceSkip').addEventListener('click', () => { leave(); if (handlers.onSkip) handlers.onSkip(); });
+    // 행동은 장소당 하나: 버튼은 그 행동의 팝업을 연다 (16장)
     UI.$('btnPlaceAct').addEventListener('click', () => {
-      const list = UI.$('placeActList');
-      list.hidden = !list.hidden;
+      if (current) G.Actions.open(current.place);
     });
     UI.$('btnPlaceLog').addEventListener('click', () => handlers.onLog && handlers.onLog());
     UI.$('btnPlaceSave').addEventListener('click', () => handlers.onSave && handlers.onSave());

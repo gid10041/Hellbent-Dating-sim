@@ -29,7 +29,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'b' }, { id: 'a' }]
       },
       lore: '레이시의 단골 가게이다. 가끔 레이시가 미윤을 데리고 온다.',
-      actions: ['buy_clothes'] },
+      actions: ['trade'] },
 
     { id: 'concert_hall', name: '콘서트홀', region: '천악계', pos: { x: 92.2, y: 53.8 },
       desc: '연주회가 자주 열린다.',
@@ -56,7 +56,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'a' }]
       },
       lore: '미윤이 자주 이곳에서 멍때린다.',
-      actions: ['fish', 'gather'] },
+      actions: ['fish'] },
 
     { id: 'library', name: '도서관', region: '천악계', pos: { x: 35.9, y: 87.0 },
       desc: '책이 가득한 도서관이다.',
@@ -74,7 +74,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'b' }, { id: 'd' }]
       },
       lore: '레이시가 술에 취한 상태로 있는 경우도 다소 있다.',
-      actions: ['buy_drink'] },
+      actions: ['trade'], sellable: false },
 
     { id: 'dark_forest', name: '어두운 숲길', region: '림보', pos: { x: 57.5, y: 69.0 },
       desc: '걷고 있으면 정신이 흐릿해지는 듯한 느낌을 주는 숲길이다.',
@@ -111,7 +111,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'tertius', requires: 'tertius' }]
       },
       lore: '파시아가 자주 피겔 가의 대리인으로서 대외활동으로 방문하는 곳이다. 조건을 만족하면 테르티우스가 등장하며, 둘이 같이 있을 땐 테르티우스가 파시아의 보디가드를 해 준다.',
-      actions: ['buy_item', 'sell'] },
+      actions: ['trade'] },
 
     { id: 'alley', name: '골목길', region: '천상계', pos: { x: 27.6, y: 88.5 },
       desc: '사람이 자주 다니지 않는 으슥한 골목길이다.',
