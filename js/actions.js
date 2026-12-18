@@ -26,44 +26,45 @@ window.Game = window.Game || {};
   }
 
   // 미니게임 팝업: 이름과 설명, 시작하기
-  function openMinigame(id, info, place) {
+  function openMinigame(id, info, place, host) {
     const body = el('div', 'popup-desc');
     body.appendChild(el('p', '', info.desc));
     const can = info.ready && Minigames.has(id);
-    G.Popup.open({
+    host.open({
       title: info.label,
       body,
       buttons: [{
         label: can ? '시작하기' : '준비 중',
         primary: true,
         disabled: !can,
-        onClick: () => { G.Popup.close(); Minigames.start(id, place); }
+        onClick: () => { host.close(); Minigames.start(id, place); }
       }]
     });
   }
 
   // 거래 팝업 틀 (7-4에서 구매·판매 목록을 채운다)
-  function openTrade(place, info) {
+  function openTrade(place, info, host) {
     const body = el('div', 'popup-desc');
     body.appendChild(el('p', '', info.desc));
     if (place.sellable === false) body.appendChild(el('p', 'popup-note', '이곳은 사기만 할 수 있어요.'));
     body.appendChild(el('p', 'popup-note', '구매와 판매 목록은 준비 중입니다.'));
-    G.Popup.open({ title: info.label, body, buttons: [] });
+    host.open({ title: info.label, body, buttons: [] });
   }
 
   // 장소의 행동 버튼을 눌렀을 때. 열었으면 true.
-  function open(place) {
+  function open(place, h) {
+    const host = h || G.Popup;
     if (!place || !Array.isArray(place.actions) || place.actions.length === 0) return false;
     const id = place.actions[0];          // 장소당 행동은 하나
     const info = C.actions[id];
     if (!info) { toast('준비 중인 행동입니다.'); return false; }
     if (info.kind === 'library') {
       if (!info.ready) { toast('준비 중인 행동입니다.'); return false; }
-      G.Library.open();
+      G.Library.open(host);
       return true;
     }
-    if (info.kind === 'trade') { openTrade(place, info); return true; }
-    openMinigame(id, info, place);
+    if (info.kind === 'trade') { openTrade(place, info, host); return true; }
+    openMinigame(id, info, place, host);
     return true;
   }
 

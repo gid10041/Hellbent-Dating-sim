@@ -43,8 +43,8 @@ window.Game = window.Game || {};
     },
     slots: ['낮', '밤'],   // 하루의 시간대 순서
 
-    // 화면 테마 (DESIGN.md 17장). 'dell96': 1996 카탈로그 스타일 시험, 'clay': 기존 화면
-    theme: 'dell96',
+    // 화면 테마 (DESIGN.md 17장). 'dell96': 1996 카탈로그 스타일 시험, 'clay': 기존 화면 (현재 기본값)
+    theme: 'clay',
 
     // 돈과 아이템 (7단계)
     //   economy.buyMultiplier: 구매가 = Math.floor(판매가 × 이 값)
@@ -64,6 +64,9 @@ window.Game = window.Game || {};
     shop: {
       stock: ['grass', 'silver_grass', 'four_leaf_grass', 'flower', 'fish', 'rare_fish']
     },
+
+    // 장소 사물 (16.6). artOn: 사물 그림을 배경 위에 올렸을 때 true로 바꾼다 (테두리에 옅은 강조선을 보인다).
+    placeObjects: { artOn: false },
 
     // 행동 정의 (16장). 장소마다 행동은 하나다. kind: minigame | trade | library
     //   ready: 미니게임·거래 기능이 완성되었는지. 완성되면 true로 바꾼다.

@@ -20,7 +20,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'c' }, { id: 'b' }, { id: 'a' }, { id: 'd' }]
       },
       lore: '듀크와 레이시가 살고 있고 가끔 파시아가 찾아와서 같이 어울린다. 듀크의 동생인 루이스도 가끔 볼 수 있다. 루이스는 조연 캐릭터로 큰 초상화만 있고 sd는 없다.',
-      actions: ['clean'] },
+      actions: ['clean'], objects: [{ id: 'brother',  label: '듀크 동생', action: 'clean', x: 62, y: 52, w: 18, h: 36 }] },
 
     { id: 'clothes_shop', name: '옷 가게', region: '천악계', pos: { x: 60.2, y: 64.3 },
       desc: '천악계의 유명한 옷가게이다.',
@@ -29,7 +29,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'b' }, { id: 'a' }]
       },
       lore: '레이시의 단골 가게이다. 가끔 레이시가 미윤을 데리고 온다.',
-      actions: ['trade'] },
+      actions: ['trade'], objects: [{ id: 'hanger',   label: '옷걸이',    action: 'trade', x: 18, y: 38, w: 16, h: 30 }] },
 
     { id: 'concert_hall', name: '콘서트홀', region: '천악계', pos: { x: 92.2, y: 53.8 },
       desc: '연주회가 자주 열린다.',
@@ -56,7 +56,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'a' }]
       },
       lore: '미윤이 자주 이곳에서 멍때린다.',
-      actions: ['fish'] },
+      actions: ['fish'], objects: [{ id: 'lakeside', label: '호숫가',    action: 'fish',  x: 42, y: 62, w: 26, h: 24 }] },
 
     { id: 'library', name: '도서관', region: '천악계', pos: { x: 35.9, y: 87.0 },
       desc: '책이 가득한 도서관이다.',
@@ -65,7 +65,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'c' }, { id: 'a' }]
       },
       lore: '듀크는 문학 책을 주로 읽으며 약점을 극복하려 노력한다. 미윤은 독서를 즐겨 하는 편은 아니지만 그림책은 가끔 본다.',
-      actions: ['read'] },
+      actions: ['read'], objects: [{ id: 'shelf',    label: '책장',      action: 'read',  x: 4,  y: 18, w: 24, h: 56 }] },
 
     { id: 'bar', name: '바', region: '천악계', pos: { x: 90.8, y: 94.2 },
       desc: '분위기 좋은 칵테일 바이다. 다른 종류의 술도 취급한다.',
@@ -74,7 +74,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'b' }, { id: 'd' }]
       },
       lore: '레이시가 술에 취한 상태로 있는 경우도 다소 있다.',
-      actions: ['trade'], sellable: false },
+      actions: ['trade'], objects: [{ id: 'waiter',   label: '웨이터',    action: 'trade', x: 70, y: 44, w: 14, h: 40 }], sellable: false },
 
     { id: 'dark_forest', name: '어두운 숲길', region: '림보', pos: { x: 57.5, y: 69.0 },
       desc: '걷고 있으면 정신이 흐릿해지는 듯한 느낌을 주는 숲길이다.',
@@ -83,7 +83,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'd' }, { id: 'a' }]
       },
       lore: '파시아와 미윤이 림보에서 자주 만나는 곳이다.',
-      actions: ['gather'] },
+      actions: ['gather'], objects: [{ id: 'flowerbed',label: '꽃밭',      action: 'gather',x: 34, y: 66, w: 30, h: 20 }] },
 
     { id: 'shabby_house', name: '허름한 집', region: '천상계', pos: { x: 86.2, y: 75.8 },
       desc: '낡고 허름한 집이다. 아무도 살고 있는 것 같지 않다.',
@@ -102,7 +102,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'tertius', requires: 'tertius' }]
       },
       lore: '파시아와 그의 형제가 사는 집이다. 피겔 가엔 프리뭄 피겔, 세콘도 피겔, 테르티우스 피겔, 그리고 부모님이 있다. 프리뭄과 세콘도는 조연 캐릭터로 큰 초상화만 있다.',
-      actions: ['clean'] },
+      actions: ['clean'], objects: [{ id: 'primum',   label: '프리뭄',    action: 'clean', x: 48, y: 48, w: 16, h: 36 }] },
 
     { id: 'market', name: '상점가', region: '천상계', pos: { x: 60.2, y: 63.0 },
       desc: '천사들로 북적북적하다. 희귀한 걸 살 수 있을지도.',
@@ -111,7 +111,7 @@ window.Game = window.Game || {};
         '밤': [{ id: 'tertius', requires: 'tertius' }]
       },
       lore: '파시아가 자주 피겔 가의 대리인으로서 대외활동으로 방문하는 곳이다. 조건을 만족하면 테르티우스가 등장하며, 둘이 같이 있을 땐 테르티우스가 파시아의 보디가드를 해 준다.',
-      actions: ['trade'] },
+      actions: ['trade'], objects: [{ id: 'merchant', label: '상인',      action: 'trade', x: 44, y: 40, w: 15, h: 40 }] },
 
     { id: 'alley', name: '골목길', region: '천상계', pos: { x: 27.6, y: 88.5 },
       desc: '사람이 자주 다니지 않는 으슥한 골목길이다.',

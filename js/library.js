@@ -5,7 +5,8 @@ window.Game = window.Game || {};
 (function (G) {
   const C = G.CONFIG;
   const OPEN_MS = 650;   // 펼치기 애니메이션이 끝나기를 기다리는 시간 (CSS .book-cover 와 맞춘다)
-  let token = 0;         // 펼치는 도중 팝업을 닫거나 다른 책을 고르면 이전 예약을 무시한다
+  let token = 0;         // 펼치는 도중 패널을 닫거나 다른 책을 고르면 이전 예약을 무시한다
+  let host = null;       // 지금 쓰는 패널 (G.Popup 또는 G.ScenePanel)
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -54,16 +55,16 @@ window.Game = window.Game || {};
   // 책을 펼친다: 표지가 열리는 애니메이션을 보여 준 뒤 e북 보기 화면으로 바꾼다
   function openBook(book) {
     const my = ++token;
-    G.Popup.setTitle(book.title);
+    host.setTitle(book.title);
     const stage = el('div', 'book-stage');
     const cover = el('div', 'book-cover', book.title);
     cover.style.background = book.spine;
     cover.style.color = book.text || '#ffffff';
     stage.appendChild(cover);
-    G.Popup.setBody(stage);
+    host.setBody(stage);
     setTimeout(() => cover.classList.add('opening'), 30);
     setTimeout(() => {
-      if (my !== token || !G.Popup.isOpen()) return;   // 닫혔거나 다른 책을 골랐다
+      if (my !== token || !host.isOpen()) return;   // 닫혔거나 다른 책을 골랐다
       showViewer(book);
     }, OPEN_MS);
   }
@@ -91,22 +92,24 @@ window.Game = window.Game || {};
     next.addEventListener('click', () => { v.next(); paint(); });
     back.addEventListener('click', () => {
       token++;
-      G.Popup.setTitle('도서관');
-      G.Popup.setBody(buildShelf());
+      host.setTitle('도서관');
+      host.setBody(buildShelf());
     });
 
     pager.append(prev, count, next);
     box.append(page, pager, back);
     paint();
-    G.Popup.setTitle(book.title);
-    G.Popup.setBody(box);
+    host.setTitle(book.title);
+    host.setBody(box);
     return { v, paint, prev, next, count, page, back };
   }
 
   // 도서관 팝업을 연다 (책장부터)
-  function open() {
+  // h: 열 패널 (기본: 화면 팝업). 장소 안에서 열 때는 G.ScenePanel을 넘긴다.
+  function open(h) {
     token++;
-    G.Popup.open({ title: '도서관', body: buildShelf(), buttons: [] });
+    host = h || G.Popup;
+    host.open({ title: '도서관', body: buildShelf(), buttons: [] });
   }
 
   G.Library = { viewer, findBook, buildShelf, openBook, showViewer, open };

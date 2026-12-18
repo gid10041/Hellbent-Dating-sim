@@ -299,7 +299,38 @@ window.Game = window.Game || {};
     const b = logic.buttonsFor(place, visit);
     UI.$('btnPlaceTalk').hidden = !b.talk;
     UI.$('btnPlaceSkip').hidden = !b.skip;
-    UI.$('btnPlaceAct').hidden = !b.act;
+  }
+
+  // 장소의 사물 (16.6): 사물을 누르면 그 행동이 장면 패널로 열린다. 쓸 수 없으면 흐리게 누르지 않는다.
+  function renderObjects(place, visit) {
+    const stage = UI.$('placeStage');
+    const old = stage.querySelector('.place-objects');
+    if (old) old.remove();
+    const objs = place.objects || [];
+    if (!objs.length) return;
+    const can = logic.buttonsFor(place, visit).act;
+    const layer = document.createElement('div');
+    layer.className = 'place-objects' + (C.placeObjects && C.placeObjects.artOn ? ' art-on' : '');
+    objs.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'place-object';
+      b.setAttribute('aria-label', o.label);
+      b.disabled = !can;
+      b.style.left = o.x + '%';
+      b.style.top = o.y + '%';
+      b.style.width = o.w + '%';
+      b.style.height = o.h + '%';
+      const chip = document.createElement('span');
+      chip.className = 'place-object-label';
+      chip.textContent = o.label;
+      b.appendChild(chip);
+      b.addEventListener('click', () => {
+        if (!b.disabled && current) G.Actions.open(current.place, G.ScenePanel);
+      });
+      layer.appendChild(b);
+    });
+    stage.appendChild(layer);
   }
 
 
@@ -340,6 +371,8 @@ window.Game = window.Game || {};
     paintAll();
 
     renderButtons(place, visit);
+    G.ScenePanel.close();
+    renderObjects(place, visit);
     startTimer();
     return true;
   }
@@ -398,6 +431,9 @@ window.Game = window.Game || {};
   function leave() {
     stopTimer();
     current = null;
+    G.ScenePanel.close();
+    const layer = UI.$('placeStage') && UI.$('placeStage').querySelector('.place-objects');
+    if (layer) layer.remove();
     walkers = [];
     const box = UI.$('placeSds');
     if (box) box.innerHTML = '';
@@ -427,10 +463,6 @@ window.Game = window.Game || {};
     }
     UI.$('btnPlaceTalk').addEventListener('click', () => { leave(); if (handlers.onTalk) handlers.onTalk(); });
     UI.$('btnPlaceSkip').addEventListener('click', () => { leave(); if (handlers.onSkip) handlers.onSkip(); });
-    // 행동은 장소당 하나: 버튼은 그 행동의 팝업을 연다 (16장)
-    UI.$('btnPlaceAct').addEventListener('click', () => {
-      if (current) G.Actions.open(current.place);
-    });
     UI.$('btnPlaceLog').addEventListener('click', () => handlers.onLog && handlers.onLog());
     UI.$('btnPlaceSave').addEventListener('click', () => handlers.onSave && handlers.onSave());
     UI.$('btnPlaceLoad').addEventListener('click', () => handlers.onLoad && handlers.onLoad());
