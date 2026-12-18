@@ -98,6 +98,7 @@
 <!-- 홈: SD 가로 일렬 + 옆 세로 호감도 -->
 <section id="screen-home" class="screen">
   <header class="screen-head narrow home-head">
+    <span class="money-hud" id="homeMoney" aria-live="polite"></span>
     <div class="head-actions">
         <button class="icon-btn" id="btnHomeLog" type="button" aria-label="대화 기록" title="대화 기록">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
@@ -151,6 +152,7 @@
 <!-- 장소 화면 (5단계): 여기로 가기 뒤에 열린다. 걷기와 대화 시작/시간 보내기/행동 -->
 <section id="screen-place" class="screen place-screen">
   <header class="screen-head narrow home-head">
+    <span class="money-hud" id="placeMoney" aria-live="polite"></span>
     <div class="head-actions">
         <button class="icon-btn" id="btnPlaceLog" type="button" aria-label="대화 기록" title="대화 기록">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
@@ -400,6 +402,7 @@
 <script src="js/config.js"></script>
 <script src="js/state.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/economy.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/prefs.js"></script>
 <script src="js/persona.js"></script>

@@ -1,0 +1,20 @@
+[7-1 돈·아이템 기반 구현]  (전체 테스트: 25개 파일, 검사 759개 통과)
+
+변경 파일
+- DESIGN.md : 4.2 구매가 계산 방식(buy 칸 제거, economy.buyMultiplier), 정정 기록
+- js/config.js : economy(startMoney 0, buyMultiplier 1.5), items(6종, sell, effect null), shop.stock
+- js/state.js : createState에 money, items 추가 / normalize() 추가 (세이브 보정)
+- js/storage.js : load, importFile, readSlot에서 normalize 호출 (version 5 유지)
+- js/economy.js : 신규. 판매가·구매가 계산, 돈·아이템 추가/차감 (State.update 사용), 돈 표시
+- index.html : 홈·장소 헤더 왼쪽 끝에 돈 칸 (homeMoney, placeMoney), economy.js 로드 추가
+- css/screens.css : 헤더 양 끝 정렬, .money-hud, 모바일 헤더 버튼 38px로 축소
+- tests/test_7_1_economy.js : 신규 46개 검사
+- tests/test_v_responsive.js : 데스크톱 헤더 검사를 왼쪽 돈 배치 기준으로 바꿈 (기존 검사는 오른쪽 정렬 가정이었음)
+
+동작
+- 돈은 맵(홈)과 장소 화면 왼쪽 끝에만 보인다. 대화 화면에는 없다.
+- 이전 세이브(돈·아이템 없음)를 불러오면 돈 0, 아이템 빈 목록으로 채운다.
+- 돈이 모자라면 쓰기 실패, 수량이 모자라면 빼기 실패. 실패하면 상태는 바뀌지 않는다.
+
+아직 없는 것 (다음 단계)
+- 7-2 풀 수색, 7-3 물고기 낚시, 7-4 상점가 구매·판매 화면
