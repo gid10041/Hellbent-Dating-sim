@@ -63,7 +63,7 @@ function P_all() { return ctx.window.Game.Places.all(); }
   check('layout: no fixed-height map on mobile (ratio kept)', !/\.map-board \{ aspect-ratio: auto; height: 4\dvh/.test(css));
   check('layout: mobile info panel full width', /\.map-info \{\s*position: static; width: 100%/.test(css));
   check('layout: mobile map edge-to-edge (no side borders)', css.includes('.map-board { border-left: 0; border-right: 0; border-radius: 0; }'));
-  check('layout: desktop header aligned to the right', css.includes('justify-content: flex-end;'));
+  check('layout: desktop header: money left, buttons right (7-1)', css.includes('justify-content: space-between;'));
 }
 
 console.log(`\n${ok} passed`);
