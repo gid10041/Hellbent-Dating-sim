@@ -29,8 +29,8 @@ check('text: 하락도 숫자로 (절댓값)', castJs.includes('Math.abs(delta)'
 check('text: 예전 문구 (상승/하락 글자)는 없다', !castJs.includes("'상승 +'") && !castJs.includes("'하락 '"));
 
 // 크기와 색, 테두리
-check('style: 변화 숫자는 22px, 굵게', css.includes('font-size: 22px; font-weight: 900;'));
-check('style: 상승은 빨간 글씨에 하얀 테두리', css.includes('.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #ffffff;'));
+check('style: 변화 숫자는 16px, 굵게', css.includes('font-size: 16px; font-weight: 900;'));
+check('style: 상승은 빨간 글씨에 검은 테두리', css.includes('.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #000000;'));
 check('style: 하락은 파란 글씨에 검은 테두리', css.includes('.cast-float.down { color: #1f6bff; -webkit-text-stroke: 4px #000000;'));
 check('style: 테두리는 바깥쪽으로 그린다 (paint-order)', (css.match(/paint-order: stroke fill/g) || []).length === 2);
 
@@ -44,6 +44,10 @@ check('style: 예전 위치(머리 위 가운데)는 없다', !css.includes('top
 
 // 글꼴
 check('font: 넥슨 Lv.2 고딕 파일 경로를 잡아 두었다', fonts.includes("font-family: 'NEXON Lv2 Gothic'") && fonts.includes('fonts/NEXON-Lv2-Gothic.woff2'));
+check('font: 그리운 놀토서기탱구체 파일이 설치되어 있다', fs.existsSync('fonts/Griun_NoltoTAENGGU-Rg.ttf') && fonts.includes("font-family: '그리운 놀토서기탱구체'"));
+check('font: 호감도 변화 숫자와 수치에 그리운 놀토서기탱구체', fonts.includes('.cast-float, .cast-bar-val { font-family: var(--font-affection) !important; }') && fonts.includes("--font-affection: '그리운 놀토서기탱구체'"));
+check('anim: 상승은 아래에서 올라와 위로 사라진다 (원래 동작)', css.includes('@keyframes castFloatUp') && css.includes('translateY(calc(-50% - 40px))') && css.includes('.cast-float.up') && css.includes('castFloatUp 1.8s'));
+check('anim: 하락은 위에서 내려와 아래로 사라진다 (원래 동작)', css.includes('@keyframes castFloatDown') && css.includes('translateY(calc(-50% + 40px))') && css.includes('castFloatDown 1.8s'));
 check('font: 카페24 클래식타입 파일 경로를 잡아 두었다', fonts.includes("font-family: 'Cafe24 Classictype'") && fonts.includes('fonts/Cafe24-Classictype.woff2'));
 check('font: 게임 전체에 일괄 적용한다', fonts.includes('*, *::before, *::after { font-family: var(--font-game) !important; }'));
 check('font: 첫 화면 제목에 카페24 클래식타입', fonts.includes('#gameTitle { font-family: var(--font-title) !important; }') && html.includes('id="gameTitle"'));
