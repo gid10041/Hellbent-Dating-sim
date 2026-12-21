@@ -13,16 +13,20 @@
    위치와 길이는 cast.js가 칸에 맞춰 정한다 (z-index는 초상화 위). */
 .cast-bar { position: absolute; width: 10px; border-radius: 999px; background: var(--hairline); overflow: hidden; opacity: 0; transition: opacity .35s ease; pointer-events: none; z-index: 30; }
 .cast-bar.show { opacity: 1; }
+/* 호감도 수치: 바 아래 */
+.cast-bar-val { position: absolute; width: 40px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--ink); opacity: 0; transition: opacity .35s ease; pointer-events: none; z-index: 30; font-variant-numeric: tabular-nums; }
+.cast-bar-val.show { opacity: 1; }
 .cast-bar-fill { position: absolute; left: 0; bottom: 0; width: 100%; transition: height .6s ease; }
 /* 발언자가 아닌 초상화: 투명도 대신 어둡게 (투명한 부분은 그대로 투명), 밑면 가운데 기준으로 조금 작게 */
 .cast-node.dim { transform: scale(var(--dim-scale, 0.92)); }
 .cast-node.dim img { filter: brightness(var(--dim-bright, 0.75)); }
 .cast-float {
-  position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
-  font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink);
+  position: absolute; transform: translateY(-50%); z-index: 31; pointer-events: none;
+  font-size: 22px; font-weight: 900; line-height: 1.1; white-space: nowrap;
   animation: castFloat 1.8s ease-out forwards;
 }
-.cast-float.up { color: var(--ink); }
-.cast-float.down { color: var(--muted); }
+/* 상승: 빨간 글씨, 하얀 테두리 / 하락: 파란 글씨, 검은 테두리 */
+.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #ffffff; paint-order: stroke fill; }
+.cast-float.down { color: #1f6bff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; }
 @keyframes castFloat { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 

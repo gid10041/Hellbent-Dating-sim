@@ -1,0 +1,31 @@
+/* 글꼴 (넥슨 Lv.2 고딕: 게임 전체 / 카페24 클래식타입: 첫 화면 제목).
+   글꼴 파일은 프로젝트의 fonts/ 폴더에 둔다 (아래 이름 그대로).
+     fonts/NEXON-Lv2-Gothic.woff2   (또는 .ttf)
+     fonts/Cafe24-Classictype.woff2 (또는 .ttf)
+   파일이 없으면 시스템 글꼴로 보인다. 글꼴 파일의 사용 조건은 각 배포처에서 확인한다.
+   이 파일은 모든 테마보다 뒤에 불러와서 글꼴을 일괄 적용한다. */
+@font-face {
+  font-family: 'NEXON Lv2 Gothic';
+  src: local('NEXON Lv2 Gothic'), local('NEXON Lv2 Gothic Bold'),
+       url('../fonts/NEXON-Lv2-Gothic.woff2') format('woff2'),
+       url('../fonts/NEXON-Lv2-Gothic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cafe24 Classictype';
+  src: local('Cafe24 Classictype'),
+       url('../fonts/Cafe24-Classictype.woff2') format('woff2'),
+       url('../fonts/Cafe24-Classictype.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-game: 'NEXON Lv2 Gothic', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  --font-title: 'Cafe24 Classictype', 'NEXON Lv2 Gothic', 'Malgun Gothic', sans-serif;
+}
+/* 게임 전체 일괄 적용 (테마가 정한 글꼴도 덮는다) */
+*, *::before, *::after { font-family: var(--font-game) !important; }
+/* 첫 화면 제목 */
+#gameTitle { font-family: var(--font-title) !important; }
