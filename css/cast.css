@@ -24,9 +24,9 @@
   position: absolute; z-index: 31; pointer-events: none;
   font-size: 16px; font-weight: 900; line-height: 1.1; white-space: nowrap;
 }
-/* 상승: 빨간 글씨, 검은 테두리 / 하락: 파란 글씨, 검은 테두리 */
-.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatUp 1.8s ease-out forwards; }
-.cast-float.down { color: #1f6bff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatDown 1.8s ease-in forwards; }
+/* 상승·하락 모두: 하얀 글씨, 검은 테두리 */
+.cast-float.up { color: #ffffff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatUp 1.8s ease-out forwards; }
+.cast-float.down { color: #ffffff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatDown 1.8s ease-in forwards; }
 /* 원래 애니메이션: 상승은 아래에서 올라와 위로 사라진다, 하락은 위에서 내려와 아래로 사라진다 (바 높이 가운데 기준) */
 @keyframes castFloatUp {
   0%   { opacity: 0; transform: translateY(calc(-50% + 6px)); }

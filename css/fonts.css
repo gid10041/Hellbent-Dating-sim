@@ -13,6 +13,20 @@
   font-display: swap;
 }
 @font-face {
+  font-family: 'ImcreSoojin';
+  src: local('ImcreSoojin'), local('ImcreSoojinRegular'),
+       url('../fonts/ImcreSoojin.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: '와일드각체';
+  src: local('와일드각체'), local('KIM WILDgag'), local('KIM_WILDgag-BOLD'),
+       url('../fonts/_KIM_WILDgag-BOLD.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: '그리운 놀토서기탱구체';
   src: local('그리운 놀토서기탱구체'), local('Griun NoltoTAENGGU'),
        url('../fonts/Griun_NoltoTAENGGU-Rg.ttf') format('truetype');
@@ -30,8 +44,8 @@
 
 :root {
   --font-game: 'NEXON Lv2 Gothic', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-  --font-title: 'Cafe24 Classictype', 'NEXON Lv2 Gothic', 'Malgun Gothic', sans-serif;
-  --font-affection: '그리운 놀토서기탱구체', 'NEXON Lv2 Gothic', 'Malgun Gothic', sans-serif;
+  --font-title: '와일드각체', 'NEXON Lv2 Gothic', 'Malgun Gothic', sans-serif;
+  --font-affection: 'ImcreSoojin', 'NEXON Lv2 Gothic', 'Malgun Gothic', sans-serif;
 }
 /* 게임 전체 일괄 적용 (테마가 정한 글꼴도 덮는다) */
 *, *::before, *::after { font-family: var(--font-game) !important; }
