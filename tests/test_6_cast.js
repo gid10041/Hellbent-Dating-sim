@@ -92,7 +92,7 @@ check('design: 15장 대화 화면이 있다', design.includes('## 15. 대화 �
 check('design: 대화에서는 바닥이 캐릭터 아래 (15.2)', design.includes('하늘(뒤) → 바닥 → 캐릭터(맨 위)'));
 
 // ----- 7) 호감도 바 (18.3): 캐릭터 왼쪽, 모든 바 같은 높이, 변화가 있을 때만 -----
-check('bars: all bars share one height (barTop) and sit at each portrait left edge', castJs.includes('n.bar.style.top = barTopPx') && castJs.includes('n.bar.style.left = (mobile ? 8 : lay.lefts[i])'));
+check('bars: all bars share one height (barTop) and sit at each portrait left edge', castJs.includes('n.bar.style.top = barTopPx') && castJs.includes('n.bar.style.left = barLeft'));
 check('bars: bars are placed on the cast layer, not inside the portrait', castJs.includes('castEl.appendChild(n.bar)') && castJs.includes('wrap.appendChild(img);') && !castJs.includes('wrap.append(img, bar)'));
 check('css: bars are hidden until a change shows them', css.includes('.cast-bar { position: absolute;') && css.includes('opacity: 0;') && css.includes('.cast-bar.show { opacity: 1; }'));
 check('html: the fixed gauge is removed', !html.includes('chatGauge') && !html.includes('chat-gauge'));
