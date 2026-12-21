@@ -21,12 +21,21 @@
 .cast-node.dim { transform: scale(var(--dim-scale, 0.92)); }
 .cast-node.dim img { filter: brightness(var(--dim-bright, 0.75)); }
 .cast-float {
-  position: absolute; transform: translateY(-50%); z-index: 31; pointer-events: none;
-  font-size: 22px; font-weight: 900; line-height: 1.1; white-space: nowrap;
-  animation: castFloat 1.8s ease-out forwards;
+  position: absolute; z-index: 31; pointer-events: none;
+  font-size: 16px; font-weight: 900; line-height: 1.1; white-space: nowrap;
 }
-/* 상승: 빨간 글씨, 하얀 테두리 / 하락: 파란 글씨, 검은 테두리 */
-.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #ffffff; paint-order: stroke fill; }
-.cast-float.down { color: #1f6bff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; }
-@keyframes castFloat { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+/* 상승: 빨간 글씨, 검은 테두리 / 하락: 파란 글씨, 검은 테두리 */
+.cast-float.up { color: #ff2a2a; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatUp 1.8s ease-out forwards; }
+.cast-float.down { color: #1f6bff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill; animation: castFloatDown 1.8s ease-in forwards; }
+/* 원래 애니메이션: 상승은 아래에서 올라와 위로 사라진다, 하락은 위에서 내려와 아래로 사라진다 (바 높이 가운데 기준) */
+@keyframes castFloatUp {
+  0%   { opacity: 0; transform: translateY(calc(-50% + 6px)); }
+  15%  { opacity: 1; transform: translateY(-50%); }
+  100% { opacity: 0; transform: translateY(calc(-50% - 40px)); }
+}
+@keyframes castFloatDown {
+  0%   { opacity: 0; transform: translateY(calc(-50% - 6px)); }
+  15%  { opacity: 1; transform: translateY(-50%); }
+  100% { opacity: 0; transform: translateY(calc(-50% + 40px)); }
+}
 
