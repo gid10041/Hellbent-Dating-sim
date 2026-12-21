@@ -15,7 +15,7 @@ const prompts = [];
 let reply = { speaker: 'a', emotion: 'happy', text: '응', affectionDelta: 2, keyEvent: false, choices: [] };
 G.Api = { call: async (sys, user) => { prompts.push({ sys, user }); return JSON.stringify(reply); } };
 vm.createContext(ctx);
-for (const f of ['config.js','state.js','storage.js','persona.js','stage.js','prompt.js','chat.js']) {
+for (const f of ['config.js','state.js','storage.js','persona.js','stage.js','focus.js', 'prompt.js','chat.js']) {
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 }
 

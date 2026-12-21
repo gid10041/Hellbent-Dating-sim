@@ -88,7 +88,7 @@ check('talkers: empty visit → nobody (skip)', M.talkersOf({ members: [] }).len
   GG.Day = { isRunning: () => false, run(){}, request(){}, confirm: () => Promise.resolve(false) };
   GG.Api = { call: async () => JSON.stringify({ speaker: 'b', emotion: 'neutral', text: '응', affectionDelta: 0, keyEvent: false, choices: [] }) };
   vm.createContext(c2);
-  for (const f of ['config.js', 'state.js', 'storage.js', 'persona.js', 'stage.js', 'prompt.js', 'chat.js']) vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), c2);
+  for (const f of ['config.js', 'state.js', 'storage.js', 'persona.js', 'stage.js', 'focus.js', 'prompt.js', 'chat.js']) vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), c2);
 // 초상화 모듈은 가짜 DOM에서 돌리지 않는다 (이 테스트는 대화 흐름만 본다)
 c2.window.Game.Cast = { logic: {}, reset() {}, render() {}, init() {}, layoutAll() {} };
   const S2 = GG.State;

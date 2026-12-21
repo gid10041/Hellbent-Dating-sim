@@ -2,7 +2,7 @@ const fs = require('fs'), vm = require('vm');
 const ctx = { window: {}, console: { log(){}, error(){} }, JSON, Date, Math, Object, Array, Number, String, Set };
 ctx.window.Game = { Prefs: { get: k => (k === 'useChoices' ? true : null) }, Choices: {} };
 vm.createContext(ctx);
-for (const f of ['config.js', 'state.js', 'stage.js', 'persona.js', 'prompt.js'])
+for (const f of ['config.js', 'state.js', 'stage.js', 'persona.js', 'focus.js', 'prompt.js'])
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 const G = ctx.window.Game, S = G.State, P = G.Prompt;
 let ok = 0; const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (c) ok++; };

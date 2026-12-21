@@ -6,7 +6,7 @@ const el = id => els[id] || (els[id] = { id, hidden: false, disabled: false, tex
 const ctx = { window: {}, console: { log(){}, error(){} }, setTimeout, Promise, JSON, Date, Math, Object, Array, Number, String, TypeError, Set };
 ctx.window.Game = { UI: { $: el, toast(){} }, Prefs: { get: k => (k === 'useChoices' ? true : null) }, Choices: {} };
 vm.createContext(ctx);
-for (const f of ['config.js', 'state.js', 'memory.js', 'compress.js', 'stage.js', 'persona.js', 'prompt.js', 'day.js'])
+for (const f of ['config.js', 'state.js', 'memory.js', 'compress.js', 'stage.js', 'persona.js', 'focus.js', 'prompt.js', 'day.js'])
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 const G = ctx.window.Game, S = G.State, M = G.Memory, Day = G.Day;
 Day.init(); Day.setMinOverlayMs(0);

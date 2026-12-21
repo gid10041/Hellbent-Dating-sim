@@ -5,7 +5,7 @@ const check = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); 
 
 const ctx = { window: {}, console, document: {} };
 vm.createContext(ctx);
-for (const f of ['config.js', 'state.js', 'stage.js', 'persona.js', 'prefs.js', 'prompt.js', 'ui.js', 'profile.js']) {
+for (const f of ['config.js', 'state.js', 'stage.js', 'persona.js', 'prefs.js', 'focus.js', 'prompt.js', 'ui.js', 'profile.js']) {
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 }
 const G = ctx.window.Game, S = G.State, C = G.CONFIG, PR = G.Profile.logic;
