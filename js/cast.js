@@ -163,9 +163,11 @@ window.Game = window.Game || {};
     fill.style.background = c.color;
     bar.appendChild(fill);
     bar.title = c.name;
+    const val = document.createElement('div');
+    val.className = 'cast-bar-val';
+    val.textContent = '0';
     wrap.appendChild(img);
-    bar.appendChild(fill);
-    const n = { id: c.id, wrap, img, bar, fill, cands: [], idx: 0, key: '', hideT: null, foot: 1 };
+    const n = { id: c.id, wrap, img, bar, fill, val, cands: [], idx: 0, key: '', hideT: null, foot: 1 };
     img.onload = () => {
       if (img.naturalHeight) ratioOf[c.id] = img.naturalWidth / img.naturalHeight;
       n.foot = logic.measureFoot(img);
@@ -193,8 +195,9 @@ window.Game = window.Game || {};
   // 호감도 바를 잠깐 보여 준다 (같은 캐릭터가 또 바뀌면 시간을 새로 센다)
   function flashBar(n) {
     n.bar.classList.add('show');
+    n.val.classList.add('show');
     clearTimeout(n.hideT);
-    n.hideT = setTimeout(() => n.bar.classList.remove('show'), CC.barMs);
+    n.hideT = setTimeout(() => { n.bar.classList.remove('show'); n.val.classList.remove('show'); }, CC.barMs);
   }
 
   // 호감도 변화 숫자 (잠깐 뜬다)
@@ -202,9 +205,21 @@ window.Game = window.Game || {};
     const up = delta > 0;
     const el = document.createElement('div');
     el.className = 'cast-float ' + (up ? 'up' : 'down');
-    el.textContent = `호감도 ${up ? '상승 +' : '하락 '}${delta}`;
+    el.textContent = `호감도 ${up ? '+' : '-'}${Math.abs(delta)}`;
     setTimeout(() => el.remove(), 1800);
     return el;
+  }
+
+  // 변화 숫자를 호감도 바 오른쪽에 붙인다 (모바일은 아래로 내린다). 바 위치가 정해진 뒤에 부른다.
+  function placeFloat(n, el) {
+    if (!castEl) return;
+    const mobile = device() === 'mobile';
+    const F = CC.float;
+    const x = parseFloat(n.bar.style.left) + 10 + F.dx;
+    const y = parseFloat(n.bar.style.top) + parseFloat(n.bar.style.height) / 2 + (mobile ? F.dyMobile : 0);
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    castEl.appendChild(el);
   }
 
   // 칸에 맞춰 바닥선과 배치를 다시 계산한다
@@ -241,7 +256,11 @@ window.Game = window.Game || {};
       // 호감도 바: 캐릭터 왼쪽 가장자리, 모든 바가 같은 높이 (모바일은 칸 왼쪽에 고정)
       n.bar.style.top = barTopPx + 'px';
       n.bar.style.height = barHPx + 'px';
-      n.bar.style.left = (mobile ? 8 : lay.lefts[i]) + 'px';
+      const barLeft = mobile ? 8 : lay.lefts[i];
+      n.bar.style.left = barLeft + 'px';
+      // 수치 라벨: 바 바로 아래, 바 가운데 정렬
+      n.val.style.left = (barLeft + 5 - 20) + 'px';
+      n.val.style.top = (barTopPx + barHPx + 6) + 'px';
     });
   }
 
@@ -260,6 +279,7 @@ window.Game = window.Game || {};
     [...nodes.keys()].filter(id => !ids.includes(id)).forEach(id => {
       nodes.get(id).wrap.remove();
       nodes.get(id).bar.remove();
+      nodes.get(id).val.remove();
       nodes.delete(id);
     });
     const form = logic.formFor(o.placeId);
@@ -269,6 +289,7 @@ window.Game = window.Game || {};
       // 이미 붙어 있는 초상화는 옮기지 않는다 (옮기면 애니메이션이 처음부터 다시 돌아간다)
       if (n.wrap.parentNode !== castEl) castEl.appendChild(n.wrap);
       if (n.bar.parentNode !== castEl) castEl.appendChild(n.bar);
+      if (n.val.parentNode !== castEl) castEl.appendChild(n.val);
       setImg(n, logic.portraitFiles(id, o.emotionOf(id), id === 'd' ? form : null));
       // 발언자는 원래 크기로 커지고, 나머지는 작아진다 (CSS 전환으로 자연스럽게)
       n.wrap.classList.toggle('dim', !mobile && id !== speaker);
@@ -281,6 +302,7 @@ window.Game = window.Game || {};
       const n = nodes.get(id);
       const aff = Math.max(0, Math.min(100, Number(o.affectionOf ? o.affectionOf(id) : 0) || 0));
       n.fill.style.height = aff + '%';
+      n.val.textContent = String(aff);
       n.bar.title = `${byId.get(id).name} 호감도 ${aff}`;
     });
     // 호감도가 바뀐 캐릭터의 바를 잠깐 보여 준다
@@ -288,8 +310,8 @@ window.Game = window.Game || {};
 
     lastSpeaker = speaker;
 
-    if (o.floatFor && nodes.has(o.floatFor.id)) nodes.get(o.floatFor.id).wrap.appendChild(makeFloat(o.floatFor.delta));
     layoutAll();
+    if (o.floatFor && nodes.has(o.floatFor.id)) placeFloat(nodes.get(o.floatFor.id), makeFloat(o.floatFor.delta));
   }
 
   // 대화 시작: 발언자 전환 기록을 비운다 (처음 나오는 발언자는 뛰지 않는다)

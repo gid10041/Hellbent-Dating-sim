@@ -232,6 +232,8 @@ window.Game = window.Game || {};
       // 호감도 바 (18.3): 모든 바는 같은 높이(칸 위에서 barTop 비율), 길이는 칸 높이의 barHeight 비율
       barTop: 0.14,
       barHeight: 0.3,
+      // 호감도 변화 숫자: 바 오른쪽에 뜬다. dx: 바에서 떨어진 거리(px), dyMobile: 모바일에서 아래로 내리는 거리(px)
+      float: { dx: 14, dyMobile: 36 },
       dimScale: 0.92,      // 발언자가 아닌 초상화의 크기 (원래 크기의 비율, 밑면 가운데 기준)
       dimBrightness: 0.75  // 발언자가 아닌 초상화의 밝기 (1 = 그대로). 투명도가 아니라 어둡게 한다
     },
