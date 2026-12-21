@@ -92,7 +92,9 @@ window.Game = window.Game || {};
     dialogue: {
       recentTurnLimit: 8,  // 최근 원문 유지 턴 수
       compressTrigger: 8,  // 완료된 턴이 이 수에 도달하면 압축 실행 (AI 대사가 뜬 직후 백그라운드)
-      compressChunk: 4     // 한 번에 오늘 요약으로 보내는 턴 수
+      compressChunk: 4,    // 한 번에 오늘 요약으로 보내는 턴 수
+      // 발언자 (19장): 대화 상대가 같은 시간대에서 연속으로 말한 AI 발언 수
+      focus: { softCap: 4, hardCap: 5 }   // 4턴: 다른 캐릭터가 맥락에 맞으면 끼어듦 / 5턴: 반드시 다른 캐릭터가 끼어듦
     },
 
     // 날짜별 / 주간 요약

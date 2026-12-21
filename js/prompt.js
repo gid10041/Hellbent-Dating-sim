@@ -110,37 +110,40 @@ window.Game = window.Game || {};
     return `[등장인물]\n대화 상대: ${partner.name} (id: ${partner.id}). 플레이어는 이 캐릭터들과 함께 대화하고 있다.\n\n${body}`;
   }
 
-  // 플레이어가 이름을 부른 참여자 (말에서 먼저 나온 이름 순)
-  function namedMembers(s, partner) {
-    const nameOf = id => G.State.getCharacter(id).name;
-    const pl = [...s.memory[partner.id].raw].reverse().find(m => m.role === 'player');
-    const said = pl && !pl.silent ? pl.text : '';
-    return S.participantsOf(s)
-      .filter(id => said && said.includes(nameOf(id)))
-      .sort((x, y) => said.indexOf(nameOf(x)) - said.indexOf(nameOf(y)));
+  // 발언자 결정 (19장). 호명 → 대화 상대 유지 → 연속 발언 상한. 결정은 G.Focus가 한다.
+  function focusOf(s, partner) {
+    return G.Focus.resolve({
+      timeline: S.dayTimeline(s, s.day),
+      slot: s.slot,
+      participants: S.participantsOf(s),
+      partnerId: partner.id,
+      nameOf: id => G.State.getCharacter(id).name,
+      cfg: C.dialogue.focus
+    });
   }
 
   // 다음 발언자 예측. 발언 안내와 대화창 이름표가 이 함수 하나를 쓴다.
-  //  1) 플레이어가 이름을 부른 참여자  2) 오늘 가장 오래 말하지 않은 참여자 (한 번도 말하지 않았으면 0, 같으면 참여자 순서)
   function predictSpeaker(s, partner) {
-    const named = namedMembers(s, partner);
-    if (named.length) return named[0];
-    const lastSpoke = id => {
-      const ai = S.dayLog(s, s.day, id).filter(m => m.role === 'ai');
-      return ai.length ? ai[ai.length - 1].turn : 0;
-    };
-    return S.participantsOf(s).slice().sort((x, y) => lastSpoke(x) - lastSpoke(y))[0];
+    return focusOf(s, partner).speakerId;
   }
 
-  // 발언 안내 문장. 참여자가 상대 한 명뿐이면 안내하지 않는다 (null).
+  // 발언 안내 문장 (19.3). 참여자가 상대 한 명뿐이면 안내하지 않는다 (null).
   function speakerHint(s, partner) {
     if (S.participantsOf(s).length < 2) return null;
-    const id = predictSpeaker(s, partner);
-    const name = G.State.getCharacter(id).name;
-    if (namedMembers(s, partner).length) {
-      return `플레이어가 이름을 부른 캐릭터는 ${name}(id: ${id})이다. 이번 발언은 이 캐릭터가 한다.`;
+    const f = focusOf(s, partner);
+    const nm = id => G.State.getCharacter(id).name;
+    const sp = nm(f.speakerId), id = f.speakerId;
+    if (f.mode === 'named') {
+      return `플레이어가 이름을 부른 캐릭터는 ${sp}(id: ${id})이다. 이번 발언은 이 캐릭터가 한다.`;
     }
-    return `이름이 불리지 않았다. 오늘 가장 오래 말하지 않은 ${name}(id: ${id})이 이번 발언을 하는 것이 자연스럽다.`;
+    if (f.mode === 'forced') {
+      return `${nm(f.focusId)}(id: ${f.focusId})이 연속으로 ${f.streak}턴 말했다. 이번에는 ${sp}(id: ${id})이 끼어든다.`;
+    }
+    if (f.mode === 'soft') {
+      const others = S.participantsOf(s).filter(x => x !== f.focusId).map(x => `${nm(x)}(id: ${x})`).join(', ');
+      return `${nm(f.focusId)}(id: ${f.focusId})이 연속으로 ${f.streak}턴 말했다. 다른 캐릭터(${others})가 지금 맥락에서 자연스럽게 끼어들 이유가 있으면 그 캐릭터가 말한다. 없으면 ${nm(f.focusId)}이 계속 말한다. 끼어들기를 억지로 만들지 않는다.`;
+    }
+    return `대화 상대 ${sp}(id: ${id})이 이번 발언을 한다. 플레이어가 이름을 부르지 않았으므로 다른 캐릭터는 이번에 말하지 않는다.`;
   }
 
   function buildSystem(partner) {
@@ -150,7 +153,7 @@ window.Game = window.Game || {};
       '[말투]\n상대 캐릭터는 플레이어에게 항상 반말을 쓴다. 존댓말은 쓰지 않는다. 플레이어의 말투 설정은 선택지의 말투에만 반영한다.',
       '[언어]\n대사는 모두 한국어로 작성한다.',
       rosterBlock(partner),
-      '[발언권]\n플레이어가 등장인물의 이름을 부르면 그 캐릭터가 대답한다. 이름을 부르지 않았으면 [발언 안내]에 적힌 캐릭터가 발언한다. 등장인물 모두가 고르게 말할 수 있도록 한 캐릭터만 계속 말하지 않는다.',
+      '[발언권]\n플레이어가 등장인물의 이름을 부르면 그 캐릭터가 대답한다. 이름을 부르지 않았으면 대화 상대가 대답한다. 대화 상대가 여러 번 연속으로 말하면 다른 캐릭터가 맥락에 맞을 때 끼어든다. [발언 안내]에 적힌 캐릭터를 따른다.',
       `[플레이어]\n${playerInfo()}`,
       ...memberIds(partner).map(id => memoryBlock(id)),
       outputRule(useChoices)
