@@ -87,3 +87,23 @@
 .scene-box { width: 100%; }
 .scene-panel .modal-head { margin-bottom: 8px; }
 .scene-panel .popup-body { gap: 10px; }
+
+/* ----- 풀 수색 (21장): 장소 화면 위에 덮는다 ----- */
+.mg-field {
+  position: absolute; inset: 0; z-index: 40; overflow: hidden;
+  background: #1d2a1a; cursor: crosshair; touch-action: none; user-select: none;
+  --lx: -999px; --ly: -999px; --r: 64px;
+}
+.mg-dark {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle var(--r) at var(--lx) var(--ly), transparent 0, transparent var(--r), rgba(0, 0, 0, .94) calc(var(--r) + 1px));
+}
+.mg-sparkle {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 0;
+  border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #ffe066 60%, rgba(255, 224, 102, 0) 100%);
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.mg-sparkle.lit { opacity: 1; pointer-events: auto; cursor: pointer; }
+.mg-hud { position: absolute; top: 12px; left: 14px; color: #ffffff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.mg-timer { font-size: 22px; }
+.mg-quit { position: absolute; top: 8px; right: 10px; z-index: 1; }
