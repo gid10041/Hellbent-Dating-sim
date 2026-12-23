@@ -432,6 +432,7 @@ window.Game = window.Game || {};
     stopTimer();
     current = null;
     G.ScenePanel.close();
+    if (G.GatherView) G.GatherView.abort();
     const layer = UI.$('placeStage') && UI.$('placeStage').querySelector('.place-objects');
     if (layer) layer.remove();
     walkers = [];
@@ -470,5 +471,10 @@ window.Game = window.Game || {};
     UI.$('btnPlaceSettings').addEventListener('click', () => handlers.onSettings && handlers.onSettings());
   }
 
-  G.Place = { logic, enter, leave, init };
+  // 사물 다시 그리기 (행동을 쓴 뒤 흐리게 바꾸려고 쓴다)
+  function refreshObjects() {
+    if (current) renderObjects(current.place, S.get().visit);
+  }
+
+  G.Place = { logic, enter, leave, init, refreshObjects };
 })(window.Game);

@@ -65,6 +65,16 @@ window.Game = window.Game || {};
       stock: ['grass', 'silver_grass', 'four_leaf_grass', 'flower', 'fish', 'rare_fish']
     },
 
+    // 미니게임 설정 (21장). 풀 수색: 시간(초), 반짝임 개수, 빛 반지름(px), 종류별 확률(합 100)
+    minigames: {
+      gather: {
+        timeLimit: 20,
+        sparkleCount: 14,
+        lightRadius: 64,
+        weights: { grass: 50, flower: 25, silver_grass: 15, four_leaf_grass: 10 }
+      }
+    },
+
     // 장소 사물 (16.6). artOn: 사물 그림을 배경 위에 올렸을 때 true로 바꾼다 (테두리에 옅은 강조선을 보인다).
     placeObjects: { artOn: false },
 
@@ -72,7 +82,7 @@ window.Game = window.Game || {};
     //   ready: 미니게임·거래 기능이 완성되었는지. 완성되면 true로 바꾼다.
     actions: {
       fish:   { label: '낚시',    kind: 'minigame', ready: false, desc: '게이지가 좌우로 움직입니다. 목표 구간에서 멈추면 물고기를 낚을 수 있어요.' },
-      gather: { label: '풀 수색', kind: 'minigame', ready: false, desc: '어두운 풀숲에서 반짝이는 것을 찾아 탭하세요. 제한 시간 안에 많이 찾을수록 좋아요.' },
+      gather: { label: '풀 수색', kind: 'minigame', ready: true, desc: '어두운 풀숲에서 반짝이는 것을 찾아 탭하세요. 제한 시간 안에 많이 찾을수록 좋아요.' },
       clean:  { label: '청소',    kind: 'minigame', ready: false, desc: '먼지를 탭해 털어내세요. 제한 시간 안에 많이 털수록 보수가 올라요.' },
       trade:  { label: '거래',    kind: 'trade',    ready: false, desc: '물건을 사고팔 수 있어요.' },
       read:   { label: '읽기',    kind: 'library',  ready: true,  desc: '책장에서 자료를 골라 읽을 수 있어요.' }
