@@ -108,6 +108,16 @@ window.Game = window.Game || {};
       }
     },
 
+    // 품목 이미지 경로 (24장 거래 패널에 쓴다). 그림은 나중에 넣는다.
+    itemArt: {
+      grass: 'item/grass.png',
+      silver_grass: 'item/silver_grass.png',
+      four_leaf_grass: 'item/four_leaf_grass.png',
+      flower: 'item/flower.png',
+      fish: 'item/fish.png',
+      rare_fish: 'item/rare_fish.png'
+    },
+
     // 거래 품목 (24장). buy: 살 수 있는 아이템 id 목록 (상점가는 shop.stock), sell: 판매 가능 여부
     shops: {
       market:      { buy: null, sell: true },   // null = shop.stock 전체 (상점가)
