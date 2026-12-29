@@ -135,3 +135,79 @@
 .mg-hud { position: absolute; top: 12px; left: 14px; z-index: 50; color: #ffffff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .mg-timer { font-size: 22px; }
 .mg-quit { position: absolute; top: 8px; right: 10px; z-index: 51; }
+
+/* ----- 낚시 (23장): 장소 화면 위에 덮는다. 위는 호수, 아래는 타이밍 바와 캐치! 버튼 (1:1) ----- */
+.fish-field { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr 1fr; overflow: hidden; }
+.fish-lake {
+  position: relative; overflow: hidden; background-size: 100% 100%; background-repeat: no-repeat;
+  background-color: #2a5f8c; background-image: linear-gradient(#3f7fb0, #1b3a5a);
+}
+.fish-panel {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 16px; background: var(--canvas); color: var(--ink);
+}
+.fish-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; }
+.fish-info { font-weight: 700; }
+.fish-bar {
+  position: relative; width: min(90%, 520px); height: 36px;
+  background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--radius-md);
+}
+.fish-zone { position: absolute; top: 0; bottom: 0; }
+.fish-zone.good { background: rgba(255, 210, 58, .35); }
+.fish-zone.perfect { background: rgba(255, 210, 58, .9); }
+.fish-needle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
+.fish-catch { width: min(60%, 300px); height: 52px; font-size: 18px; }
+/* 물고기: 호수 아래에서 튀어 올라 잠깐 머문 뒤 다시 들어간다 (시스템 연출, 그림은 config 경로) */
+.fish-leap { position: absolute; width: 60px; height: 28px; margin-left: -30px; pointer-events: none; animation: fishLeap 1.4s ease-in-out forwards; }
+.fish-leap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fish-leap.fallback img { display: none; }
+.fish-leap.fallback { border-radius: 50%; background: #9fd3ff; border: 2px solid #1b3a5a; }
+.fish-leap.rare.fallback { background: #ffd23a; }
+@keyframes fishLeap {
+  0%   { bottom: -12%; opacity: 0; transform: rotate(-20deg); }
+  25%  { bottom: 55%;  opacity: 1; transform: rotate(0deg); }
+  70%  { bottom: 60%;  opacity: 1; transform: rotate(0deg); }
+  100% { bottom: -12%; opacity: 0; transform: rotate(20deg); }
+}
+/* 반짝임: 물고기 주위에 빛이 번쩍 */
+.fish-flash {
+  position: absolute; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 70%);
+  animation: flashPop 1s ease-out forwards;
+}
+.fish-flash.rare { background: radial-gradient(circle, rgba(255, 230, 120, .95) 0%, rgba(255, 230, 120, 0) 70%); }
+@keyframes flashPop {
+  0%   { transform: scale(.2); opacity: 0; }
+  30%  { transform: scale(1);  opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+/* 물방울: 사방으로 튄다 */
+.fish-drop { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #d7f1ff; pointer-events: none; animation: dropFly .8s ease-out forwards; }
+@keyframes dropFly {
+  0%   { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 40px)); opacity: 0; }
+}
+/* 물결: 놓쳤을 때 한 번 퍼진다 */
+.fish-ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid rgba(255, 255, 255, .8); border-radius: 50%; pointer-events: none; animation: ripple .9s ease-out forwards; }
+@keyframes ripple {
+  0%   { transform: scale(.3); opacity: 1; }
+  100% { transform: scale(4);  opacity: 0; }
+}
+/* 글자: 짜잔~ / 놓쳤다 */
+.fish-banner {
+  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font-size: 36px; font-weight: 900; color: #ffffff; -webkit-text-stroke: 3px #000000; paint-order: stroke fill;
+  animation: bannerPop 1.2s ease-out forwards;
+}
+.fish-banner.miss { color: #cfd8dc; }
+.fish-banner.rare { color: #ffd23a; }
+@keyframes bannerPop {
+  0%   { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
+  25%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  40%  { transform: translate(-50%, -50%) scale(1); }
+  85%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fish-leap, .fish-flash, .fish-drop, .fish-ripple, .fish-banner { animation-duration: .01s; }
+}
