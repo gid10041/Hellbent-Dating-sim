@@ -227,13 +227,19 @@
   .fish-leap, .fish-flash, .fish-drop, .fish-ripple, .fish-banner, .fish-fanfare, .fish-fanfare-rays { animation-duration: .01s; }
 }
 
-/* ----- 거래 패널 (24장) ----- */
-.trade-body { gap: 10px; }
-.trade-money { font-weight: 700; font-size: 16px; }
-.trade-tabs { display: flex; gap: 8px; }
-.trade-list { display: flex; flex-direction: column; gap: 8px; }
-.trade-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
-.trade-info { min-width: 0; }
+/* ----- 거래 패널 (24장): 바둑판 2열 카드, 알약 모양 버튼 ----- */
+.trade-body { gap: 12px; }
+.trade-tabs { display: flex; gap: 8px; justify-content: center; }
+.trade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.trade-grid > .popup-note { grid-column: 1 / -1; }
+.trade-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 12px 10px; border: 1px solid var(--hairline); border-radius: var(--radius-md);
+}
 .trade-name { font-weight: 700; }
 .trade-sub { font-size: 13px; color: var(--muted); }
-.trade-row .btn:disabled { opacity: .35; cursor: not-allowed; }
+.trade-img { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+.trade-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+/* 버튼: 높이와 좌우 여백을 줄이고 알약 모양. 글씨 크기는 그대로 */
+.trade-btn { height: 32px; padding: 0 16px; border-radius: 999px; }
+.trade-btn:disabled { opacity: .35; cursor: not-allowed; }

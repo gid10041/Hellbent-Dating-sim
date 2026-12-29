@@ -126,3 +126,6 @@ body.dark .modal-box, body.dark .popup-box { background: #000000; color: #ffffff
   color: #ffffff;
 }
 .home-head .btn, .screen-head .btn { background: #ffffff; color: #000000; }
+
+/* 거래 버튼은 테마에서도 알약 모양을 유지한다 */
+.trade-btn { border-radius: 999px !important; }
