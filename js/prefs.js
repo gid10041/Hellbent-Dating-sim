@@ -7,7 +7,8 @@ window.Game = window.Game || {};
     useChoices: false,   // 선택지 사용 여부 (기본 off, 기능은 2단계 이후 연결)
     apiKey: '',          // API 키 (이 기기 브라우저에만 저장)
     apiBaseUrl: '',      // 사이트 주소 (GPT-6 Luna 중계기 주소, Claude는 쓰지 않음)
-    model: 'claude'      // 'claude' | 'luna'
+    model: 'claude',     // 'claude' | 'luna'
+    gatherTutorialHidden: false  // 풀 수색 튜토리얼 다시 보지 않기
   };
 
   function read() {

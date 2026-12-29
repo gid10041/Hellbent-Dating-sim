@@ -241,8 +241,47 @@ window.Game = window.Game || {};
     return b;
   }
 
+  // ----- 튜토리얼 (처음 시작할 때만. "다시 보지 않기"를 체크하면 다음부터 건너뛴다) -----
+  function showTutorial(place) {
+    const body = el('div', 'tut');
+    const steps = el('ol', 'tut-steps');
+    ['밝은 곳을 찾아보자', '꾹 눌러보자', '반짝이를 클릭해서 수집!'].forEach(t => steps.appendChild(el('li', '', t)));
+    body.appendChild(steps);
+
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    const checkRow = el('label', 'tut-check');
+    checkRow.appendChild(check);
+    checkRow.appendChild(document.createTextNode(' 다시 보지 않기'));
+    body.appendChild(checkRow);
+
+    const okRow = el('div', 'tut-ok');
+    const ok = el('button', 'btn primary', '확인');
+    ok.type = 'button';
+    ok.addEventListener('click', e => {
+      e.stopPropagation();
+      if (check.checked && G.Prefs) G.Prefs.set('gatherTutorialHidden', true);
+      G.Popup.close();
+      begin(place);
+    });
+    okRow.appendChild(ok);
+    body.appendChild(okRow);
+
+    G.Popup.open({ title: '풀 수색', body, buttons: [] });
+  }
+
   // ----- 시작 -----
+  // 처음이면 튜토리얼을 먼저 보여 주고, 확인을 누르면 시작한다.
   function open(place) {
+    if (cur) return false;
+    if (G.Prefs && !G.Prefs.get('gatherTutorialHidden')) {
+      showTutorial(place);
+      return true;
+    }
+    return begin(place);
+  }
+
+  function begin(place) {
     const stage = document.getElementById('placeStage');
     if (!stage || cur) return false;
     S.update(d => { if (d.visit) d.visit.actionUsed = true; });
@@ -272,13 +311,14 @@ window.Game = window.Game || {};
       return { cid: c.id, el: g };
     });
 
+    const sparkMap = new Map();   // 반짝임 그림 요소 → 항목 (누르는 순간 수집에 쓴다)
     const sparkEls = session.sparkles.map(sp => {
       const node = sparkleNode(sp.kind, CFG.sparkleSize);
       node.style.left = sp.x + 'px';
       node.style.top = sp.y + 'px';
       world.appendChild(node);
       const item = { el: node, sp };
-      node.addEventListener('click', e => onSparkleTap(e, item));
+      sparkMap.set(node, item);
       return item;
     });
 
@@ -328,7 +368,7 @@ window.Game = window.Game || {};
     stage.appendChild(field);
 
     cur = {
-      field, world, dark, lens, ring, ringCircle, ringR, ringC, glows, sparkEls, session,
+      field, world, dark, lens, ring, ringCircle, ringR, ringC, glows, sparkEls, sparkMap, session,
       viewW, viewH, worldW,
       light: { x: viewW / 2, y: viewH / 2 },
       scale: 1, off: 0, origin: { x: 0, y: 0 }, savedOff: 0, anim: null,
@@ -340,9 +380,13 @@ window.Game = window.Game || {};
     field.addEventListener('pointerdown', e => {
       if (!cur || cur.done) return;
       if (e.target.closest && e.target.closest('.mg-arrow, .mg-quit')) return;
+      setLight(toWorld(e));
+      // 반짝임은 누르는 순간 수집한다. 이때 포인터를 풀숲에 묶지 않는다 (묶으면 데스크탑에서 click이 풀숲으로 간다).
+      const sEl = e.target.closest ? e.target.closest('.mg-sparkle') : null;
+      const item = sEl ? cur.sparkMap.get(sEl) : null;
+      if (item) { onSparkleTap(e, item); return; }
       field.setPointerCapture(e.pointerId);
       cur.pressing = true;
-      setLight(toWorld(e));
       startHold();
     });
     field.addEventListener('pointermove', e => {
