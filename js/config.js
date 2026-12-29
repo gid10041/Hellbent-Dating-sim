@@ -68,9 +68,17 @@ window.Game = window.Game || {};
     // 미니게임 설정 (21장). 풀 수색: 시간(초), 반짝임 개수, 빛 반지름(px), 종류별 확률(합 100)
     minigames: {
       gather: {
-        timeLimit: 20,
-        sparkleCount: 14,
-        lightRadius: 64,
+        timeLimit: 20,        // 제한 시간 (초)
+        clusterCount: 3,      // 반짝임 무리 수
+        perCluster: 3,        // 무리당 반짝임 수 (총 9개)
+        clusterSpread: 26,    // 무리 안에서 흩어지는 반경 (px)
+        lensRadius: 64,       // 빛 원 반지름 (px)
+        hintRange: 130,       // 무리의 은은한 빛이 보이기 시작하는 거리 (px)
+        glowZone: 40,         // 2초 꾹 누르기가 시작되는 거리 (px, 무리 가운데에서)
+        holdMs: 2000,         // 꾹 누르는 시간 (ms)
+        zoomRatio: 0.75,      // 확대 시 빛 반지름 = 화면 긴 쪽 × 이 값 (화면 크기에 맞춤)
+        worldRatio: 2,        // 풀숲 가로 길이 = 화면 × 이 값
+        slideSpeed: 140,      // 화살표를 누르고 있을 때 슬라이드 속도 (px/초)
         weights: { grass: 50, flower: 25, silver_grass: 15, four_leaf_grass: 10 }
       }
     },
