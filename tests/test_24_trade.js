@@ -53,7 +53,14 @@ const view = fs.readFileSync('js/trade_view.js', 'utf8');
 const actions = fs.readFileSync('js/actions.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('css/place.css', 'utf8');
-check('view: 보유 돈을 보인다', view.includes("'보유 돈 '"));
+check('view: 보유 돈은 창에 표시하지 않는다', !view.includes('보유 돈') && !view.includes('trade-money'));
+check('view: 창 제목은 장소 이름만 (거래 글자 없음)', view.includes('st.host.setTitle(st.place.name)') && view.includes('host.open({ title: place.name') && !view.includes('거래 ·'));
+check('view: 품목은 바둑판 2열 카드', css.includes('.trade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));') && view.includes("el('div', 'trade-grid')") && view.includes("el('div', 'trade-card')"));
+check('view: 카드 순서 (이름, 가격/소유, 이미지, 버튼)', (() => { const a = view.indexOf("'trade-name'"), b = view.indexOf("'trade-sub'"), c = view.indexOf("'trade-img'"), d = view.indexOf("'btn trade-btn'"); return a > 0 && a < b && b < c && c < d; })());
+check('view: 버튼과 탭은 알약 모양 (trade-btn 999px), 글씨 크기는 그대로', css.includes('.trade-btn { height: 32px; padding: 0 16px; border-radius: 999px; }') && !css.includes('.trade-btn { font-size'));
+check('view: 테마에서도 거래 버튼은 알약', fs.readFileSync('css/theme-dell96.css','utf8').includes('.trade-btn { border-radius: 999px !important; }'));
+check('view: 이미지는 설정 경로에서 읽고, 없으면 빈 칸', view.includes('C.itemArt && C.itemArt[item.id]') && view.includes("addEventListener('error', () => i.remove())"));
+check('config: 품목 이미지 경로 (item/{id}.png)', C.itemArt.grass === 'item/grass.png' && C.itemArt.rare_fish === 'item/rare_fish.png' && Object.keys(C.itemArt).length === 6);
 check('view: 구매와 판매 탭 (판매 가능한 곳만)', view.includes("canSell") && view.includes("t === 'buy' ? '구매' : '판매'"));
 check('view: 사기 버튼은 돈이 모자라면 흐려진다', view.includes("E.money() < x.price"));
 check('view: 팔기 버튼은 가진 것이 없으면 흐려진다', view.includes("x.owned <= 0"));
@@ -64,7 +71,7 @@ check('view: 패널 호스트의 본문만 바꾼다 (setBody)', view.includes('
 check('view: 거래는 행동 사용을 기록하지 않는다', !view.includes('actionUsed') && !(fs.readFileSync('js/trade.js', 'utf8')).includes('actionUsed'));
 check('actions: 거래 행동은 거래 패널을 연다', actions.includes('if (G.TradeView) return G.TradeView.open(place, host);'));
 check('html: 거래 스크립트를 로드한다', html.includes('js/trade.js') && html.includes('js/trade_view.js'));
-check('css: 거래 목록 스타일이 있다', css.includes('.trade-row') && css.includes('.trade-row .btn:disabled'));
+check('css: 거래 카드 스타일이 있다', css.includes('.trade-card') && css.includes('.trade-btn:disabled'));
 const design = fs.readFileSync('DESIGN.md', 'utf8');
 check('design: 24장 거래 규칙과 25장 층 순서가 있다', design.includes('## 24. 7-4 거래') && design.includes('## 25. 층 순서'));
 
