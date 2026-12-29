@@ -1,5 +1,5 @@
-/* 낚시 화면 (DESIGN.md 23장). 장소 화면 위에 덮는다. 화면을 위아래 반반으로 나눈다.
-   위: 호수 배경 (물고기가 튀어나온다). 아래: 타이밍 바, 그 아래에 캐치! 버튼.
+/* 낚시 화면 (DESIGN.md 23장). 장소 화면 위에 덮는다. 화면 전체가 호수 배경이고,
+   아래쪽에 타이밍 바와 캐치! 버튼이 떠 있다 (화면을 나누지 않는다).
    성공하면 물고기가 튀어 오르고 물방울이 튄다 (시스템 연출). 놓치면 물결만 퍼진다. */
 window.Game = window.Game || {};
 
@@ -57,7 +57,8 @@ window.Game = window.Game || {};
       const rare = kind === 'rare_fish';
       leap(rare);
       splash(cur.catchX, cur.lakeH * 0.55);
-      banner('짜잔~', rare ? 'rare' : 'ok');
+      if (rare) fanfare(cur.catchX, cur.lakeH * 0.3);
+      banner(rare ? '월척이다!' : '잡았다!', rare ? 'rare' : 'ok');
     }
 
     cur.resultTimer = setTimeout(() => {
@@ -89,13 +90,13 @@ window.Game = window.Game || {};
     img.src = rare ? CFG.art.fishRare : CFG.art.fish;
     img.addEventListener('error', () => f.classList.add('fallback'));
     f.appendChild(img);
-    cur.lake.appendChild(f);
+    cur.fx.appendChild(f);
     cur.effects.push(() => f.remove());
     // 반짝임: 물고기 주위에 빛이 번쩍인다
     const flash = el('div', 'fish-flash' + (rare ? ' rare' : ''));
     flash.style.left = cur.catchX + 'px';
     flash.style.top = (cur.lakeH * 0.3) + 'px';
-    cur.lake.appendChild(flash);
+    cur.fx.appendChild(flash);
     cur.effects.push(() => flash.remove());
   }
 
@@ -111,7 +112,7 @@ window.Game = window.Game || {};
       d.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
       d.style.setProperty('--dy', (Math.sin(ang) * dist - 30).toFixed(1) + 'px');
       d.style.animationDelay = (Math.random() * 0.08).toFixed(2) + 's';
-      cur.lake.appendChild(d);
+      cur.fx.appendChild(d);
       cur.effects.push(() => d.remove());
     }
   }
@@ -121,14 +122,24 @@ window.Game = window.Game || {};
     const r = el('div', 'fish-ripple');
     r.style.left = x + 'px';
     r.style.top = y + 'px';
-    cur.lake.appendChild(r);
+    cur.fx.appendChild(r);
     cur.effects.push(() => r.remove());
   }
 
-  // 글자 (짜잔~ / 놓쳤다)
+  // 월척 빵빠레: 빛의 줄무늬가 돌아가는 원형 (빛나는 색보다 살짝 밝은 색은 CSS에서 정한다)
+  function fanfare(x, y) {
+    const w = el('div', 'fish-fanfare');
+    w.style.left = x + 'px';
+    w.style.top = y + 'px';
+    w.appendChild(el('div', 'fish-fanfare-rays'));
+    cur.fx.appendChild(w);
+    cur.effects.push(() => w.remove());
+  }
+
+  // 글자 (잡았다! / 월척이다! / 놓쳤다)
   function banner(text, kind) {
     const b = el('div', 'fish-banner ' + kind, text);
-    cur.lake.appendChild(b);
+    cur.fx.appendChild(b);
     cur.effects.push(() => b.remove());
   }
 
@@ -182,19 +193,21 @@ window.Game = window.Game || {};
     S.update(d => { if (d.visit) d.visit.actionUsed = true; });
 
     const field = el('div', 'fish-field');
-    const lake = el('div', 'fish-lake');
-    if (CFG.art.lake) lake.style.backgroundImage = `url('${CFG.art.lake}')`;
-    field.appendChild(lake);
+    if (CFG.art.lake) field.style.backgroundImage = `url('${CFG.art.lake}')`;
+    const fx = el('div', 'fish-fx');          // 물고기, 물방울, 빛, 글자가 그려지는 층 (배경 위, 조작부 아래)
+    field.appendChild(fx);
 
-    const panel = el('div', 'fish-panel');
+    // 위쪽 모서리: 남은 기회와 그만두기
     const top = el('div', 'fish-top');
     const info = el('span', 'fish-info', '');
     const quit = el('button', 'btn fish-quit', '그만두기');
     quit.type = 'button';
     top.appendChild(info);
     top.appendChild(quit);
-    panel.appendChild(top);
+    field.appendChild(top);
 
+    // 아래쪽: 타이밍 바와 캐치! 버튼이 배경 위에 떠 있다 (바가 위, 버튼이 아래)
+    const panel = el('div', 'fish-panel');
     const bar = el('div', 'fish-bar');
     const good = el('div', 'fish-zone good');
     const perfect = el('div', 'fish-zone perfect');
@@ -210,10 +223,10 @@ window.Game = window.Game || {};
     field.appendChild(panel);
     stage.appendChild(field);
 
-    const lakeH = lake.clientHeight || 200;
-    const lakeW = lake.clientWidth || 300;
+    const lakeH = field.clientHeight || 300;
+    const lakeW = field.clientWidth || 300;
     cur = {
-      field, lake, lakeH, info, good, perfect, needle, catchBtn,
+      field, fx, lakeH, info, good, perfect, needle, catchBtn,
       zones: null, running: false, t0: 0, lastPos: 0,
       attemptsLeft: CFG.attempts, rewards: [], effects: [], catchX: lakeW / 2,
       raf: 0, resultTimer: null, done: false
