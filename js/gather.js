@@ -50,14 +50,14 @@ window.Game = window.Game || {};
     }
     return {
       clusters, sparkles, found: [],
-      radius: o.radius, zoomRadius: o.zoomRadius, zoom: null,
+      radius: o.radius, zoom: null,
       worldW: o.worldW, worldH: o.worldH
     };
   }
 
-  // 지금 쓰는 빛 반지름 (확대 중이면 확대 반지름)
+  // 빛 반지름 (확대해도 빛 원은 그대로, 장면이 같은 비율로 커진다)
   function effectiveRadius(session) {
-    return session.zoom !== null ? session.zoomRadius : session.radius;
+    return session.radius;
   }
 
   // 무리가 아직 남아 있는가
@@ -96,10 +96,11 @@ window.Game = window.Game || {};
     return true;
   }
 
-  // 보이는가: 빛 안에 있고 (확대 중이면 확대한 무리의 것만), 아직 채집되지 않았다
+  // 보이는가: 확대한 상태에서 확대한 무리의 반짝임만, 빛 안에 있고 아직 채집되지 않았다.
+  //   확대하기 전에는 반짝임이 보이지 않는다 (은은한 빛만 보인다).
   function visible(session, sp, light) {
-    if (sp.found) return false;
-    if (session.zoom !== null && sp.cluster !== session.zoom) return false;
+    if (sp.found || session.zoom === null) return false;
+    if (sp.cluster !== session.zoom) return false;
     return isLit(sp, light, effectiveRadius(session));
   }
 

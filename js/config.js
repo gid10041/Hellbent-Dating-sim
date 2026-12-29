@@ -76,10 +76,22 @@ window.Game = window.Game || {};
         hintRange: 130,       // 무리의 은은한 빛이 보이기 시작하는 거리 (px)
         glowZone: 40,         // 2초 꾹 누르기가 시작되는 거리 (px, 무리 가운데에서)
         holdMs: 2000,         // 꾹 누르는 시간 (ms)
-        zoomRatio: 0.75,      // 확대 시 빛 반지름 = 화면 긴 쪽 × 이 값 (화면 크기에 맞춤)
+        zoomMs: 500,          // 확대·원래대로 돌아가는 시간 (ms)
+        sparkleSize: 36,      // 반짝임 그림 크기 (px)
         worldRatio: 2,        // 풀숲 가로 길이 = 화면 × 이 값
         slideSpeed: 140,      // 화살표를 누르고 있을 때 슬라이드 속도 (px/초)
-        weights: { grass: 50, flower: 25, silver_grass: 15, four_leaf_grass: 10 }
+        weights: { grass: 50, flower: 25, silver_grass: 15, four_leaf_grass: 10 },
+        // 그림 (나중에 넣는다). 파일이 없으면 기본 모양으로 보인다. 확대 그림은 같은 풀숲의 고해상도 그림.
+        art: {
+          field: 'minigame/gather/field.png',
+          fieldZoom: 'minigame/gather/field_zoom.png',
+          sparkle: {
+            grass: 'minigame/gather/sparkle_grass.png',
+            flower: 'minigame/gather/sparkle_flower.png',
+            silver_grass: 'minigame/gather/sparkle_silver_grass.png',
+            four_leaf_grass: 'minigame/gather/sparkle_four_leaf_grass.png'
+          }
+        }
       }
     },
 
