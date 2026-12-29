@@ -137,26 +137,30 @@
 .mg-quit { position: absolute; top: 8px; right: 10px; z-index: 51; }
 
 /* ----- 낚시 (23장): 장소 화면 위에 덮는다. 위는 호수, 아래는 타이밍 바와 캐치! 버튼 (1:1) ----- */
-.fish-field { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr 1fr; overflow: hidden; }
-.fish-lake {
-  position: relative; overflow: hidden; background-size: 100% 100%; background-repeat: no-repeat;
+.fish-field {
+  position: absolute; inset: 0; z-index: 40; overflow: hidden;
   background-color: #2a5f8c; background-image: linear-gradient(#3f7fb0, #1b3a5a);
+  background-size: 100% 100%; background-repeat: no-repeat;
 }
+/* 연출 층: 배경 위, 조작부 아래 */
+.fish-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* 조작부: 배경 위에 떠 있다. 바가 위, 캐치! 버튼이 아래 */
 .fish-panel {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  padding: 16px; background: var(--canvas); color: var(--ink);
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+  padding: 16px 16px 26px;
 }
-.fish-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; }
-.fish-info { font-weight: 700; }
+.fish-top { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+.fish-info { font-weight: 700; color: #ffffff; text-shadow: 0 1px 2px #000; }
 .fish-bar {
   position: relative; width: min(90%, 520px); height: 36px;
-  background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .85); border: 1px solid #000000; border-radius: var(--radius-md);
 }
 .fish-zone { position: absolute; top: 0; bottom: 0; }
 .fish-zone.good { background: rgba(255, 210, 58, .35); }
 .fish-zone.perfect { background: rgba(255, 210, 58, .9); }
 .fish-needle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
-.fish-catch { width: min(60%, 300px); height: 52px; font-size: 18px; }
+.fish-catch { width: min(60%, 300px); height: 52px; font-size: 18px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
 /* 물고기: 호수 아래에서 튀어 올라 잠깐 머문 뒤 다시 들어간다 (시스템 연출, 그림은 config 경로) */
 .fish-leap { position: absolute; width: 60px; height: 28px; margin-left: -30px; pointer-events: none; animation: fishLeap 1.4s ease-in-out forwards; }
 .fish-leap img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -201,6 +205,20 @@
 }
 .fish-banner.miss { color: #cfd8dc; }
 .fish-banner.rare { color: #ffd23a; }
+/* 월척 빵빠레: 빛나는 색(#ffe678)보다 살짝 밝은 색의 줄무늬가 돌아간다. 바깥은 흐려진다. */
+.fish-fanfare {
+  position: absolute; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none;
+  animation: fanfareIn .4s ease-out forwards;
+}
+.fish-fanfare-rays {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 247, 204, .9) 0deg 12deg, rgba(255, 247, 204, 0) 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 70%);
+          mask: radial-gradient(circle, #000 15%, transparent 70%);
+  animation: fanfareSpin 2s linear infinite;
+}
+@keyframes fanfareIn { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fanfareSpin { to { transform: rotate(360deg); } }
 @keyframes bannerPop {
   0%   { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
   25%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
@@ -209,5 +227,5 @@
   100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fish-leap, .fish-flash, .fish-drop, .fish-ripple, .fish-banner { animation-duration: .01s; }
+  .fish-leap, .fish-flash, .fish-drop, .fish-ripple, .fish-banner, .fish-fanfare, .fish-fanfare-rays { animation-duration: .01s; }
 }
