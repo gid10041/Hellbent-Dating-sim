@@ -42,13 +42,13 @@ window.Game = window.Game || {};
     });
   }
 
-  // 거래 팝업 틀 (7-4에서 구매·판매 목록을 채운다)
+  // 거래 (7-4): 구매·판매 패널. 행동 횟수는 쓰지 않는다.
   function openTrade(place, info, host) {
+    if (G.TradeView) return G.TradeView.open(place, host);
     const body = el('div', 'popup-desc');
     body.appendChild(el('p', '', info.desc));
-    if (place.sellable === false) body.appendChild(el('p', 'popup-note', '이곳은 사기만 할 수 있어요.'));
-    body.appendChild(el('p', 'popup-note', '구매와 판매 목록은 준비 중입니다.'));
     host.open({ title: info.label, body, buttons: [] });
+    return true;
   }
 
   // 장소의 행동 버튼을 눌렀을 때. 열었으면 true.

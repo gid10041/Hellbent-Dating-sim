@@ -108,6 +108,13 @@ window.Game = window.Game || {};
       }
     },
 
+    // 거래 품목 (24장). buy: 살 수 있는 아이템 id 목록 (상점가는 shop.stock), sell: 판매 가능 여부
+    shops: {
+      market:      { buy: null, sell: true },   // null = shop.stock 전체 (상점가)
+      clothes_shop:{ buy: [],   sell: false },  // 옷: 12단계에서 채운다
+      bar:         { buy: [],   sell: false }   // 술: 아직 없다
+    },
+
     // 장소 사물 (16.6). artOn: 사물 그림을 배경 위에 올렸을 때 true로 바꾼다 (테두리에 옅은 강조선을 보인다).
     placeObjects: { artOn: false },
 
