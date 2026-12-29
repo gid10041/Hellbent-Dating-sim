@@ -69,7 +69,7 @@ const text = n => n.textContent;
 const kinds = Object.fromEntries(Object.entries(C.actions).map(([k, v]) => [k, v.kind]));
 check('config: 행동 5종 (낚시, 풀 수색, 청소, 거래, 읽기)', Object.keys(C.actions).sort().join() === 'clean,fish,gather,read,trade');
 check('config: 행동 종류가 맞다', kinds.fish === 'minigame' && kinds.gather === 'minigame' && kinds.clean === 'minigame' && kinds.trade === 'trade' && kinds.read === 'library');
-check('config: 읽기만 지금 쓸 수 있다 (ready)', C.actions.read.ready === true && !C.actions.fish.ready && !C.actions.trade.ready);
+check('config: 읽기와 풀 수색, 낚시가 준비됨 (ready), 거래는 아직', C.actions.read.ready === true && C.actions.gather.ready === true && C.actions.fish.ready === true && !C.actions.trade.ready);
 check('config: 도서관 자료 3권, 모두 쪽이 있다', C.library.length === 3 && C.library.every(b => b.pages.length >= 1));
 
 // ----- 2) 장소당 행동 하나 -----
@@ -86,7 +86,7 @@ check('places: 도서관은 읽기', P.byId('library').actions.join() === 'read'
 A.open(P.byId('small_lake'));
 const ov = doc.body.children.find(c => c.className.includes('popup-overlay'));
 check('action: 낚시 버튼을 누르면 팝업이 열린다', !!ov && Pop.isOpen());
-check('action: 팝업에 이름과 설명이 있다', text(ov).includes('낚시') && text(ov).includes('게이지'));
+check('action: 팝업에 이름과 설명이 있다', text(ov).includes('낚시') && text(ov).includes('바늘'));
 const startBtn = ov.querySelectorAll('.btn').find(b => b.className.includes('primary'));
 check('action: 준비되지 않은 미니게임은 "준비 중" (막힘)', startBtn && startBtn.textContent === '준비 중' && startBtn.disabled === true);
 Pop.close();
@@ -173,7 +173,7 @@ check('html: 팝업 CSS를 연결했다', html.includes('css/popup.css'));
 check('html: popup.js, library.js, actions.js를 로드한다', ['js/popup.js', 'js/library.js', 'js/actions.js'].every(s => html.includes(s)));
 check('html: 스크립트 순서 (place.js 뒤에 팝업 모듈)', html.indexOf('js/place.js') < html.indexOf('js/actions.js'));
 const placeJs = fs.readFileSync('js/place.js', 'utf8');
-check('place.js: 행동 버튼은 G.Actions.open을 부른다', placeJs.includes('G.Actions.open(current.place)'));
+check('place.js: 사물을 누르면 장면 패널로 행동을 연다 (16.6)', placeJs.includes('G.Actions.open(current.place, G.ScenePanel)'));
 check('place.js: 행동 라벨은 config에서 읽는다', placeJs.includes('C.actions[id]'));
 check('place.js: 예전 행동 목록 함수가 없다', !placeJs.includes('renderActList') && !placeJs.includes('ACTION_LABELS'));
 const css = fs.readFileSync('css/place.css', 'utf8');
