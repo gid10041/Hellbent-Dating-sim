@@ -162,7 +162,7 @@
 .fish-needle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
 .fish-catch { width: min(60%, 300px); height: 52px; font-size: 18px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
 /* 물고기: 호수 아래에서 튀어 올라 잠깐 머문 뒤 다시 들어간다 (시스템 연출, 그림은 config 경로) */
-.fish-leap { position: absolute; width: 60px; height: 28px; margin-left: -30px; pointer-events: none; animation: fishLeap 1.4s ease-in-out forwards; }
+.fish-leap { position: absolute; width: 60px; height: 28px; margin-left: -30px; pointer-events: none; animation: fishLeap 1.4s ease-in-out forwards; z-index: 20; }
 .fish-leap img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .fish-leap.fallback img { display: none; }
 .fish-leap.fallback { border-radius: 50%; background: #9fd3ff; border: 2px solid #1b3a5a; }
@@ -177,8 +177,7 @@
 .fish-flash {
   position: absolute; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 70%);
-  animation: flashPop 1s ease-out forwards;
-}
+  animation: flashPop 1s ease-out forwards; z-index: 10; }
 .fish-flash.rare { background: radial-gradient(circle, rgba(255, 230, 120, .95) 0%, rgba(255, 230, 120, 0) 70%); }
 @keyframes flashPop {
   0%   { transform: scale(.2); opacity: 0; }
@@ -186,7 +185,7 @@
   100% { transform: scale(1.5); opacity: 0; }
 }
 /* 물방울: 사방으로 튄다 */
-.fish-drop { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #d7f1ff; pointer-events: none; animation: dropFly .8s ease-out forwards; }
+.fish-drop { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #d7f1ff; pointer-events: none; animation: dropFly .8s ease-out forwards; z-index: 25; }
 @keyframes dropFly {
   0%   { transform: translate(0, 0); opacity: 1; }
   100% { transform: translate(var(--dx), calc(var(--dy) + 40px)); opacity: 0; }
@@ -201,15 +200,13 @@
 .fish-banner {
   position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
   font-size: 36px; font-weight: 900; color: #ffffff; -webkit-text-stroke: 3px #000000; paint-order: stroke fill;
-  animation: bannerPop 1.2s ease-out forwards;
-}
+  animation: bannerPop 1.2s ease-out forwards; z-index: 30; }
 .fish-banner.miss { color: #cfd8dc; }
 .fish-banner.rare { color: #ffd23a; }
 /* 월척 빵빠레: 빛나는 색(#ffe678)보다 살짝 밝은 색의 줄무늬가 돌아간다. 바깥은 흐려진다. */
 .fish-fanfare {
   position: absolute; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none;
-  animation: fanfareIn .4s ease-out forwards;
-}
+  animation: fanfareIn .4s ease-out forwards; z-index: 5; }
 .fish-fanfare-rays {
   position: absolute; inset: 0; border-radius: 50%;
   background: repeating-conic-gradient(rgba(255, 247, 204, .9) 0deg 12deg, rgba(255, 247, 204, 0) 12deg 30deg);
@@ -229,3 +226,14 @@
 @media (prefers-reduced-motion: reduce) {
   .fish-leap, .fish-flash, .fish-drop, .fish-ripple, .fish-banner, .fish-fanfare, .fish-fanfare-rays { animation-duration: .01s; }
 }
+
+/* ----- 거래 패널 (24장) ----- */
+.trade-body { gap: 10px; }
+.trade-money { font-weight: 700; font-size: 16px; }
+.trade-tabs { display: flex; gap: 8px; }
+.trade-list { display: flex; flex-direction: column; gap: 8px; }
+.trade-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.trade-info { min-width: 0; }
+.trade-name { font-weight: 700; }
+.trade-sub { font-size: 13px; color: var(--muted); }
+.trade-row .btn:disabled { opacity: .35; cursor: not-allowed; }
