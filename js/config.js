@@ -92,6 +92,19 @@ window.Game = window.Game || {};
             four_leaf_grass: 'minigame/gather/sparkle_four_leaf_grass.png'
           }
         }
+      },
+      fish: {
+        attempts: 3,          // 시도 횟수 (던지기)
+        cycleMs: 1600,        // 바늘이 왼쪽 끝에서 오른쪽 끝까지 왕복하는 시간 (ms)
+        perfectWidth: 0.10,   // 정확 구간 폭 (바 폭 비율)
+        goodWidth: 0.28,      // 보통 구간 폭 (바 폭 비율, 정확 구간을 감싼다)
+        rareChance: 0.4,      // 정확 판정일 때 금빛 물고기가 나올 확률
+        resultMs: 1400,       // 결과 연출을 보여 주는 시간 (ms)
+        art: {
+          lake: 'minigame/fishing/lake.png',
+          fish: 'minigame/fishing/fish.png',
+          fishRare: 'minigame/fishing/fish_rare.png'
+        }
       }
     },
 
@@ -101,7 +114,7 @@ window.Game = window.Game || {};
     // 행동 정의 (16장). 장소마다 행동은 하나다. kind: minigame | trade | library
     //   ready: 미니게임·거래 기능이 완성되었는지. 완성되면 true로 바꾼다.
     actions: {
-      fish:   { label: '낚시',    kind: 'minigame', ready: false, desc: '게이지가 좌우로 움직입니다. 목표 구간에서 멈추면 물고기를 낚을 수 있어요.' },
+      fish:   { label: '낚시',    kind: 'minigame', ready: true,  desc: '바늘이 좌우로 움직입니다. 가운데 구간에 맞춰 캐치! 를 누르세요.' },
       gather: { label: '풀 수색', kind: 'minigame', ready: true, desc: '어두운 풀숲에서 반짝이는 것을 찾아 탭하세요. 제한 시간 안에 많이 찾을수록 좋아요.' },
       clean:  { label: '청소',    kind: 'minigame', ready: false, desc: '먼지를 탭해 털어내세요. 제한 시간 안에 많이 털수록 보수가 올라요.' },
       trade:  { label: '거래',    kind: 'trade',    ready: false, desc: '물건을 사고팔 수 있어요.' },
@@ -295,6 +308,19 @@ window.Game = window.Game || {};
     profileDefaults: {
       traits: ['다정함'],
       speech: '존댓말'
+    },
+    fish: {
+      attempts: 3,          // 시도 횟수 (던지기)
+      cycleMs: 1600,        // 바늘이 왼쪽 끝에서 오른쪽 끝까지 왕복하는 시간 (ms)
+      perfectWidth: 0.10,   // 정확 구간 폭 (바 폭 비율)
+      goodWidth: 0.28,      // 보통 구간 폭 (바 폭 비율, 정확 구간을 감싼다)
+      rareChance: 0.4,      // 정확 판정일 때 금빛 물고기가 나올 확률
+      resultMs: 1400,       // 결과 연출을 보여 주는 시간 (ms)
+      art: {
+        lake: 'minigame/fishing/lake.png',
+        fish: 'minigame/fishing/fish.png',
+        fishRare: 'minigame/fishing/fish_rare.png'
+      }
     }
   };
 })(window.Game);
