@@ -88,22 +88,46 @@
 .scene-panel .modal-head { margin-bottom: 8px; }
 .scene-panel .popup-body { gap: 10px; }
 
-/* ----- 풀 수색 (21장): 장소 화면 위에 덮는다 ----- */
+/* ----- 풀 수색 (21장 2차): 장소 화면 위에 덮는다. 풀숲은 화면보다 넓고 좌우로 슬라이드된다 ----- */
 .mg-field {
   position: absolute; inset: 0; z-index: 40; overflow: hidden;
-  background: #1d2a1a; cursor: crosshair; touch-action: none; user-select: none;
-  --lx: -999px; --ly: -999px; --r: 64px;
+  background: #1d2a1a; touch-action: none; user-select: none;
 }
+.mg-world { position: absolute; top: 0; left: 0; height: 100%; }
 .mg-dark {
   position: absolute; inset: 0; pointer-events: none;
+  --r: 64px; --lx: -9999px; --ly: -9999px;
   background: radial-gradient(circle var(--r) at var(--lx) var(--ly), transparent 0, transparent var(--r), rgba(0, 0, 0, .94) calc(var(--r) + 1px));
+}
+/* 무리의 은은한 빛 (에어브러시): 빛 원이 가까우면 opacity가 올라간다 */
+.mg-glow {
+  position: absolute; width: 170px; height: 170px; margin: -85px 0 0 -85px;
+  border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 240, 170, .9) 0%, rgba(255, 240, 170, .35) 35%, rgba(255, 240, 170, 0) 70%);
 }
 .mg-sparkle {
   position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 0;
   border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, #ffe066 60%, rgba(255, 224, 102, 0) 100%);
-  opacity: 0; pointer-events: none; transition: opacity .15s;
+  opacity: 0; pointer-events: none;
 }
-.mg-sparkle.lit { opacity: 1; pointer-events: auto; cursor: pointer; }
-.mg-hud { position: absolute; top: 12px; left: 14px; color: #ffffff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.mg-sparkle.vis { opacity: 1; pointer-events: auto; cursor: pointer; }
+/* 빛 원: 항상 보인다 */
+.mg-lens {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, .55); box-shadow: 0 0 12px rgba(255, 255, 255, .25);
+}
+/* 2초 꾹 누르기 진행 바 (노란 원, 빛 원 테두리 바깥) */
+.mg-ring { position: absolute; pointer-events: none; }
+.mg-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+/* 좌우 화살표 */
+.mg-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 50;
+  width: 44px; height: 88px; padding: 0; border: 0; border-radius: 10px;
+  background: rgba(255, 255, 255, .14); color: #ffffff; font-size: 34px; line-height: 1;
+  touch-action: none; user-select: none; cursor: pointer;
+}
+.mg-arrow.left { left: 8px; }
+.mg-arrow.right { right: 8px; }
+.mg-hud { position: absolute; top: 12px; left: 14px; z-index: 50; color: #ffffff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .mg-timer { font-size: 22px; }
-.mg-quit { position: absolute; top: 8px; right: 10px; z-index: 1; }
+.mg-quit { position: absolute; top: 8px; right: 10px; z-index: 51; }
