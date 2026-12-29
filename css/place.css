@@ -243,3 +243,10 @@
 /* 버튼: 높이와 좌우 여백을 줄이고 알약 모양. 글씨 크기는 그대로 */
 .trade-btn { height: 32px; padding: 0 16px; border-radius: 999px; }
 .trade-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+/* ----- 풀 수색 튜토리얼 (처음 시작할 때) ----- */
+.tut { display: flex; flex-direction: column; gap: 12px; }
+.tut-steps { margin: 0; padding-left: 22px; line-height: 1.8; font-size: 16px; }
+.tut-steps li { font-weight: 600; }
+.tut-check { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.tut-ok { display: flex; justify-content: center; margin-top: 4px; }
