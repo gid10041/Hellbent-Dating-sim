@@ -58,7 +58,7 @@ const doc = {
 
 const ctx = { window: {}, console, document: doc, setTimeout: () => 0 };
 vm.createContext(ctx);
-for (const f of ['config.js', 'state.js', 'places.js', 'popup.js', 'library.js', 'actions.js']) {
+for (const f of ['config.js', 'state.js', 'places.js', 'popup.js', 'library.js', 'actions.js', 'economy.js', 'trade.js', 'trade_view.js']) {
   vm.runInContext(fs.readFileSync('js/' + f, 'utf8'), ctx);
 }
 const G = ctx.window.Game, C = G.CONFIG, P = G.Places;

@@ -88,6 +88,10 @@ check('fx: 물고기 그림이 없으면 기본 모양 (fallback)', view.include
 check('fx: 낚싯대와 손은 나오지 않는다 (호숫가 연출)', !view.includes('낚싯대') && !view.includes('낚싯줄'));
 check('fx: 다음 시도 전에 연출을 지운다 (clearEffects)', view.includes('clearEffects();') && view.includes('cur.effects.push('));
 
+// ----- 층 순서 (25장): 빵빠레 < 빛 < 물고기 < 물방울 < 글자 -----
+const zOf = sel => { const m = css.match(new RegExp('\\.' + sel + ' \\{[^}]*z-index: (\\d+)')); return m ? Number(m[1]) : -1; };
+check('layers: 빵빠레(5) < 빛(10) < 물고기(20) < 물방울(25) < 글자(30)', zOf('fish-fanfare') < zOf('fish-flash') && zOf('fish-flash') < zOf('fish-leap') && zOf('fish-leap') < zOf('fish-drop') && zOf('fish-drop') < zOf('fish-banner') && zOf('fish-banner') === 30);
+
 // ----- 흐름 -----
 check('flow: 시작하면 행동을 사용한 것으로 처리', view.includes('d.visit.actionUsed = true'));
 check('flow: 세 번 시도가 끝나면 결과를 보여 준다', view.includes('if (cur.attemptsLeft > 0) startAttempt();') && view.includes('else finish();'));
