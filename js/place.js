@@ -434,6 +434,7 @@ window.Game = window.Game || {};
     G.ScenePanel.close();
     if (G.GatherView) G.GatherView.abort();
     if (G.FishingView) G.FishingView.abort();
+    if (G.CleanView) G.CleanView.abort();
     const layer = UI.$('placeStage') && UI.$('placeStage').querySelector('.place-objects');
     if (layer) layer.remove();
     walkers = [];

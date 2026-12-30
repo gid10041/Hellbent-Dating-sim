@@ -112,9 +112,21 @@ window.Game = window.Game || {};
       clean: {
         presets: {
           brother: { label: '큰 저택', timeLimit: 25, dustCount: 20, thickRatio: 0.15, reward: [50, 80] },   // 듀크 동생 사물
-          primum:  { label: '피겔 가', timeLimit: 25, dustCount: 28, thickRatio: 0.40, reward: [80, 120] }  // 프리뭄 사물 (파시아 호감도 50 이상)
+          primum:  { label: '피겔 가', timeLimit: 25, dustCount: 28, thickRatio: 0.40, reward: [80, 120] }  // 프리뭄 사물 (입장: 파시아 호감도 50 이상 + 듀크집 청소 3번 이상)
         },
         rubTimes: [2, 3],     // 두꺼운 먼지를 닳게 하는 문지르기 횟수 (먼지마다 무작위)
+      tutorialRub: 2,       // 튜토리얼 무거운 먼지 문지르기 횟수 (고정)
+      tutorialDust: { light: 3, heavy: 2 },
+      // 청소 대사를 하는 NPC. portrait: 초상화 파일 접두어 (portrait/{portrait}_{감정}.png). place: 청소가 열리는 장소 id.
+      npcs: {
+        brother: { id: 'brother', name: '루이스', nameEn: 'Luis', color: '#8c7b6b', textColor: '#ffffff', portrait: 'luis', place: 'big_house', preset: 'brother' },
+        primum:  { id: 'primum',  name: '프리뭄', nameEn: 'Primum', color: '#6b7a8c', textColor: '#ffffff', portrait: 'primum', place: 'fiegel', preset: 'primum' }
+      },
+      gate: {
+        affection: 50,      // 파시아 호감도 (피겔 가 입장)
+        brotherClears: 3    // 듀크집 청소 완료 횟수 (피겔 가 입장)
+      },
+      lockBelow: 50,        // 피겔 가 첫 청소 완료가 이 값(%) 미만이면 피겔 가 청소 잠금
         rateMin: 0.1,         // p = 0일 때 배율
         rateMax: 1,           // p = 1일 때 배율
         unit: 10,             // 보수 반올림 단위
@@ -151,7 +163,7 @@ window.Game = window.Game || {};
     actions: {
       fish:   { label: '낚시',    kind: 'minigame', ready: true,  desc: '바늘이 좌우로 움직입니다. 가운데 구간에 맞춰 캐치! 를 누르세요.' },
       gather: { label: '풀 수색', kind: 'minigame', ready: true, desc: '어두운 풀숲에서 반짝이는 것을 찾아 탭하세요. 제한 시간 안에 많이 찾을수록 좋아요.' },
-      clean:  { label: '청소',    kind: 'minigame', ready: false, desc: '먼지를 탭해 털어내세요. 제한 시간 안에 많이 털수록 보수가 올라요.' },
+      clean:  { label: '청소',    kind: 'minigame', ready: true,  desc: '먼지를 탭해 털어내세요. 제한 시간 안에 많이 털수록 보수가 올라요.' },
       trade:  { label: '거래',    kind: 'trade',    ready: false, desc: '물건을 사고팔 수 있어요.' },
       read:   { label: '읽기',    kind: 'library',  ready: true,  desc: '책장에서 자료를 골라 읽을 수 있어요.' }
     },

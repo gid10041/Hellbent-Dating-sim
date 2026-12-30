@@ -43,10 +43,6 @@ window.Game = window.Game || {};
     return P.all().filter(p => p.region === region);
   }
 
-  function gateText(place) {
-    return `${nameOf(place.gate.id)} 호감도 ${place.gate.min} 이상이어야 들어갈 수 있습니다.`;
-  }
-
   // 이 장소, 이 시간대에 만날 수 있는 사람. 아직 만나지 못한 사람은 이름을 감춘다 ('?').
   // 해금되지 않은 테르티우스는 목록에 나오지 않는다.
   function membersOf(place, state) {
@@ -63,7 +59,8 @@ window.Game = window.Game || {};
     const place = P.byId(placeId);
     if (!place) return { ok: false, reason: '알 수 없는 장소입니다.' };
     if (state.visit) return { ok: false, reason: '이번 시간대에는 이미 장소를 정했습니다. 바꿀 수 없습니다.' };
-    if (!P.isOpen(place, state)) return { ok: false, reason: gateText(place) };
+    const why = P.gateReason(place, state);
+    if (why) return { ok: false, reason: why };
     return { ok: true, reason: '' };
   }
 

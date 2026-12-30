@@ -70,6 +70,7 @@ window.Game = window.Game || {};
       history: {},
       endings,
       money: C.economy.startMoney,  // 돈 (7단계)
+      cleanStats: { brotherDone: 0, primumDone: 0, primumLocked: false },  // 청소 횟수와 피겔 가 잠금 (26.8)
       items: {}                      // 아이템 수량 { 아이템id: 개수 }
     };
   }
@@ -79,6 +80,9 @@ window.Game = window.Game || {};
   //   items: 객체가 아니면 빈 객체. 정의에 없는 아이템 id와 0 이하 수량은 버린다.
   function normalize(s) {
     if (!s || typeof s !== 'object') return s;
+    const cs = (s.cleanStats && typeof s.cleanStats === 'object') ? s.cleanStats : {};
+    const cnt = v => (Number.isInteger(v) && v >= 0 ? v : 0);
+    s.cleanStats = { brotherDone: cnt(cs.brotherDone), primumDone: cnt(cs.primumDone), primumLocked: cs.primumLocked === true };
     if (!Number.isInteger(s.money) || s.money < 0) s.money = C.economy.startMoney;
     const src = (s.items && typeof s.items === 'object' && !Array.isArray(s.items)) ? s.items : {};
     const items = {};

@@ -45,9 +45,11 @@ window.Game = window.Game || {};
   }
 
   // 초상화 파일 후보 (앞에서부터 시도). 파시아는 지역별 모습 파일을 먼저 본다.
-  function portraitFiles(id, emotion, form) {
+  function portraitFiles(id, emotion, form, prefix) {
     const dir = C.images.portraitDir;
     const e = emotion || 'neutral';
+    // 조연 NPC (청소 대사 등): 접두어가 있으면 {접두어}_{감정}.png
+    if (prefix) return [`${dir}/${prefix}_${e}.png`, `${dir}/${prefix}_neutral.png`];
     if (id === 'd') {
       const list = [];
       if (form) list.push(`${dir}/d_${form}_${e}.png`);
@@ -290,7 +292,7 @@ window.Game = window.Game || {};
       if (n.wrap.parentNode !== castEl) castEl.appendChild(n.wrap);
       if (n.bar.parentNode !== castEl) castEl.appendChild(n.bar);
       if (n.val.parentNode !== castEl) castEl.appendChild(n.val);
-      setImg(n, logic.portraitFiles(id, o.emotionOf(id), id === 'd' ? form : null));
+      setImg(n, logic.portraitFiles(id, o.emotionOf(id), id === 'd' ? form : null, byId.get(id).portrait || null));
       // 발언자는 원래 크기로 커지고, 나머지는 작아진다 (CSS 전환으로 자연스럽게)
       n.wrap.classList.toggle('dim', !mobile && id !== speaker);
     });

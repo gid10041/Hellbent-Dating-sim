@@ -97,6 +97,7 @@ window.Game = window.Game || {};
     { id: 'fiegel', name: '피겔 가', region: '천상계', pos: { x: 36.4, y: 20.8 },
       desc: '고풍스럽고 큰 저택이다.',
       gate: { id: 'd', min: 50 },   // 파시아의 호감도가 50 이상이어야 들어갈 수 있다
+      cleanGate: true,              // 듀크집 청소 완료 3번 이상이어야 들어갈 수 있다 (26.8)
       presence: {
         '낮': [{ id: 'd' }, { id: 'tertius', requires: 'tertius' }],
         '밤': [{ id: 'tertius', requires: 'tertius' }]
@@ -125,12 +126,23 @@ window.Game = window.Game || {};
 
   function byId(id) { return PLACES.find(p => p.id === id) || null; }
 
-  // 입장 조건 확인 (gate가 없으면 항상 열려 있다)
-  function isOpen(place, state) {
-    if (!place.gate) return true;
-    const v = state.affection[place.gate.id];
-    return typeof v === 'number' && v >= place.gate.min;
+  // 입장 조건 확인 (gate가 없으면 항상 열려 있다). 둘 다 맞아야 한다.
+  function gateReason(place, state) {
+    if (place.gate) {
+      const v = state.affection[place.gate.id];
+      if (!(typeof v === 'number' && v >= place.gate.min)) {
+        const ch = G.CONFIG.characters.find(c => c.id === place.gate.id);
+        return (ch ? ch.name : place.gate.id) + ' 호감도 ' + place.gate.min + ' 이상이어야 들어갈 수 있습니다.';
+      }
+    }
+    if (place.cleanGate && G.CleanFlow) {
+      const need = G.CONFIG.minigames.clean.gate.brotherClears;
+      const st = G.CleanFlow.normalizeStats(state.cleanStats);
+      if (st.brotherDone < need) return '듀크집에서 청소를 ' + need + '번 이상 해야 들어갈 수 있습니다.';
+    }
+    return null;
   }
+  function isOpen(place, state) { return gateReason(place, state) === null; }
 
   // 파시아 모습: 장소의 위치로 정한다. 다른 캐릭터는 모습이 하나뿐이므로 null.
   function formOf(charId, region) {
@@ -190,5 +202,5 @@ window.Game = window.Game || {};
     };
   }
 
-  G.Places = { all: () => PLACES, byId, isOpen, candidatesOf, pickCount, roll, formOf };
+  G.Places = { all: () => PLACES, byId, isOpen, gateReason, candidatesOf, pickCount, roll, formOf };
 })(window.Game);
