@@ -79,7 +79,7 @@ window.Game = window.Game || {};
         zoomMs: 500,          // 확대·원래대로 돌아가는 시간 (ms)
         sparkleSize: 36,      // 반짝임 그림 크기 (px)
         worldRatio: 2,        // 풀숲 가로 길이 = 화면 × 이 값
-        slideSpeed: 140,      // 화살표를 누르고 있을 때 슬라이드 속도 (px/초)
+        slideSpeed: 200,      // 화살표를 누르고 있을 때 슬라이드 속도 (px/초, 8-4에서 140 → 200)
         weights: { grass: 50, flower: 25, silver_grass: 15, four_leaf_grass: 10 },
         // 그림 (나중에 넣는다). 파일이 없으면 기본 모양으로 보인다. 확대 그림은 같은 풀숲의 고해상도 그림.
         art: {
@@ -105,7 +105,25 @@ window.Game = window.Game || {};
           fish: 'minigame/fishing/fish.png',
           fishRare: 'minigame/fishing/fish_rare.png'
         }
-      }
+      },
+      // 청소 (26장). 먼지는 0~100 가로·세로 좌표 (판 기준). 일반 먼지는 탭 한 번, 두꺼운 먼지는 rubTimes 중 무작위 횟수만큼 문질러야 없어진다.
+      //   reward: 보수 범위 [최소, 최대]. 보수 = 범위 안 무작위 × (rateMin + (rateMax - rateMin) × p), unit 단위 반올림, 최소 unit.
+      //   p = 털어낸 먼지 수 ÷ 전체 먼지 수. 시간 초과여도 p 기준으로 보수를 준다.
+      clean: {
+        presets: {
+          brother: { label: '큰 저택', timeLimit: 25, dustCount: 20, thickRatio: 0.15, reward: [50, 80] },   // 듀크 동생 사물
+          primum:  { label: '피겔 가', timeLimit: 25, dustCount: 28, thickRatio: 0.40, reward: [80, 120] }  // 프리뭄 사물 (파시아 호감도 50 이상)
+        },
+        rubTimes: [2, 3],     // 두꺼운 먼지를 닳게 하는 문지르기 횟수 (먼지마다 무작위)
+        rateMin: 0.1,         // p = 0일 때 배율
+        rateMax: 1,           // p = 1일 때 배율
+        unit: 10,             // 보수 반올림 단위
+        minGap: 9,            // 먼지끼리 최소 거리 (판 기준)
+        art: {
+          dust: 'minigame/cleaning/dust.png',
+          dustThick: 'minigame/cleaning/dust_thick.png'
+        }
+      },
     },
 
     // 품목 이미지 경로 (24장 거래 패널에 쓴다). 그림은 나중에 넣는다.
