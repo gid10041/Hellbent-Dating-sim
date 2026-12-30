@@ -14,7 +14,7 @@ const mk = () => F.makeSession({ rnd: seq([0.2, 0.7, 0.4, 0.9, 0.5, 0.3, 0.8, 0.
 // ----- 설정 -----
 check('config: 제한 시간 20초, 무리 3개 × 3개', CFG.timeLimit === 20 && CFG.clusterCount === 3 && CFG.perCluster === 3);
 check('config: 빛 원 64px, 무리 빛 130px, 꾹 누르기 40px 안, 2초', CFG.lensRadius === 64 && CFG.hintRange === 130 && CFG.glowZone === 40 && CFG.holdMs === 2000);
-check('config: 확대·복귀 500ms, 풀숲은 화면의 2배, 슬라이드 140px/초', CFG.zoomMs === 500 && CFG.worldRatio === 2 && CFG.slideSpeed === 140);
+check('config: 확대·복귀 500ms, 풀숲은 화면의 2배, 슬라이드 200px/초', CFG.zoomMs === 500 && CFG.worldRatio === 2 && CFG.slideSpeed === 200);
 check('config: 반짝임 그림 크기 36px', CFG.sparkleSize === 36);
 check('config: 종류별 확률 합 100', Object.values(W).reduce((a, b) => a + b, 0) === 100);
 check('config: 풀 수색 행동 준비됨', C.actions.gather.ready === true);
