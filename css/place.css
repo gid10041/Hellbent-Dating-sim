@@ -51,6 +51,7 @@
 .place-actions .btn { flex: 1; max-width: 220px; }
 .place-actions .btn[hidden] { display: none; }
 @media (max-width: 699px) {
+  .place-body { padding-left: 8px; padding-right: 8px; }
   .place-stage { min-height: 260px; }
   .place-sd { width: 96px; height: 124px; }
 }

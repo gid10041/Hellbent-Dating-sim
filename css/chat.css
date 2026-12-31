@@ -175,10 +175,11 @@
 }
 
 /* 대사 상자: 배경이 반투명해서 뒤의 초상화가 비쳐 보인다 */
+.chat-dialog-wrap { position: relative; margin: 0 14px 10px; }
 .chat-dialog {
   height: var(--dialog-h);
   box-sizing: border-box;
-  margin: 0 14px 10px;
+  margin: 0;
   padding: 12px 16px;
   display: flex;
   flex-direction: column;
@@ -189,7 +190,9 @@
 }
 body.dark .chat-dialog { background: rgba(26, 26, 26, 0.55); }
 
-.chat-name { font-size: 13px; font-weight: 700; }
+/* 이름표: 대화창 위 왼쪽 칸. 위 모서리만 둥글고, 아래는 대화창에 붙는다. 바탕은 대표색 (JS에서 지정) */
+.chat-name { position: absolute; left: 22px; bottom: 100%; margin-bottom: -1px; padding: 6px 16px 7px; border: 1px solid var(--ink); border-bottom: none; border-radius: 14px 14px 0 0; font-size: 14px; font-weight: 700; color: #0a0a0a; background: var(--surface-card); line-height: 1.2; white-space: nowrap; }
+.chat-name:empty { display: none; }
 .chat-prev {
   font-size: 12px;
   color: var(--muted);
