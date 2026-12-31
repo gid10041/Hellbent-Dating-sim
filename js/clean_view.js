@@ -18,6 +18,9 @@ window.Game = window.Game || {};
   let cur = null;             // 진행 중인 청소 { npc, place, stats, first, view, session, onChange, endAt, done, ... }
   let sceneCleanup = null;    // 대사 장면 정리 함수
   let bannerTimer = null;     // 결과 글자 연출 타이머
+  let rewardTimer = null;     // 보상 연출 타이머
+  const REWARD_MS = 1800;     // 보상 글자가 떠 있는 시간
+  const COIN_COUNT = 12;      // 뿜어져 나오는 동전 수
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -29,10 +32,9 @@ window.Game = window.Game || {};
   function toast(msg) { if (UI && UI.toast) UI.toast(msg); }
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-  // ----- 대사 장면: 대화 화면 프레임을 장소 테두리 안에 넣는다 (높이 기준 비율로 축소) -----
-  // 프레임은 원래 크기(REF_W x REF_H)로 그려지고, 장소 테두리 안에서 같은 비율로 줄어든다.
+  // ----- 대사 장면: 대화 화면 프레임을 장소 테두리 안에 넣는다 -----
+  // 프레임은 테두리 크기에 맞춰 그려지고, 글씨 크기는 원래 그대로 둔다 (배율을 쓰지 않는다).
   // 입력창과 선택지는 숨기고, 화면을 클릭하면 다음 줄로 넘어간다. 끝나면 프레임을 제자리로 돌린다.
-  const REF_W = 1280, REF_H = 800;
 
   function playScene(npc, place, lines, onDone) {
     const stage = document.getElementById('placeStage');
@@ -43,22 +45,25 @@ window.Game = window.Game || {};
     const home = { parent: frame.parentNode, next: frame.nextSibling };
     const box = el('div', 'cl-scene');
     const inner = el('div', 'cl-scene-inner');
-    inner.style.width = REF_W + 'px';
-    inner.style.height = REF_H + 'px';
     inner.appendChild(frame);
     box.appendChild(inner);
     stage.appendChild(box);
-    frame.style.width = REF_W + 'px';
-    frame.style.height = REF_H + 'px';
-    frame.style.aspectRatio = 'auto';
-    frame.style.setProperty('--dialog-h', '153px');   // 원본 데스크탑 대사 상자 높이 (1280 기준)
-
-    // 장소 테두리 높이에 맞춰 같은 비율로 줄이고 가운데에 둔다
+    // 장소 테두리 안에 맞춘다. 배율(transform)을 쓰지 않으므로 글씨 크기는 항상 원래 그대로다.
+    //  데스크탑: 프레임 = 테두리 크기 (16:10). 대사 상자 높이는 프레임 폭의 12% (원래 데스크탑 비율).
+    //  모바일: 세로 프레임. 높이 = 테두리 높이, 폭 = 높이 × 0.68 (원래 모바일 비율). 대사 상자 높이는 프레임 높이의 20%.
     const fit = () => {
-      const s = Math.min(stage.clientWidth / REF_W, stage.clientHeight / REF_H);
-      const x = (stage.clientWidth - REF_W * s) / 2;
-      const y = (stage.clientHeight - REF_H * s) / 2;
-      inner.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')';
+      const W = stage.clientWidth, H = stage.clientHeight;
+      const desktop = window.innerWidth >= 700;
+      const fw = desktop ? W : Math.round(Math.min(W, H * 0.68));
+      inner.style.width = W + 'px';
+      inner.style.height = H + 'px';
+      inner.style.transform = 'none';
+      frame.style.width = fw + 'px';
+      frame.style.height = H + 'px';
+      frame.style.marginLeft = Math.round((W - fw) / 2) + 'px';
+      frame.style.aspectRatio = 'auto';
+      frame.style.setProperty('container-type', 'size');
+      frame.style.setProperty('--dialog-h', desktop ? '12cqw' : '20cqh');
     };
     fit();
     window.addEventListener('resize', fit);
@@ -367,12 +372,13 @@ window.Game = window.Game || {};
       teardownBoard();
       playScene(npc, place, lines, () => {
         UI.showScreen('place');
-        toast('보수 ' + res.money.toLocaleString('ko-KR') + '원');
-        if (!before.primumLocked && stats.primumLocked) {
-          toast('이제 피겔 가에서는 청소할 수 없습니다.');
-        }
-        cur = null;
-        if (G.Place && G.Place.refreshObjects) G.Place.refreshObjects();
+        showReward(res.money, () => {
+          if (!before.primumLocked && stats.primumLocked) {
+            toast('이제 피겔 가에서는 청소할 수 없습니다.');
+          }
+          cur = null;
+          if (G.Place && G.Place.refreshObjects) G.Place.refreshObjects();
+        });
       });
     });
   }
@@ -396,6 +402,30 @@ window.Game = window.Game || {};
       fx.remove();
       done();
     }, BANNER_MS);
+  }
+
+  // 보상 연출: 화면 가운데 +nn (월척이다! 스타일). 뒤에 빛, 글자 뒤쪽에서 동전이 한 번 뿜어져 나온다.
+  function showReward(amount, done) {
+    const stage = document.getElementById('placeStage');
+    if (!stage) { done(); return; }
+    const fx = el('div', 'cl-fx');
+    fx.appendChild(el('div', 'cl-glow-reward'));
+    for (let i = 0; i < COIN_COUNT; i++) {
+      const c = el('div', 'cl-coin');
+      const ang = (i / COIN_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const dist = 110 + Math.random() * 60;
+      c.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      c.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+      c.style.animationDelay = Math.round(Math.random() * 120) + 'ms';
+      fx.appendChild(c);
+    }
+    fx.appendChild(el('div', 'cl-banner perfect cl-reward', '+' + amount.toLocaleString('ko-KR')));
+    stage.appendChild(fx);
+    rewardTimer = setTimeout(() => {
+      rewardTimer = null;
+      fx.remove();
+      done();
+    }, REWARD_MS);
   }
 
   function teardownBoard() {
@@ -436,6 +466,7 @@ window.Game = window.Game || {};
   function abort() {
     if (sceneCleanup) sceneCleanup();
     if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    if (rewardTimer) { clearTimeout(rewardTimer); rewardTimer = null; }
     document.querySelectorAll('#placeStage .cl-fx').forEach(n => n.remove());
     if (!cur) return;
     clearInterval(cur.timer);
