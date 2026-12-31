@@ -19,3 +19,29 @@
 /* 먼지 그림이 없을 때의 기본 모양 (그림 파일이 생기면 img가 위에 덮는다) */
 .cl-dust { border-radius: 50%; background: radial-gradient(circle, #b9a98a 0 55%, rgba(185, 169, 138, 0.4) 70%, transparent 72%); }
 .cl-dust.thick { background: radial-gradient(circle, #7d6d55 0 60%, rgba(125, 109, 85, 0.5) 72%, transparent 74%); }
+
+/* 판 끝 결과 글자 (낚시 잡았다!/월척이다! 스타일을 베이스로 한다). 공통 애니메이션 bannerPop, flashPop, fanfareIn, fanfareSpin은 place.css에 있다. */
+.cl-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.cl-banner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font-size: 36px; font-weight: 900; color: #ffffff; -webkit-text-stroke: 3px #000000; paint-order: stroke fill;
+  animation: bannerPop 1.6s ease-out forwards; z-index: 31; }
+/* 실패: 빛 대신 검은 효과, 글자는 어둡고 탁하게 */
+.cl-banner.fail { color: #8a8e94; -webkit-text-stroke: 3px #000000; font-size: 32px; }
+.cl-dark { position: absolute; left: 50%; top: 40%; width: 460px; height: 460px; margin: -230px 0 0 -230px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 40%, rgba(0, 0, 0, 0) 70%);
+  animation: clDarkIn 1.6s ease-out forwards; }
+@keyframes clDarkIn { 0% { transform: scale(0.3); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0.85; } }
+/* 그럭저럭 성공: 잡았다! 와 같은 흰 글자, 빛 번쩍 */
+.cl-flash { position: absolute; left: 50%; top: 40%; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%); animation: flashPop 1s ease-out forwards; }
+/* 성공: 월척 효과의 빵빠레, 글자는 연한 노란색 */
+.cl-banner.good { color: #fff3b0; }
+/* 완벽함: 월척이다! 와 같은 효과와 색 */
+.cl-banner.perfect { color: #ffd23a; }
+.cl-fanfare { position: absolute; left: 50%; top: 40%; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none; animation: fanfareIn 0.4s ease-out forwards; }
+.cl-rays { position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 247, 204, 0.9) 0deg 12deg, rgba(255, 247, 204, 0) 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 70%); mask: radial-gradient(circle, #000 15%, transparent 70%);
+  animation: fanfareSpin 2s linear infinite; }
+.cl-fanfare.good .cl-rays { background: repeating-conic-gradient(rgba(255, 248, 200, 0.6) 0deg 12deg, rgba(255, 248, 200, 0) 12deg 30deg); }
+@media (prefers-reduced-motion: reduce) { .cl-banner, .cl-dark, .cl-flash, .cl-fanfare { animation-duration: 0.01s; } }
