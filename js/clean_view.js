@@ -1,6 +1,7 @@
-/* 청소 화면 (DESIGN.md 26.8). 흐름: 대사 장면 → (듀크집 첫 방문이면 튜토리얼) → 본 게임 → 결과 대사 → 보수.
+/* 청소 화면 (DESIGN.md 26.8, 26.9). 흐름: 대사 장면 → (듀크집 첫 방문이면 튜토리얼) → 카운트다운 → 본 게임 → 결과 글자 → 결과 대사 → 보수.
    - 대사 장면은 대화 화면 UI를 쓰되 입력창과 선택지를 숨기고, 화면을 클릭하면 다음 줄로 넘어간다.
-   - 튜토리얼과 본 게임은 장소 화면 안에 판을 펼친다. 튜토리얼 메시지는 아래 메시지 바에 보인다.
+   - 판은 장소 화면(placeStage) 위에 펼친다. 넓은 판(worldWidth 2)은 좌우 화살표로 옮긴다.
+   - 결과 글자 연출 동안에도 판 배경을 남긴다 (먼지만 치운다). 배경이 사라지면 뒤의 SD가 보이기 때문.
    - 완료한 판만 센다. 중간에 나가면(abort) 보수도 횟수도 잠금도 없다.
    - 입력(탭, 문지르기)은 판을 만들 때 한 번만 붙이고, 지금 판(cur.session)과 콜백(cur.onChange)을 매번 읽는다. */
 window.Game = window.Game || {};
@@ -10,13 +11,13 @@ window.Game = window.Game || {};
   const S = G.State;
   const F = G.CleanFlow;
   const UI = G.UI;
-  const REST_MS = 180;       // 같은 두꺼운 먼지를 다시 문지르기까지 최소 간격
+  const REST_MS = 180;        // 같은 두꺼운 먼지를 다시 문지르기까지 최소 간격
   const CLEAR_DELAY_MS = 220; // 털린 먼지가 사라지는 시간
+  const BANNER_MS = 1800;     // 결과 글자가 떠 있는 시간
 
-  let cur = null;            // 진행 중인 청소 { npc, place, stats, first, view, session, onChange, endAt, done }
-  let sceneCleanup = null;   // 대사 장면 정리 함수
-  let bannerTimer = null;    // 결과 글자 연출 타이머
-  const BANNER_MS = 1800;
+  let cur = null;             // 진행 중인 청소 { npc, place, stats, first, view, session, onChange, endAt, done, ... }
+  let sceneCleanup = null;    // 대사 장면 정리 함수
+  let bannerTimer = null;     // 결과 글자 연출 타이머
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -26,6 +27,7 @@ window.Game = window.Game || {};
   }
 
   function toast(msg) { if (UI && UI.toast) UI.toast(msg); }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
   // ----- 대사 장면 (대화 화면 UI, 입력 없이 클릭으로 넘김) -----
   function playScene(npc, place, lines, onDone) {
@@ -41,7 +43,7 @@ window.Game = window.Game || {};
       const [emo, text] = lines[idx];
       const nameEl = document.getElementById('chatName');
       nameEl.textContent = npc.name;
-      nameEl.style.background = npc.color;   // 이름표는 대표색 바탕에 어두운 글자
+      nameEl.style.background = npc.color;   // 이름표 칸은 대표색 바탕에 검은 글씨
       nameEl.style.color = npc.textColor || '#0a0a0a';
       document.getElementById('chatPrev').textContent = '';
       document.getElementById('chatStatus').textContent = '';
@@ -72,46 +74,86 @@ window.Game = window.Game || {};
     show();
   }
 
-  // ----- 판 틀 (장소 화면 위) -----
-  function buildBoard(place) {
+  // ----- 판 틀 (장소 화면 위): 배경이 깔린 판 + 넓이 (worldWidth) + 좌우 화살표 -----
+  function buildBoard(place, npc) {
     const stage = document.getElementById('placeStage');
     if (!stage) return null;
+    const pre = CFG.presets[npc.preset];
+    const factor = pre.worldWidth || 1;
     const board = el('div', 'cl-board');
     const field = el('div', 'cl-field');
+    const world = el('div', 'cl-world');
+    world.style.width = (factor * 100) + '%';
+    world.style.backgroundImage = 'url("' + CFG.art.background + '")';
+    field.appendChild(world);
     const hud = el('div', 'cl-hud');
     const msg = el('div', 'cl-msg');
     msg.hidden = true;
     board.append(field, hud, msg);
     stage.appendChild(board);
-    field.style.backgroundImage = 'url("' + CFG.art.background + '")';
-    const view = { board, field, hud, msg, lastRub: {}, down: false };
+
+    const view = { board, field, world, hud, msg, factor, off: 0, slideDir: 0, lastRub: {}, down: false, raf: 0 };
+    if (factor > 1) {
+      const arrowL = el('button', 'mg-arrow left', '‹');
+      const arrowR = el('button', 'mg-arrow right', '›');
+      arrowL.type = arrowR.type = 'button';
+      field.append(arrowL, arrowR);
+      const slide = dir => e => { e.stopPropagation(); view.slideDir = dir; };
+      const stop = () => { view.slideDir = 0; };
+      arrowL.addEventListener('pointerdown', slide(-1));
+      arrowR.addEventListener('pointerdown', slide(1));
+      [arrowL, arrowR].forEach(a => {
+        a.addEventListener('pointerup', stop);
+        a.addEventListener('pointercancel', stop);
+        a.addEventListener('pointerleave', stop);
+      });
+    }
     bindInput(view);
+    startSlideLoop(view);
     return view;
   }
 
-  // 먼지 칸 그리기 (kinds: 'all' | 'light' | 'heavy')
+  // 화살표를 누르고 있는 동안 판을 옮긴다 (풀 수색과 같은 방식: 속도는 clean.slideSpeed)
+  function startSlideLoop(view) {
+    let last = 0;
+    const frame = now => {
+      if (!view.board.isConnected) return;
+      if (view.slideDir) {
+        const dt = last ? (now - last) / 1000 : 0;
+        const maxOff = Math.max(0, view.field.clientWidth * (view.factor - 1));
+        view.off = clamp(view.off + view.slideDir * CFG.slideSpeed * dt, 0, maxOff);
+        view.world.style.transform = 'translateX(' + (-view.off) + 'px)';
+      }
+      last = now;
+      view.raf = requestAnimationFrame(frame);
+    };
+    view.raf = requestAnimationFrame(frame);
+  }
+
+  // 먼지 칸 그리기 (kinds: 'all' | 'light' | 'heavy' | 'none')
+  // 먼지 위치는 판 폭 기준 %. 넓은 판에서는 x를 판 폭(factor배)으로 나눠 준다.
   function drawDust(view, session, kinds) {
-    view.field.innerHTML = '';
+    view.world.querySelectorAll('.cl-dust').forEach(n => n.remove());
     if (kinds === 'none') return;
     session.dust.forEach(d => {
       if (kinds !== 'all' && (kinds === 'heavy') !== d.thick) return;
       const b = el('div', 'cl-dust' + (d.thick ? ' thick' : ''));
       b.dataset.id = String(d.id);
-      b.style.left = d.x + '%';
+      b.style.left = (d.x / (session.worldWidth || 1)) + '%';
       b.style.top = d.y + '%';
       const img = el('img', 'cl-dust-img');
       img.alt = '';
       img.src = d.thick ? CFG.art.dustThick : CFG.art.dust;
       img.onerror = () => img.remove();
       b.appendChild(img);
-      view.field.appendChild(b);
+      view.world.appendChild(b);
     });
   }
 
   // 털린 먼지는 사라지고, 문지르는 중인 먼지는 점점 옅어진다
   function refreshDust(view, session) {
     session.dust.forEach(d => {
-      const b = view.field.querySelector('.cl-dust[data-id="' + d.id + '"]');
+      const b = view.world.querySelector('.cl-dust[data-id="' + d.id + '"]');
       if (!b || b.classList.contains('done')) return;
       if (d.cleaned) {
         b.classList.add('done');
@@ -128,9 +170,10 @@ window.Game = window.Game || {};
     return b && !b.classList.contains('done') ? Number(b.dataset.id) : null;
   }
 
-  // 입력은 보드를 만들 때 한 번만 붙인다. 지금 판과 콜백은 매번 cur에서 읽는다.
+  // 입력은 판을 만들 때 한 번만 붙인다. 지금 판과 콜백은 매번 cur에서 읽는다.
   function bindInput(view) {
     view.field.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('.mg-arrow')) return;   // 화살표는 판 입력이 아니다
       view.down = true;
       if (!cur || !cur.session || cur.counting) return;
       const id = hitDustId(e.clientX, e.clientY);
@@ -170,6 +213,34 @@ window.Game = window.Game || {};
     return session.dust.filter(d => !d.cleaned).length;
   }
 
+  // ----- 준비 카운트다운: 화면을 살짝 어둡게 하고 3, 2, 1, 시작! (글자마다 countdownStep ms) -----
+  function countdown(view, words, done) {
+    const dim = el('div', 'cl-dim');
+    const txt = el('div', 'cl-count');
+    view.board.append(dim, txt);
+    cur.counting = true;
+    let k = 0;
+    const tick = () => {
+      if (!cur || cur.view !== view) return;   // 그만두었으면 멈춘다
+      if (k >= words.length) {
+        dim.remove();
+        txt.remove();
+        cur.countTimer = null;
+        cur.counting = false;
+        done();
+        return;
+      }
+      txt.textContent = words[k];
+      txt.classList.toggle('long', words[k].length > 1);
+      txt.classList.remove('go');
+      void txt.offsetWidth;   // 같은 애니메이션을 다시 돌린다
+      txt.classList.add('go');
+      k += 1;
+      cur.countTimer = setTimeout(tick, CFG.countdownStep);
+    };
+    tick();
+  }
+
   // ----- 튜토리얼 (듀크집 첫 방문) -----
   function runTutorial(done) {
     const view = cur.view;
@@ -180,7 +251,7 @@ window.Game = window.Game || {};
     let i = 0;
     let advancing = false;
 
-    const go = (nextIdx) => {
+    const go = nextIdx => {
       if (!cur || cur.mode !== 'tutorial') return;   // 그만두었으면 멈춘다
       i = nextIdx;
       advancing = false;
@@ -211,33 +282,6 @@ window.Game = window.Game || {};
     showStep();
   }
 
-  // ----- 준비 카운트다운: 화면을 살짝 어둡게 하고 3, 2, 1 (흰 글씨, 검은 테두리) -----
-  function countdown(view, n, done) {
-    const dim = el('div', 'cl-dim');
-    const txt = el('div', 'cl-count');
-    view.board.append(dim, txt);
-    cur.counting = true;
-    let k = n;
-    const tick = () => {
-      if (!cur || cur.view !== view) return;   // 그만두었으면 멈춘다
-      if (k <= 0) {
-        dim.remove();
-        txt.remove();
-        cur.countTimer = null;
-        cur.counting = false;
-        done();
-        return;
-      }
-      txt.textContent = String(k);
-      txt.classList.remove('go');
-      void txt.offsetWidth;   // 같은 애니메이션을 다시 돌린다
-      txt.classList.add('go');
-      k -= 1;
-      cur.countTimer = setTimeout(tick, 1000);
-    };
-    tick();
-  }
-
   // ----- 본 게임 (시간 제한) -----
   function runGame(onFinish) {
     const view = cur.view;
@@ -253,7 +297,6 @@ window.Game = window.Game || {};
   function startTimer(view, pre, onFinish) {
     if (!cur || cur.done) return;
     cur.endAt = Date.now() + pre.timeLimit * 1000;
-
     const paintHud = () => {
       const left = Math.max(0, Math.ceil((cur.endAt - Date.now()) / 1000));
       view.hud.textContent = '남은 시간 ' + left + '초 · 먼지 ' +
@@ -273,20 +316,25 @@ window.Game = window.Game || {};
     cur.timer = setInterval(() => { paintHud(); finishIfDone(); }, 200);
   }
 
-  // ----- 판 끝: 보수, 횟수, 잠금, 결과 대사 -----
+  // ----- 판 끝: 보수, 횟수, 잠금, 결과 글자, 결과 대사 -----
   function finishGame(session) {
     const res = G.Cleaning.finish(session, Math.random);
     const pct = F.percentOf(res.ratio);
     const npc = cur.npc, first = cur.first, place = cur.place;
     const before = cur.stats;
     const stats = F.applyCompletion(before, npc.id, pct);
-    teardownBoard();
+
+    // 판은 치우지 않는다 (배경 유지). 먼지만 지우고, 타이머를 멈춘다.
+    clearInterval(cur.timer);
+    clearTimeout(cur.countTimer);
+    if (cur.view) drawDust(cur.view, session, 'none');
 
     G.Economy.addMoney(res.money);
     S.update(d => { d.cleanStats = stats; });
 
     const lines = F.resultLines(npc.id, first, pct);
-    const afterBanner = () => {
+    showResultBanner(F.bannerOf(pct), () => {
+      teardownBoard();
       playScene(npc, place, lines, () => {
         UI.showScreen('place');
         toast('보수 ' + res.money.toLocaleString('ko-KR') + '원');
@@ -296,8 +344,7 @@ window.Game = window.Game || {};
         cur = null;
         if (G.Place && G.Place.refreshObjects) G.Place.refreshObjects();
       });
-    };
-    showResultBanner(F.bannerOf(pct), afterBanner);
+    });
   }
 
   // 결과 글자 연출: 실패(어둠) / 그럭저럭 성공(잡았다 스타일) / 성공(연노랑 빵빠레) / 완벽함(월척 스타일 빵빠레)
@@ -325,6 +372,7 @@ window.Game = window.Game || {};
     if (!cur || !cur.view) return;
     clearInterval(cur.timer);
     clearTimeout(cur.countTimer);
+    cancelAnimationFrame(cur.view.raf);
     cur.view.board.remove();
     cur.view = null;
     cur.session = null;
@@ -342,19 +390,19 @@ window.Game = window.Game || {};
 
     S.update(d => { if (d.visit) d.visit.actionUsed = true; });
     const first = F.isFirst(st, npc.id);
-    cur = { npc, place, stats: st, first, view: null, session: null, onChange: null, mode: 'intro', done: false, timer: null };
+    cur = { npc, place, stats: st, first, view: null, session: null, onChange: null, mode: 'intro', done: false, counting: false, timer: null, countTimer: null };
 
     playScene(npc, place, F.introLines(npc.id, first), () => {
       if (!cur) return;
       UI.showScreen('place');
-      cur.view = buildBoard(place);
+      cur.view = buildBoard(place, npc);
       if (npc.id === 'brother' && first) runTutorial(() => runGame(finishGame));
       else runGame(finishGame);
     });
     return true;
   }
 
-  // 장소를 떠날 때: 대사와 판을 치운다 (보수, 횟수, 잠금은 주지 않는다)
+  // 장소를 떠날 때: 대사, 글자, 판을 치운다 (보수, 횟수, 잠금은 주지 않는다)
   function abort() {
     if (sceneCleanup) sceneCleanup();
     if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
@@ -362,7 +410,10 @@ window.Game = window.Game || {};
     if (!cur) return;
     clearInterval(cur.timer);
     clearTimeout(cur.countTimer);
-    if (cur.view) cur.view.board.remove();
+    if (cur.view) {
+      cancelAnimationFrame(cur.view.raf);
+      cur.view.board.remove();
+    }
     cur = null;
   }
 

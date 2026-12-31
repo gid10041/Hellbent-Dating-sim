@@ -111,10 +111,12 @@ window.Game = window.Game || {};
       //   p = 털어낸 먼지 수 ÷ 전체 먼지 수. 시간 초과여도 p 기준으로 보수를 준다.
       clean: {
         presets: {
-          brother: { label: '큰 저택', timeLimit: 25, dustCount: 20, thickRatio: 0.15, reward: [50, 80] },   // 듀크 동생 사물
-          primum:  { label: '피겔 가', timeLimit: 25, dustCount: 28, thickRatio: 0.40, reward: [80, 120] }  // 프리뭄 사물 (입장: 파시아 호감도 50 이상 + 듀크집 청소 3번 이상)
+          brother: { label: '큰 저택', timeLimit: 10, dustCount: 20, thickRatio: 0.20, reward: [50, 80] },   // 듀크 동생 사물
+          primum:  { label: '피겔 가', timeLimit: 15, dustCount: 28, thickRatio: 0.40, reward: [80, 120], worldWidth: 2 }  // 프리뭄 사물 (입장: 파시아 호감도 50 이상 + 듀크집 청소 3번 이상)
         },
-        countdown: 3,         // 본 게임 시작 전 준비 카운트 (초). 3, 2, 1
+        countdown: ['3', '2', '1', '시작!'],   // 본 게임 시작 전 준비 카운트
+        countdownStep: 500,   // 한 글자당 시간 (ms)
+        slideSpeed: 200,      // 좌우 화살표로 판을 옮길 때 속도 (px/초)
         rubTimes: [2, 3],     // 두꺼운 먼지를 닳게 하는 문지르기 횟수 (먼지마다 무작위)
       tutorialRub: 2,       // 튜토리얼 무거운 먼지 문지르기 횟수 (고정)
       tutorialDust: { light: 3, heavy: 2 },

@@ -77,7 +77,8 @@ window.Game = window.Game || {};
   function renderHeader() {
     const aff = S.get().affection[partner.id];
     $('chatName').textContent = partner.name;
-    $('chatName').style.color = partner.color;
+    $('chatName').style.background = partner.color;
+    $('chatName').style.color = '#0a0a0a';
     $('chatTurn').textContent = `턴 ${turns()} / ${maxTurns()}`;
     const st = S.get();
     $('chatDay').textContent = `Day ${st.day} · ${st.slot} ${st.slot === '낮' ? '☀' : '☾'}`;
@@ -92,7 +93,8 @@ window.Game = window.Game || {};
     const sp = busy ? nameOf(G.Prompt.predictSpeaker(S.get(), partner))
       : (ai && ai.speaker ? nameOf(ai.speaker) : partner);
     $('chatName').textContent = sp.name;
-    $('chatName').style.color = sp.color;
+    $('chatName').style.background = sp.color;
+    $('chatName').style.color = '#0a0a0a';
 
     if (busy) {
       $('chatLine').innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';

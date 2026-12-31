@@ -13,12 +13,13 @@ window.Game = window.Game || {};
   }
 
   // 먼지 자리 뽑기: 서로 minGap 이상 떨어지도록 다시 뽑는다 (60번 안에 못 찾으면 그 자리를 쓴다)
-  function placeDust(rnd, count, gap) {
+  function placeDust(rnd, count, gap, factor) {
+    const span = BOARD_SPAN * factor;   // 넓은 판이면 x 범위도 그만큼 넓다 (x는 보이는 폭 100 기준)
     const out = [];
     for (let i = 0; i < count; i++) {
       let c = null;
       for (let t = 0; t < 60; t++) {
-        c = { x: BOARD_MIN + rnd() * BOARD_SPAN, y: BOARD_MIN + rnd() * BOARD_SPAN };
+        c = { x: BOARD_MIN + rnd() * span, y: BOARD_MIN + rnd() * BOARD_SPAN };
         if (out.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= gap)) break;
       }
       out.push({ id: i, x: c.x, y: c.y, thick: false, need: 0, rubs: 0, cleaned: false });
@@ -44,7 +45,8 @@ window.Game = window.Game || {};
   function makeSession(o) {
     const pre = preset(o.preset);
     if (!pre) return null;
-    const dust = placeDust(o.rnd, pre.dustCount, CFG.minGap);
+    const factor = pre.worldWidth || 1;
+    const dust = placeDust(o.rnd, pre.dustCount, CFG.minGap, factor);
     const thickCount = Math.round(pre.dustCount * pre.thickRatio);
     markThick(o.rnd, dust, thickCount);
     return {
@@ -52,6 +54,7 @@ window.Game = window.Game || {};
       timeLimit: pre.timeLimit,
       reward: pre.reward.slice(),
       dust,
+      worldWidth: factor,
       total: dust.length,
       thickTotal: thickCount
     };
