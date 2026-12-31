@@ -45,3 +45,13 @@
   animation: fanfareSpin 2s linear infinite; }
 .cl-fanfare.good .cl-rays { background: repeating-conic-gradient(rgba(255, 248, 200, 0.6) 0deg 12deg, rgba(255, 248, 200, 0) 12deg 30deg); }
 @media (prefers-reduced-motion: reduce) { .cl-banner, .cl-dark, .cl-flash, .cl-fanfare { animation-duration: 0.01s; } }
+
+/* 판 배경: 장소 테두리 안을 채운다. 그림이 없으면 어두운 바탕색. */
+.cl-field { background-color: #3b3428; background-size: cover; background-position: center; background-repeat: no-repeat; }
+/* 준비 카운트다운: 살짝 어둡게 하고 가운데 숫자 */
+.cl-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 40; pointer-events: none; }
+.cl-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 41; pointer-events: none;
+  font-size: 96px; font-weight: 900; line-height: 1; color: #ffffff; -webkit-text-stroke: 4px #000000; paint-order: stroke fill;
+  animation: clCountPop 0.9s ease-out forwards; }
+@keyframes clCountPop { 0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cl-count { animation-duration: 0.01s; } }
