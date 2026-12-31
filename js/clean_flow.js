@@ -111,6 +111,17 @@ window.Game = window.Game || {};
     return set[bandOf(pct)] || [];
   }
 
+  // 결과 글자 (구간별). kind: fail(어둠) / ok(잡았다 스타일) / good(연노랑 빵빠레) / perfect(월척 스타일 빵빠레)
+  const BANNERS = {
+    low:  { text: '실패...', kind: 'fail' },
+    mid:  { text: '그럭저럭 성공...!', kind: 'ok' },
+    high: { text: '성공!', kind: 'good' },
+    full: { text: '완벽함!', kind: 'perfect' }
+  };
+  function bannerOf(pct) {
+    return Object.assign({}, BANNERS[bandOf(pct)]);
+  }
+
   // 튜토리얼 단계 (듀크집 전용)
   function tutorialSteps() {
     return SCRIPT.brother.tutorial.slice();
@@ -132,7 +143,7 @@ window.Game = window.Game || {};
 
   G.CleanFlow = {
     createStats, normalizeStats, npc, npcAtPlace,
-    percentOf, bandOf, isFirst,
+    percentOf, bandOf, bannerOf, isFirst,
     primumEntryReason, canClean, applyCompletion,
     introLines, resultLines, tutorialSteps,
     makeTutorialSession, tutorialDustOf

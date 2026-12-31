@@ -15,6 +15,8 @@ window.Game = window.Game || {};
 
   let cur = null;            // 진행 중인 청소 { npc, place, stats, first, view, session, onChange, endAt, done }
   let sceneCleanup = null;   // 대사 장면 정리 함수
+  let bannerTimer = null;    // 결과 글자 연출 타이머
+  const BANNER_MS = 1800;
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -250,15 +252,39 @@ window.Game = window.Game || {};
     S.update(d => { d.cleanStats = stats; });
 
     const lines = F.resultLines(npc.id, first, pct);
-    playScene(npc, place, lines, () => {
-      UI.showScreen('place');
-      toast('보수 ' + res.money.toLocaleString('ko-KR') + '원');
-      if (!before.primumLocked && stats.primumLocked) {
-        toast('이제 피겔 가에서는 청소할 수 없습니다.');
-      }
-      cur = null;
-      if (G.Place && G.Place.refreshObjects) G.Place.refreshObjects();
-    });
+    const afterBanner = () => {
+      playScene(npc, place, lines, () => {
+        UI.showScreen('place');
+        toast('보수 ' + res.money.toLocaleString('ko-KR') + '원');
+        if (!before.primumLocked && stats.primumLocked) {
+          toast('이제 피겔 가에서는 청소할 수 없습니다.');
+        }
+        cur = null;
+        if (G.Place && G.Place.refreshObjects) G.Place.refreshObjects();
+      });
+    };
+    showResultBanner(F.bannerOf(pct), afterBanner);
+  }
+
+  // 결과 글자 연출: 실패(어둠) / 그럭저럭 성공(잡았다 스타일) / 성공(연노랑 빵빠레) / 완벽함(월척 스타일 빵빠레)
+  function showResultBanner(info, done) {
+    const stage = document.getElementById('placeStage');
+    if (!stage) { done(); return; }
+    const fx = el('div', 'cl-fx');
+    if (info.kind === 'fail') fx.appendChild(el('div', 'cl-dark'));
+    if (info.kind === 'ok') fx.appendChild(el('div', 'cl-flash'));
+    if (info.kind === 'good' || info.kind === 'perfect') {
+      const w = el('div', 'cl-fanfare ' + info.kind);
+      w.appendChild(el('div', 'cl-rays'));
+      fx.appendChild(w);
+    }
+    fx.appendChild(el('div', 'cl-banner ' + info.kind, info.text));
+    stage.appendChild(fx);
+    bannerTimer = setTimeout(() => {
+      bannerTimer = null;
+      fx.remove();
+      done();
+    }, BANNER_MS);
   }
 
   function teardownBoard() {
@@ -296,6 +322,8 @@ window.Game = window.Game || {};
   // 장소를 떠날 때: 대사와 판을 치운다 (보수, 횟수, 잠금은 주지 않는다)
   function abort() {
     if (sceneCleanup) sceneCleanup();
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    document.querySelectorAll('#placeStage .cl-fx').forEach(n => n.remove());
     if (!cur) return;
     clearInterval(cur.timer);
     if (cur.view) cur.view.board.remove();
