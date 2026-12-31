@@ -29,16 +29,42 @@ window.Game = window.Game || {};
   function toast(msg) { if (UI && UI.toast) UI.toast(msg); }
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-  // ----- 대사 장면 (대화 화면 UI, 입력 없이 클릭으로 넘김) -----
-  function playScene(npc, place, lines, onDone) {
-    const screen = document.getElementById('screen-chat');
-    if (!screen || !lines.length) { onDone(); return; }
-    if (sceneCleanup) sceneCleanup();
-    UI.showScreen('chat');
-    screen.classList.add('cutscene');
-    G.Cast.reset();
-    let idx = 0;
+  // ----- 대사 장면: 대화 화면 프레임을 장소 테두리 안에 넣는다 (높이 기준 비율로 축소) -----
+  // 프레임은 원래 크기(REF_W x REF_H)로 그려지고, 장소 테두리 안에서 같은 비율로 줄어든다.
+  // 입력창과 선택지는 숨기고, 화면을 클릭하면 다음 줄로 넘어간다. 끝나면 프레임을 제자리로 돌린다.
+  const REF_W = 1280, REF_H = 800;
 
+  function playScene(npc, place, lines, onDone) {
+    const stage = document.getElementById('placeStage');
+    const frame = document.querySelector('#screen-chat .chat-frame');
+    if (!stage || !frame || !lines.length) { onDone(); return; }
+    if (sceneCleanup) sceneCleanup();
+
+    const home = { parent: frame.parentNode, next: frame.nextSibling };
+    const box = el('div', 'cl-scene');
+    const inner = el('div', 'cl-scene-inner');
+    inner.style.width = REF_W + 'px';
+    inner.style.height = REF_H + 'px';
+    inner.appendChild(frame);
+    box.appendChild(inner);
+    stage.appendChild(box);
+    frame.style.width = REF_W + 'px';
+    frame.style.height = REF_H + 'px';
+    frame.style.aspectRatio = 'auto';
+    frame.style.setProperty('--dialog-h', '153px');   // 원본 데스크탑 대사 상자 높이 (1280 기준)
+
+    // 장소 테두리 높이에 맞춰 같은 비율로 줄이고 가운데에 둔다
+    const fit = () => {
+      const s = Math.min(stage.clientWidth / REF_W, stage.clientHeight / REF_H);
+      const x = (stage.clientWidth - REF_W * s) / 2;
+      const y = (stage.clientHeight - REF_H * s) / 2;
+      inner.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+
+    let idx = 0;
+    G.Cast.reset();
     const show = () => {
       const [emo, text] = lines[idx];
       const nameEl = document.getElementById('chatName');
@@ -60,8 +86,12 @@ window.Game = window.Game || {};
     };
 
     const clear = () => {
-      screen.removeEventListener('click', next);
-      screen.classList.remove('cutscene');
+      box.removeEventListener('click', next);
+      window.removeEventListener('resize', fit);
+      // 프레임을 대화 화면의 원래 자리로 돌려놓는다
+      frame.removeAttribute('style');
+      home.parent.insertBefore(frame, home.next);
+      box.remove();
       sceneCleanup = null;
     };
     const next = () => {
@@ -70,7 +100,7 @@ window.Game = window.Game || {};
       else show();
     };
     sceneCleanup = clear;
-    screen.addEventListener('click', next);
+    box.addEventListener('click', next);
     show();
   }
 
