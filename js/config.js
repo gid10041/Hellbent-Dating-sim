@@ -114,13 +114,14 @@ window.Game = window.Game || {};
           brother: { label: '큰 저택', timeLimit: 25, dustCount: 20, thickRatio: 0.15, reward: [50, 80] },   // 듀크 동생 사물
           primum:  { label: '피겔 가', timeLimit: 25, dustCount: 28, thickRatio: 0.40, reward: [80, 120] }  // 프리뭄 사물 (입장: 파시아 호감도 50 이상 + 듀크집 청소 3번 이상)
         },
+        countdown: 3,         // 본 게임 시작 전 준비 카운트 (초). 3, 2, 1
         rubTimes: [2, 3],     // 두꺼운 먼지를 닳게 하는 문지르기 횟수 (먼지마다 무작위)
       tutorialRub: 2,       // 튜토리얼 무거운 먼지 문지르기 횟수 (고정)
       tutorialDust: { light: 3, heavy: 2 },
       // 청소 대사를 하는 NPC. portrait: 초상화 파일 접두어 (portrait/{portrait}_{감정}.png). place: 청소가 열리는 장소 id.
       npcs: {
-        brother: { id: 'brother', name: '루이스', nameEn: 'Luis', color: '#8c7b6b', textColor: '#ffffff', portrait: 'luis', place: 'big_house', preset: 'brother' },
-        primum:  { id: 'primum',  name: '프리뭄', nameEn: 'Primum', color: '#6b7a8c', textColor: '#ffffff', portrait: 'primum', place: 'fiegel', preset: 'primum' }
+        brother: { id: 'brother', name: '루이스', nameEn: 'Luis', color: '#fdf68a', textColor: '#0a0a0a', portrait: 'luis', place: 'big_house', preset: 'brother' },
+        primum:  { id: 'primum',  name: '프리뭄', nameEn: 'Primum', color: '#ceeffc', textColor: '#0a0a0a', portrait: 'primum', place: 'fiegel', preset: 'primum' }
       },
       gate: {
         affection: 50,      // 파시아 호감도 (피겔 가 입장)
@@ -133,7 +134,8 @@ window.Game = window.Game || {};
         minGap: 9,            // 먼지끼리 최소 거리 (판 기준)
         art: {
           dust: 'minigame/cleaning/dust.png',
-          dustThick: 'minigame/cleaning/dust_thick.png'
+          dustThick: 'minigame/cleaning/dust_thick.png',
+          background: 'minigame/cleaning/bg.png'   // 장소 테두리 안에 깔리는 판 배경
         }
       },
     },

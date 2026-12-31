@@ -41,7 +41,8 @@ window.Game = window.Game || {};
       const [emo, text] = lines[idx];
       const nameEl = document.getElementById('chatName');
       nameEl.textContent = npc.name;
-      nameEl.style.color = npc.color;
+      nameEl.style.background = npc.color;   // 이름표는 대표색 바탕에 어두운 글자
+      nameEl.style.color = npc.textColor || '#0a0a0a';
       document.getElementById('chatPrev').textContent = '';
       document.getElementById('chatStatus').textContent = '';
       document.getElementById('chatLine').textContent = text;
@@ -82,6 +83,7 @@ window.Game = window.Game || {};
     msg.hidden = true;
     board.append(field, hud, msg);
     stage.appendChild(board);
+    field.style.backgroundImage = 'url("' + CFG.art.background + '")';
     const view = { board, field, hud, msg, lastRub: {}, down: false };
     bindInput(view);
     return view;
@@ -130,7 +132,7 @@ window.Game = window.Game || {};
   function bindInput(view) {
     view.field.addEventListener('pointerdown', e => {
       view.down = true;
-      if (!cur || !cur.session) return;
+      if (!cur || !cur.session || cur.counting) return;
       const id = hitDustId(e.clientX, e.clientY);
       if (id == null) return;
       const d = cur.session.dust.find(x => x.id === id);
@@ -139,7 +141,7 @@ window.Game = window.Game || {};
       afterInput(view);
     });
     view.field.addEventListener('pointermove', e => {
-      if (!view.down || !cur || !cur.session) return;
+      if (!view.down || !cur || !cur.session || cur.counting) return;
       const id = hitDustId(e.clientX, e.clientY);
       if (id == null) return;
       const d = cur.session.dust.find(x => x.id === id);
@@ -209,16 +211,48 @@ window.Game = window.Game || {};
     showStep();
   }
 
+  // ----- 준비 카운트다운: 화면을 살짝 어둡게 하고 3, 2, 1 (흰 글씨, 검은 테두리) -----
+  function countdown(view, n, done) {
+    const dim = el('div', 'cl-dim');
+    const txt = el('div', 'cl-count');
+    view.board.append(dim, txt);
+    cur.counting = true;
+    let k = n;
+    const tick = () => {
+      if (!cur || cur.view !== view) return;   // 그만두었으면 멈춘다
+      if (k <= 0) {
+        dim.remove();
+        txt.remove();
+        cur.countTimer = null;
+        cur.counting = false;
+        done();
+        return;
+      }
+      txt.textContent = String(k);
+      txt.classList.remove('go');
+      void txt.offsetWidth;   // 같은 애니메이션을 다시 돌린다
+      txt.classList.add('go');
+      k -= 1;
+      cur.countTimer = setTimeout(tick, 1000);
+    };
+    tick();
+  }
+
   // ----- 본 게임 (시간 제한) -----
   function runGame(onFinish) {
     const view = cur.view;
     const pre = CFG.presets[cur.npc.preset];
     cur.session = G.Cleaning.makeSession({ preset: cur.npc.preset, rnd: Math.random });
     cur.mode = 'game';
-    cur.endAt = Date.now() + pre.timeLimit * 1000;
     view.msg.hidden = true;
     view.msg.onclick = null;
     drawDust(view, cur.session, 'all');
+    countdown(view, CFG.countdown, () => startTimer(view, pre, onFinish));
+  }
+
+  function startTimer(view, pre, onFinish) {
+    if (!cur || cur.done) return;
+    cur.endAt = Date.now() + pre.timeLimit * 1000;
 
     const paintHud = () => {
       const left = Math.max(0, Math.ceil((cur.endAt - Date.now()) / 1000));
@@ -226,7 +260,7 @@ window.Game = window.Game || {};
         (cur.session.total - cleanedLeft(cur.session)) + ' / ' + cur.session.total;
     };
     const finishIfDone = () => {
-      if (!cur || cur.done) return;
+      if (!cur || cur.done || cur.counting) return;
       if (cleanedLeft(cur.session) === 0 || Date.now() >= cur.endAt) {
         cur.done = true;
         clearInterval(cur.timer);
@@ -290,6 +324,7 @@ window.Game = window.Game || {};
   function teardownBoard() {
     if (!cur || !cur.view) return;
     clearInterval(cur.timer);
+    clearTimeout(cur.countTimer);
     cur.view.board.remove();
     cur.view = null;
     cur.session = null;
@@ -326,6 +361,7 @@ window.Game = window.Game || {};
     document.querySelectorAll('#placeStage .cl-fx').forEach(n => n.remove());
     if (!cur) return;
     clearInterval(cur.timer);
+    clearTimeout(cur.countTimer);
     if (cur.view) cur.view.board.remove();
     cur = null;
   }
